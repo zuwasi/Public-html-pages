@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f4eedc">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'unsafe-inline'">
+<meta name="description" content="ESL field case study: first real production feature test of Auryn code graph on ESL SBOMator (634 Python files), shipping cve.now merged feed integration with measured fast vs deep lift, 96-query latency telemetry, and honest limitations.">
+<title>Auryn Code Graph on ESL SBOMator | Field Case Study | ESL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4eedc;
+  --sheet:#fbf8ee;
+  --sheet2:#ece4cc;
+  --ink:#1d1a16;
+  --muted:#6b6353;
+  --line:#b9ae90;
+  --blue:#12457a;
+  --blue-text:#12457a;
+  --accent:#1d6bd0;
+  --amber:#9a5b10;
+  --amber-text:#8a5e00;
+  --amber-hi:#e8a317;
+  --red:#b8322a;
+  --green:#1e7d33;
+  --code-bg:#f6efdc;
+  --code-cap:#d9d0b8;
+  --top:54px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--blue-text);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.86em;background:#e7eaef;border:1px solid var(--line);border-radius:5px;padding:0 .32em;color:#1b3f73}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:40;height:var(--top);display:flex;justify-content:space-between;align-items:center;gap:14px;padding:0 3vw;background:#fbf8eef5;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.homebtn{font-size:21px;line-height:1;filter:grayscale(.15);transition:transform .15s}
+.homebtn:hover{text-decoration:none;transform:scale(1.14)}
+.topbar img{height:32px;width:auto;display:block}
+#brand{font-weight:700;font-size:14px;color:var(--ink);border-left:2px solid var(--line);padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.links{display:flex;gap:16px;flex:none}
+.links a{font-size:13.5px;font-weight:600;color:var(--ink);border-bottom:2px solid transparent}
+.links a:hover{border-bottom-color:var(--amber);text-decoration:none}
+
+.viewport{position:fixed;inset:0;overflow:hidden}
+#track{display:flex;height:100%;transition:transform .45s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.slide{--shot-h:calc(100vh - 300px);flex:0 0 100vw;width:100vw;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:calc(var(--top) + 18px) max(4.5vw,76px) 58px}
+.inner{width:100%;max-width:1360px;margin:auto}
+
+.eyebrow{display:flex;align-items:center;gap:11px;color:var(--muted);font-size:clamp(11.5px,.95vw,13.5px);letter-spacing:.17em;font-weight:700;text-transform:uppercase}
+.eyebrow span.num{color:var(--blue)}
+.mark{position:relative;width:24px;height:22px;flex:none}
+.mark::before,.mark::after{content:"";position:absolute;width:14px;height:14px;border:3.5px solid}
+.mark::before{left:0;top:0;border-color:var(--blue)}
+.mark::after{left:8px;top:7px;border-color:var(--amber-hi)}
+
+h1{font-size:clamp(28px,3.35vw,48px);line-height:1.1;letter-spacing:-.02em;margin:8px 0 6px;font-weight:800}
+h1 .hl{color:var(--blue)}
+.cover h1{font-size:clamp(32px,4.1vw,58px)}
+h3{font-size:clamp(16px,1.45vw,20px);line-height:1.25;margin-bottom:6px;font-weight:700}
+p.subtitle{font-size:clamp(15px,1.45vw,20px);color:var(--blue-text);margin:0 0 14px;line-height:1.38}
+p,li{font-size:clamp(14px,1.2vw,17px);line-height:1.42}
+ul{padding-left:20px}
+li{margin:5px 0}
+li::marker{color:var(--amber)}
+
+.grid2,.grid3,.grid4,.bigrow{display:grid;gap:16px;margin:10px 0}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bigrow{display:flex;flex-wrap:wrap;gap:16px}
+.bigrow > .card{flex:1;min-width:230px}
+
+.card{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:14px 18px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.card.amber{border-top-color:var(--amber-hi)}
+.card.green{border-top-color:var(--green)}
+.card.red{border-top-color:var(--red)}
+.tag{display:inline-block;color:var(--blue-text);font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
+.card.amber .tag{color:var(--amber-text)}
+.card.green .tag{color:var(--green)}
+.card.red .tag{color:var(--red)}
+
+.stat{font-size:clamp(30px,3.6vw,54px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--blue)}
+.card.green .stat{color:var(--green)}
+.card.amber .stat{color:var(--amber-text)}
+.card.red .stat{color:var(--red)}
+.stat-sub{font-size:clamp(13px,1.08vw,15px);color:var(--muted);margin-top:6px;line-height:1.38}
+
+.brandrow{display:flex;gap:10px;margin:10px 0 12px;flex-wrap:wrap;align-items:center}
+.brandchip{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 12px;box-shadow:0 1px 3px rgba(20,30,50,.05)}
+.brandchip img{height:22px;width:auto;display:block}
+.brandchip.dark{background:#181a1f;border-color:#181a1f}
+.brandchip.dark span{color:#f4eedc}
+.brandchip span{font-size:13.5px;font-weight:600;color:var(--ink)}
+
+.note{padding:11px 16px;border-left:5px solid var(--amber-hi);background:#fdf6e3;color:#5c470e;font-size:clamp(13.5px,1.15vw,16px);margin:10px 0 0;border-radius:0 8px 8px 0;line-height:1.42}
+.note.green{border-left-color:var(--green);background:#ebf6ed;color:#145222}
+.note.red{border-left-color:var(--red);background:#fbeaea;color:#6e1c1c}
+.foot{margin-top:12px;font-size:clamp(11.5px,1vw,13.5px);color:var(--muted)}
+
+.tablewrap{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:clamp(13px,1.15vw,15.5px)}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--sheet2);color:var(--ink);font-weight:700}
+tbody tr:nth-child(even){background:#f7f2e3}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.badge.ok{background:#dff3e3;color:#145222}
+.badge.warn{background:#fcefd2;color:#7a4d00}
+.badge.err{background:#f9dddd;color:#7c1f1a}
+.badge.blue{background:#dfeaf9;color:#12457a}
+
+/* Interactive tabs & toggles */
+.segbar{display:inline-flex;gap:4px;padding:4px;background:var(--sheet2);border:1px solid var(--line);border-radius:10px;margin:0 0 10px}
+.segbtn{border:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;padding:7px 14px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
+.segbtn.active{background:var(--blue);color:#fbf8ee;box-shadow:0 1px 4px rgba(18,69,122,.28)}
+.segbtn:hover:not(.active){background:#e2d8bd}
+
+.chartbox{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.chartbox svg{display:block;width:100%;max-width:1240px;height:auto;margin:0 auto}
+
+/* Animated SVG effects */
+.bar-anim{transition:width .65s cubic-bezier(.22,.85,.3,1),fill .35s}
+@keyframes flowDash{to{stroke-dashoffset:-36}}
+.flow-edge{stroke-dasharray:8 6;animation:flowDash 1.5s linear infinite}
+.flow-edge-slow{stroke-dasharray:6 6;animation:flowDash 2.6s linear infinite}
+.gnode{cursor:pointer;transition:transform .18s ease}
+.gnode:hover rect{stroke-width:2.8;filter:drop-shadow(0 2px 5px rgba(18,69,122,.25))}
+.gnode.selected rect{stroke:#e8a317!important;stroke-width:3.2!important}
+
+/* Live media / screenshots */
+.shotgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.75fr);gap:18px;align-items:start;margin-top:8px}
+figure.shot{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(15,20,30,.14)}
+figure.shot figcaption{padding:8px 14px;background:var(--code-cap);color:#423c31;font-size:13px;font-weight:600;border-top:3px solid var(--amber-hi)}
+a.zoom{display:block;position:relative;padding:8px;line-height:0;cursor:zoom-in;background:#fff}
+a.zoom img{display:block;width:100%;height:auto;max-height:470px;object-fit:contain;border-radius:6px;-webkit-user-drag:none;user-select:none}
+a.zoom::after{content:"Click to enlarge";position:absolute;right:14px;bottom:14px;background:rgba(251,248,238,.9);color:var(--ink);border:1px solid var(--line);font-size:12px;font-weight:700;line-height:1;padding:6px 10px;border-radius:18px}
+a.zoom:hover::after{background:var(--blue);color:#fbf8ee;border-color:var(--blue)}
+
+pre.box{font-family:"Cascadia Mono",Consolas,monospace;font-size:clamp(11.5px,1.05vw,14.5px);line-height:1.48;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;padding:12px 16px;overflow-x:auto;white-space:pre;margin:10px 0 0}
+
+.person-card{display:flex;gap:18px;padding:16px 20px;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;background:var(--sheet);box-shadow:0 1px 4px rgba(20,30,50,.06);align-items:center}
+.person-card img{width:110px;height:126px;object-fit:cover;border-radius:8px;flex:none}
+.person-card strong{font-size:clamp(17px,1.5vw,21px);display:block}
+.person-card .role{color:var(--blue-text);font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+.person-card p{font-size:14px;line-height:1.42}
+
+.contact{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:14px;padding:12px 18px;background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--amber-hi);border-radius:10px}
+.contact img{height:44px;width:auto;display:block}
+
+/* Nav chrome */
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);z-index:30;width:54px;height:54px;border-radius:50%;border:none;background:var(--blue);color:#f4eedc;font-size:30px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(18,69,122,.38);transition:background .15s,transform .15s,opacity .2s}
+.navbtn:hover{background:var(--accent);transform:translateY(-50%) scale(1.07)}
+.navbtn.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#prev{left:14px}
+#next{right:14px}
+#progress{position:fixed;bottom:0;left:0;height:6px;width:0;background:linear-gradient(90deg,var(--blue),var(--amber-hi));z-index:30;transition:width .3s}
+#counter{position:fixed;bottom:14px;right:18px;z-index:30;font-size:14px;font-weight:700;color:var(--ink);background:#fbf8eee6;border:1px solid var(--line);border-radius:14px;padding:3px 12px;font-variant-numeric:tabular-nums}
+#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;font-size:14px;font-weight:700;color:var(--amber-text);white-space:nowrap;animation:pulse 1.6s infinite}
+#hint.gone{animation:none;opacity:0;pointer-events:none;visibility:hidden}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* Lightbox */
+dialog#lightbox{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:none;margin:0;border:0;padding:0;background:#fbf8ee;color:var(--ink);overflow:auto}
+#lightbox::backdrop{background:rgba(29,26,22,.65)}
+#lbbar{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 18px;background:rgba(251,248,238,.95);border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+#lbcap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#lightbox button{font:inherit;font-weight:700;color:#fbf8ee;background:var(--blue);border:0;border-radius:18px;padding:6px 14px;cursor:pointer}
+#lbwrap{display:flex;width:100%;min-height:100%;padding:64px 20px 24px;justify-content:center;align-items:center}
+#lbwrap img{display:block;max-width:94vw;max-height:86vh;height:auto;border-radius:8px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+
+@media(max-width:1100px){
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shotgrid{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  :root{--top:50px}
+  .slide{padding:calc(var(--top) + 14px) 20px 88px}
+  .inner{margin:0 auto}
+  .topbar{padding:0 12px}
+  .topbar img{height:24px}
+  #brand{font-size:12.5px;padding-left:8px}
+  .links{display:none}
+  .navbtn{width:44px;height:44px;font-size:24px;top:auto;bottom:14px;transform:none}
+  #prev{left:12px}#next{right:12px}
+  #counter{right:auto;left:50%;transform:translateX(-50%);bottom:22px}
+  #hint{bottom:68px;font-size:12.5px}
+}
+@media(max-width:760px){
+  .slide{padding:calc(var(--top) + 14px) 16px 88px}
+  .grid2,.grid3,.grid4{grid-template-columns:1fr}
+  .person-card{flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a class="homebtn" href="#1" title="Back to slide 1" aria-label="Back to slide 1">&#127968;</a>
+    <a href="https://eswlab.com/" target="_blank" rel="noopener"><img src="../assets/esl-logo.png" alt="ESL - Engineering Software Lab"></a>
+    <span id="brand">Auryn Code Graph on ESL SBOMator · Field Case Study</span>
+  </div>
+  <nav class="links" aria-label="Related links">
+    <a href="#3">Fast vs Deep</a>
+    <a href="#4">Call Graph</a>
+    <a href="#7">Live Feature</a>
+    <a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a>
+    <a href="https://eswlab.com/contact-us/" target="_blank" rel="noopener">Contact ESL</a>
+  </nav>
+</header>
+
+<main class="viewport">
+<div id="track">
+
+<!-- SLIDE 1: COVER -->
+<section class="slide cover"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>ESL Technical Field Study · <span class="num">01</span></div>
+  <h1>First Real Test of <span class="hl">Auryn Code Graph</span> on ESL SBOMator</h1>
+  <p class="subtitle">Adding the cve.now merged CVE feed and Databases UI tab to a 634-file Python codebase: measured fast vs deep lift, 96-query latency telemetry, bugs caught, and honest gaps.</p>
+
+  <div class="brandrow">
+    <div class="brandchip"><img src="../assets/esl-logo.png" alt="ESL"><span>ESL SBOMator (C:\1.4.14.04)</span></div>
+    <div class="brandchip dark"><img src="../assets/amp-logo.png" alt="Amp"><span>Amp Coding Agent</span></div>
+    <div class="brandchip"><span>Auryn MCP + FalkorDB Graph</span></div>
+    <div class="brandchip"><span>cve.now Public Merged Feed</span></div>
+  </div>
+
+  <div class="grid4">
+    <div class="card">
+      <span class="tag">Graph Scale</span>
+      <div class="stat">25,912</div>
+      <div class="stat-sub">Nodes and <strong>69,972 edges</strong> indexed across 6 languages in <code>1_4_14_04-e96743ab</code></div>
+    </div>
+    <div class="card green">
+      <span class="tag">Deep Pass Lift</span>
+      <div class="stat">0 &#8594; 3,700</div>
+      <div class="stat-sub">Incoming calls to non-<code>__init__</code> Python methods (<strong>1,446</strong> methods unlocked)</div>
+    </div>
+    <div class="card">
+      <span class="tag">Query Latency</span>
+      <div class="stat">11.9 ms</div>
+      <div class="stat-sub">Median across <strong>96</strong> live MCP calls (2.64 s cumulative, 121 ms p95)</div>
+    </div>
+    <div class="card amber">
+      <span class="tag">Feature Shipped</span>
+      <div class="stat">162 / 162</div>
+      <div class="stat-sub">Regression + new <code>cve.now</code> tests passing, plus live Tkinter &amp; HTML verification</div>
+    </div>
+  </div>
+
+  <div class="person-card" style="margin-top:12px">
+    <img src="../assets/daniel-liezrowice.jpg" width="110" height="126" alt="Daniel Liezrowice">
+    <div>
+      <strong>Daniel Liezrowice</strong>
+      <span class="role">CTO, ESL - Engineering Software Lab · <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">LinkedIn</a></span>
+      <p>First production feature study measuring where a persistent FalkorDB code graph (Auryn) materially accelerates agentic engineering on a real commercial codebase, and where it still needs grep and caching improvements.</p>
+    </div>
+  </div>
+  <div class="foot">Measured live on 28 November 2026 on Windows 11 (x64), Python 3.14, FalkorDB localhost:6379, Auryn MCP + Jedi 0.20.1. Every figure comes from saved JSON snapshots and usage.jsonl.</div>
+</div></section>
+
+<!-- SLIDE 2: TESTBED & METHODOLOGY -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The Testbed · <span class="num">02</span></div>
+  <h1>A real codebase with <span class="hl">29,887 lines</span> in just five core files</h1>
+  <p class="subtitle">Instead of a toy benchmark, we tested Auryn while shipping a real multi-layer feature in ESL SBOMator.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <span class="tag">Why SBOMator Is Hard To Navigate</span>
+      <h3>Large monolithic Python modules + parallel pipelines</h3>
+      <div class="tablewrap" style="margin:8px 0 0">
+        <table style="min-width:0">
+          <thead><tr><th>Core File Touched</th><th class="num">Lines</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr><td><code>src/ui/main_window.py</code></td><td class="num"><strong>15,595</strong></td><td>Tkinter desktop GUI</td></tr>
+            <tr><td><code>src/reports/rich_report_generator.py</code></td><td class="num"><strong>5,182</strong></td><td>HTML report + badges</td></tr>
+            <tr><td><code>src/generators/sbom_generator.py</code></td><td class="num"><strong>4,765</strong></td><td>Main SBOM pipeline</td></tr>
+            <tr><td><code>src/generators/vulnerability_postprocess.py</code></td><td class="num"><strong>2,310</strong></td><td>CVE / OSV / Grype mixin</td></tr>
+            <tr><td><code>src/ui/database_tabs.py</code></td><td class="num"><strong>2,035</strong></td><td>Databases sub-tabs</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card amber">
+      <span class="tag">Feature Built During The Study</span>
+      <h3>cve.now merged feed + Databases GUI tab</h3>
+      <ul>
+        <li><strong>Batch package cross-check:</strong> <code>POST https://cve.now/api/v1/check</code> across 9 ecosystems (npm, PyPI, Go, Maven, crates.io, Packagist, RubyGems, Hex, NuGet) with no API key.</li>
+        <li><strong>Primary-source preservation:</strong> when <code>cve.now</code> repeats an OSV, Grype, or Local NVD finding, keep the original primary source so each advisory is counted once.</li>
+        <li><strong>Non-registry CVE enrichment:</strong> <code>GET /api/v1/entries?ids=...</code> enriches Debian/C++ CVEs with update timestamps, fix hints, and triage URLs.</li>
+        <li><strong>Strict offline &amp; fail-closed safety:</strong> zero network calls offline; new <code>Databases -&gt; cve.now Feed</code> tab with live stats, toggle, and quick CVE lookup.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Measurement discipline:</strong> No synthetic timings or invented savings percentages. Before changing a line of code, we captured <code>fast_baseline.json</code>, ran <code>auryn sync --deep inline</code>, captured <code>deep_post_sync.json</code>, verified Auryn answers against <code>rg</code> ground truth, and recorded all 96 queries in <code>C:\Users\danie\.auryn\usage.jsonl</code>.
+  </div>
+  <div class="foot">Repository: C:\1.4.14.04 (634 Python files, 63 Go files, 2 C++ files, 4 Bash scripts, 2 Dockerfiles, 1 CI workflow; base commit e4f3db0e7e).</div>
+</div></section>
+
+<!-- SLIDE 3: INTERACTIVE FAST VS DEEP -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Finding 1: Fast vs Deep Indexing · <span class="num">03</span></div>
+  <h1>At <code>depth=fast</code>, Python method callers are <span class="hl">literally zero</span></h1>
+  <p class="subtitle">SBOMator's graph started at <code>fast</code> depth because the git hook runs <code>auryn sync</code> without <code>--deep</code>. Deepening with Jedi transformed query utility.</p>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div class="segbar" role="tablist" aria-label="Select indexing depth">
+      <button type="button" class="segbtn" id="btnFast" onclick="setDepthView('fast')">Fast Pass (depth=fast)</button>
+      <button type="button" class="segbtn active" id="btnDeep" onclick="setDepthView('deep')">Deep Pass (Jedi, depth=deep)</button>
+      <button type="button" class="segbtn" id="btnGif" onclick="setDepthView('gif')">Animated GIF Loop</button>
+    </div>
+    <span id="depthBadge" class="badge ok">Active: Deep Pass (+16,642 edges, -66.4% unresolved parameter types)</span>
+  </div>
+
+  <div id="depthSvgWrap" class="grid2" style="align-items:start">
+    <div class="chartbox">
+      <svg id="fastDeepSvg" viewBox="0 0 640 330" role="img" aria-label="Fast vs Deep Python resolution metrics">
+        <text x="14" y="24" font-size="14" font-weight="700" fill="#1d1a16">Python Call &amp; Type Resolution (SBOMator, 634 .py files)</text>
+        <text x="14" y="42" font-size="11.5" fill="#6b6353">Click Fast / Deep buttons above to animate measured values from JSON snapshots</text>
+
+        <!-- Row 1 -->
+        <text x="14" y="76" font-size="12.5" font-weight="600" fill="#1d1a16">Incoming calls to non-__init__ methods</text>
+        <rect x="14" y="84" width="460" height="22" rx="5" fill="#ece4cc" stroke="#b9ae90"/>
+        <rect id="bar0" class="bar-anim" x="14" y="84" width="460" height="22" rx="5" fill="#12457a"/>
+        <text id="val0" x="484" y="100" font-size="13" font-weight="700" fill="#12457a">3,700</text>
+
+        <!-- Row 2 -->
+        <text x="14" y="132" font-size="12.5" font-weight="600" fill="#1d1a16">Non-__init__ methods with callers (of 2,439)</text>
+        <rect x="14" y="140" width="460" height="22" rx="5" fill="#ece4cc" stroke="#b9ae90"/>
+        <rect id="bar1" class="bar-anim" x="14" y="140" width="273" height="22" rx="5" fill="#1d6bd0"/>
+        <text id="val1" x="484" y="156" font-size="13" font-weight="700" fill="#12457a">1,446 (59.3%)</text>
+
+        <!-- Row 3 -->
+        <text x="14" y="188" font-size="12.5" font-weight="600" fill="#1d1a16">Python Method -&gt; Method CALLS edges</text>
+        <rect x="14" y="196" width="460" height="22" rx="5" fill="#ece4cc" stroke="#b9ae90"/>
+        <rect id="bar2" class="bar-anim" x="14" y="196" width="460" height="22" rx="5" fill="#12457a"/>
+        <text id="val2" x="484" y="212" font-size="13" font-weight="700" fill="#12457a">2,181 (20.2x)</text>
+
+        <!-- Row 4 -->
+        <text x="14" y="244" font-size="12.5" font-weight="600" fill="#1d1a16">Python Parameter types inferred (of 11,282)</text>
+        <rect x="14" y="252" width="460" height="22" rx="5" fill="#ece4cc" stroke="#b9ae90"/>
+        <rect id="bar3" class="bar-anim" x="14" y="252" width="184" height="22" rx="5" fill="#1e7d33"/>
+        <text id="val3" x="484" y="268" font-size="13" font-weight="700" fill="#1e7d33">4,509 (40.0%)</text>
+
+        <!-- Row 5 -->
+        <text x="14" y="300" font-size="12.5" font-weight="600" fill="#1d1a16">Unresolved Parameter types (lower is better)</text>
+        <rect x="14" y="306" width="460" height="18" rx="4" fill="#ece4cc" stroke="#b9ae90"/>
+        <rect id="bar4" class="bar-anim" x="14" y="306" width="92" height="18" rx="4" fill="#b8322a"/>
+        <text id="val4" x="484" y="320" font-size="13" font-weight="700" fill="#b8322a">2,251 (20.0%)</text>
+      </svg>
+    </div>
+
+    <div class="card green" id="probeCard">
+      <span class="tag">Ground-Truth Probe Queries (Verified Against rg)</span>
+      <div class="tablewrap" style="margin:6px 0 8px">
+        <table style="min-width:0">
+          <thead><tr><th>Probe Query</th><th class="num">Fast</th><th class="num">Deep</th></tr></thead>
+          <tbody>
+            <tr><td><code>who_calls(generate_sbom)</code></td><td class="num">0</td><td class="num"><strong>10</strong></td></tr>
+            <tr><td><code>impact_of(generate_sbom, d=3)</code></td><td class="num">0</td><td class="num"><strong>17</strong></td></tr>
+            <tr><td><code>callees(generate_sbom)</code></td><td class="num">47</td><td class="num"><strong>89</strong></td></tr>
+            <tr><td><code>who_calls(detect_project_type)</code></td><td class="num">0</td><td class="num"><strong>12</strong></td></tr>
+            <tr><td><code>who_calls(enrich_sbom_bundled_libraries)</code></td><td class="num">11*</td><td class="num"><strong>13</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted)">*At <code>fast</code> depth, <code>enrich_sbom_bundled_libraries</code> found 11 test callers and <strong>missed both production callers</strong> (<code>sbom_generator.py:2236</code> and <code>enhance_existing.py:97</code>, imported inside function scope). Deep indexing matched <code>rg</code> 100%.</p>
+    </div>
+  </div>
+
+  <div id="depthGifWrap" hidden style="margin-top:8px">
+    <figure class="shot" style="max-width:960px;margin:0 auto">
+      <a class="zoom" href="../assets/auryn_fast_to_deep.gif" draggable="false">
+        <img src="../assets/auryn_fast_to_deep.gif" alt="Animated Fast to Deep Auryn lift chart">
+      </a>
+      <figcaption>Standalone animated GIF generated from fast_baseline.json and deep_post_sync.json (ready for video/LinkedIn reuse).</figcaption>
+    </figure>
+  </div>
+  <div class="foot">Sources: fast_baseline.json (25,016 nodes / 53,330 edges) vs deep_post_sync.json (25,912 nodes / 69,972 edges; Python Jedi pass 322.2 s + BGE embeddings 50.8 s).</div>
+</div></section>
+
+<!-- SLIDE 4: ANIMATED CALL-GRAPH FLOW -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Finding 2: Structural Blast Radius · <span class="num">04</span></div>
+  <h1>Two queries (<span class="hl">~40 ms</span>) mapped every coupled pipeline and test</h1>
+  <p class="subtitle">Click any node in the animated graph below to inspect the exact Auryn edge and why discovering it changed the implementation.</p>
+
+  <div class="chartbox" style="padding:12px 14px">
+    <svg viewBox="0 0 1160 345" role="img" aria-label="Animated Auryn call graph of SBOMator CVE pipeline">
+      <defs>
+        <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 1 L10 5 L0 9 z" fill="#12457a"/>
+        </marker>
+        <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 1 L10 5 L0 9 z" fill="#1e7d33"/>
+        </marker>
+        <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 1 L10 5 L0 9 z" fill="#b8322a"/>
+        </marker>
+      </defs>
+
+      <!-- Animated edges -->
+      <!-- Central VulnerabilityPostprocessMixin -> source_ledger -->
+      <path d="M 330 165 C 400 165, 415 165, 475 165" fill="none" stroke="#12457a" stroke-width="2.5" class="flow-edge" marker-end="url(#arrBlue)"/>
+      <text x="362" y="155" font-size="11" font-weight="700" fill="#12457a">inferred CALLS</text>
+
+      <!-- enhance_existing -> Mixin & ledger -->
+      <path d="M 225 78 C 225 104, 225 112, 225 130" fill="none" stroke="#1e7d33" stroke-width="2.5" class="flow-edge" marker-end="url(#arrGreen)"/>
+      <text x="242" y="108" font-size="11" font-weight="700" fill="#1e7d33">inferred CALLS</text>
+
+      <!-- SBOMGenerator -> Mixin (EXTENDS present, self.method() missed!) -->
+      <path d="M 225 268 C 225 236, 225 224, 225 202" fill="none" stroke="#b8322a" stroke-width="2.2" class="flow-edge-slow" marker-end="url(#arrRed)"/>
+      <text x="242" y="242" font-size="11" font-weight="700" fill="#b8322a">EXTENDS (self.m() missed)</text>
+
+      <!-- source_ledger -> downstream consumers -->
+      <path d="M 705 142 C 770 110, 795 72, 855 62" fill="none" stroke="#12457a" stroke-width="2.2" class="flow-edge" marker-end="url(#arrBlue)"/>
+      <path d="M 705 160 C 770 156, 800 150, 855 148" fill="none" stroke="#12457a" stroke-width="2.2" class="flow-edge" marker-end="url(#arrBlue)"/>
+      <path d="M 705 178 C 770 205, 800 226, 855 234" fill="none" stroke="#1e7d33" stroke-width="2.2" class="flow-edge" marker-end="url(#arrGreen)"/>
+      <path d="M 705 190 C 760 262, 795 302, 855 310" fill="none" stroke="#1e7d33" stroke-width="2.2" class="flow-edge" marker-end="url(#arrGreen)"/>
+
+      <!-- Nodes -->
+      <g class="gnode" data-key="enhance" onclick="selectGraphNode('enhance')">
+        <rect x="65" y="22" width="320" height="56" rx="9" fill="#ebf6ed" stroke="#1e7d33" stroke-width="2"/>
+        <text x="82" y="46" font-size="13.5" font-weight="800" fill="#145222">enhance_existing.enhance_sbom_data</text>
+        <text x="82" y="65" font-size="11.5" fill="#423c31">Parallel rescan path caught by Auryn</text>
+      </g>
+
+      <g class="gnode selected" data-key="mixin" onclick="selectGraphNode('mixin')">
+        <rect x="65" y="132" width="265" height="68" rx="9" fill="#dfeaf9" stroke="#12457a" stroke-width="2.5"/>
+        <text x="82" y="157" font-size="13.5" font-weight="800" fill="#12457a">VulnerabilityPostprocessMixin</text>
+        <text x="82" y="176" font-size="11.5" fill="#423c31">26 methods mapped in 1 Cypher query</text>
+        <text x="82" y="191" font-size="11" fill="#6b6353">_crosscheck_with_osv, _deduplicate...</text>
+      </g>
+
+      <g class="gnode" data-key="sbomgen" onclick="selectGraphNode('sbomgen')">
+        <rect x="65" y="270" width="320" height="56" rx="9" fill="#fbeaea" stroke="#b8322a" stroke-width="2"/>
+        <text x="82" y="294" font-size="13.5" font-weight="800" fill="#7c1f1a">SBOMGenerator.generate_sbom</text>
+        <text x="82" y="313" font-size="11.5" fill="#423c31">4,765-line file · mixin self-calls needed rg</text>
+      </g>
+
+      <g class="gnode" data-key="ledger" onclick="selectGraphNode('ledger')">
+        <rect x="476" y="128" width="228" height="74" rx="9" fill="#fdf6e3" stroke="#9a5b10" stroke-width="2.5"/>
+        <text x="492" y="154" font-size="14" font-weight="800" fill="#8a5e00">source_ledger.py</text>
+        <text x="492" y="173" font-size="11.5" fill="#423c31">record_source · completed_sources</text>
+        <text x="492" y="189" font-size="11" fill="#6b6353">47 caller edges resolved at deep</text>
+      </g>
+
+      <g class="gnode" data-key="reports" onclick="selectGraphNode('reports')">
+        <rect x="856" y="26" width="286" height="58" rx="9" fill="#fbf8ee" stroke="#12457a" stroke-width="2"/>
+        <text x="872" y="50" font-size="13" font-weight="800" fill="#12457a">rich_report_generator &amp; dashboard</text>
+        <text x="872" y="69" font-size="11.5" fill="#423c31">analysis_ran() + HTML badges/banner</text>
+      </g>
+
+      <g class="gnode" data-key="yocto" onclick="selectGraphNode('yocto')">
+        <rect x="856" y="116" width="286" height="58" rx="9" fill="#fbf8ee" stroke="#12457a" stroke-width="2"/>
+        <text x="872" y="140" font-size="13" font-weight="800" fill="#12457a">yocto_workflow &amp; monitoring</text>
+        <text x="872" y="159" font-size="11.5" fill="#423c31">advisory_adapters.py SOURCE_NAMES</text>
+      </g>
+
+      <g class="gnode" data-key="failclosed" onclick="selectGraphNode('failclosed')">
+        <rect x="856" y="204" width="286" height="58" rx="9" fill="#ebf6ed" stroke="#1e7d33" stroke-width="2"/>
+        <text x="872" y="228" font-size="13" font-weight="800" fill="#145222">test_cve_coverage_fail_closed.py</text>
+        <text x="872" y="247" font-size="11.5" fill="#423c31">Protected ECOSYSTEM_SOURCES contract</text>
+      </g>
+
+      <g class="gnode" data-key="mythos" onclick="selectGraphNode('mythos')">
+        <rect x="856" y="280" width="286" height="58" rx="9" fill="#ebf6ed" stroke="#1e7d33" stroke-width="2"/>
+        <text x="872" y="304" font-size="13" font-weight="800" fill="#145222">test_mythos_consistency.py</text>
+        <text x="872" y="323" font-size="11.5" fill="#423c31">Caught datetime.now() policy bug on run 1</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="note green" id="graphDetail">
+    <strong>Selected: VulnerabilityPostprocessMixin</strong> (<code>src/generators/vulnerability_postprocess.py</code>): 1 Cypher query listed all 26 methods with exact line ranges (193 to 2277), letting us inspect only <code>_deduplicate_vulnerabilities</code>, <code>_enrich_vulns_with_epss_and_kev</code>, and <code>_crosscheck_with_osv</code> without reading the 2,310-line file top-to-bottom.
+  </div>
+  <div class="foot">Every edge above reflects an actual query result on graph 1_4_14_04-e96743ab. Red dashed edge marks the documented mixin self-call gap verified via rg.</div>
+</div></section>
+
+<!-- SLIDE 5: REAL LATENCY TELEMETRY -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Finding 3: Measured Query Speed · <span class="num">05</span></div>
+  <h1>96 live Auryn queries finished in <span class="hl">2.64 seconds total</span></h1>
+  <p class="subtitle">Once indexed, structural lookups cost milliseconds instead of multi-file reads. Direct export from <code>C:\Users\danie\.auryn\usage.jsonl</code>.</p>
+
+  <div class="grid2">
+    <div class="chartbox">
+      <svg viewBox="0 0 580 300" role="img" aria-label="Auryn query latency distribution across 96 queries">
+        <text x="14" y="24" font-size="14" font-weight="700" fill="#1d1a16">Query Latency Distribution (n = 96 calls on 1_4_14_04)</text>
+        <text x="14" y="42" font-size="11.5" fill="#6b6353">68.8% of all queries returned in under 25 ms; 87.5% under 50 ms</text>
+
+        <!-- Y gridlines (max 45, 3.6 px per count from baseline y=246) -->
+        <line x1="56" y1="246" x2="555" y2="246" stroke="#b9ae90" stroke-width="1.5"/>
+        <line x1="56" y1="210" x2="555" y2="210" stroke="#d9d0b8" stroke-dasharray="4 4"/>
+        <line x1="56" y1="174" x2="555" y2="174" stroke="#d9d0b8" stroke-dasharray="4 4"/>
+        <line x1="56" y1="138" x2="555" y2="138" stroke="#d9d0b8" stroke-dasharray="4 4"/>
+        <line x1="56" y1="102" x2="555" y2="102" stroke="#d9d0b8" stroke-dasharray="4 4"/>
+        <text x="48" y="250" font-size="11" fill="#6b6353" text-anchor="end">0</text>
+        <text x="48" y="214" font-size="11" fill="#6b6353" text-anchor="end">10</text>
+        <text x="48" y="178" font-size="11" fill="#6b6353" text-anchor="end">20</text>
+        <text x="48" y="142" font-size="11" fill="#6b6353" text-anchor="end">30</text>
+        <text x="48" y="106" font-size="11" fill="#6b6353" text-anchor="end">40</text>
+
+        <!-- Bars: scale 3.6 px per count -> 42=151, 24=86, 18=65, 7=25, 5=18 -->
+        <rect x="80"  y="95"  width="68" height="151" rx="5" fill="#12457a"/>
+        <text x="114" y="86"  font-size="13" font-weight="800" fill="#12457a" text-anchor="middle">42</text>
+        <text x="114" y="264" font-size="12" font-weight="600" fill="#1d1a16" text-anchor="middle">&lt;10 ms</text>
+
+        <rect x="176" y="160" width="68" height="86"  rx="5" fill="#1d6bd0"/>
+        <text x="210" y="152" font-size="13" font-weight="800" fill="#1d6bd0" text-anchor="middle">24</text>
+        <text x="210" y="264" font-size="12" font-weight="600" fill="#1d1a16" text-anchor="middle">10-25 ms</text>
+
+        <rect x="272" y="181" width="68" height="65"  rx="5" fill="#1e7d33"/>
+        <text x="306" y="173" font-size="13" font-weight="800" fill="#1e7d33" text-anchor="middle">18</text>
+        <text x="306" y="264" font-size="12" font-weight="600" fill="#1d1a16" text-anchor="middle">25-50 ms</text>
+
+        <rect x="368" y="221" width="68" height="25"  rx="5" fill="#e8a317"/>
+        <text x="402" y="213" font-size="13" font-weight="800" fill="#8a5e00" text-anchor="middle">7</text>
+        <text x="402" y="264" font-size="12" font-weight="600" fill="#1d1a16" text-anchor="middle">50-100 ms</text>
+
+        <rect x="464" y="228" width="68" height="18"  rx="5" fill="#b8322a"/>
+        <text x="498" y="220" font-size="13" font-weight="800" fill="#b8322a" text-anchor="middle">5</text>
+        <text x="498" y="264" font-size="12" font-weight="600" fill="#1d1a16" text-anchor="middle">100-250 ms</text>
+
+        <text x="14" y="290" font-size="11" fill="#6b6353">Slowest single query: get_schema (242.5 ms, full 21-label / 73-pattern meta-model)</text>
+      </svg>
+    </div>
+
+    <div class="chartbox">
+      <svg viewBox="0 0 580 300" role="img" aria-label="Median latency by Auryn MCP tool">
+        <text x="14" y="24" font-size="14" font-weight="700" fill="#1d1a16">Median Latency by Auryn Tool (ms)</text>
+        <text x="14" y="42" font-size="11.5" fill="#6b6353">Dashed amber line = overall median (11.9 ms across 96 calls)</text>
+
+        <!-- Dashed median reference at x = 140 + 11.9*4.2 = 190 -->
+        <line x1="190" y1="54" x2="190" y2="264" stroke="#9a5b10" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="195" y="65" font-size="11" font-weight="700" fill="#8a5e00">11.9 ms median</text>
+
+        <!-- Scale: 1ms = 4.2px from x=140, capped at 70ms -> 294px -->
+        <!-- run_cypher: 7.6ms (n=61) -->
+        <text x="132" y="96"  font-size="12.5" font-weight="700" fill="#1d1a16" text-anchor="end">run_cypher (61)</text>
+        <rect x="140" y="81"  width="32" height="20" rx="4" fill="#12457a"/>
+        <text x="180" y="96"  font-size="12" font-weight="700" fill="#12457a">7.6 ms (max 151.1)</text>
+
+        <!-- who_calls: 11.9ms (n=17) -->
+        <text x="132" y="132" font-size="12.5" font-weight="700" fill="#1d1a16" text-anchor="end">who_calls (17)</text>
+        <rect x="140" y="117" width="50" height="20" rx="4" fill="#1d6bd0"/>
+        <text x="198" y="132" font-size="12" font-weight="700" fill="#1d6bd0">11.9 ms (max 31.6)</text>
+
+        <!-- auryn_status: 14.0ms (n=2) -->
+        <text x="132" y="168" font-size="12.5" font-weight="700" fill="#1d1a16" text-anchor="end">auryn_status (2)</text>
+        <rect x="140" y="153" width="59" height="20" rx="4" fill="#5a626c"/>
+        <text x="207" y="168" font-size="12" font-weight="700" fill="#5a626c">14.0 ms</text>
+
+        <!-- locate: 35.0ms (n=6) -->
+        <text x="132" y="204" font-size="12.5" font-weight="700" fill="#1d1a16" text-anchor="end">locate (6)</text>
+        <rect x="140" y="189" width="147" height="20" rx="4" fill="#1e7d33"/>
+        <text x="295" y="204" font-size="12" font-weight="700" fill="#1e7d33">35.0 ms (max 48.7)</text>
+
+        <!-- impact_of: 43.3ms (n=5) -->
+        <text x="132" y="240" font-size="12.5" font-weight="700" fill="#1d1a16" text-anchor="end">impact_of (5)</text>
+        <rect x="140" y="225" width="182" height="20" rx="4" fill="#e8a317"/>
+        <text x="330" y="240" font-size="12" font-weight="700" fill="#8a5e00">43.3 ms (max 202.1)</text>
+
+        <!-- callees: 62.4ms (n=3) -->
+        <text x="132" y="276" font-size="12.5" font-weight="700" fill="#1d1a16" text-anchor="end">callees (3)</text>
+        <rect x="140" y="261" width="262" height="20" rx="4" fill="#9a5b10"/>
+        <text x="410" y="276" font-size="12" font-weight="700" fill="#9a5b10">62.4 ms</text>
+      </svg>
+    </div>
+  </div>
+  <div class="foot">Direct export from C:\Users\danie\.auryn\usage.jsonl on 2026-11-28 (UTC 20:40-21:45), filtered to graph 1_4_14_04-e96743ab.</div>
+</div></section>
+
+<!-- SLIDE 6: 5 MEASURED WINS -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Concrete Receipts · <span class="num">06</span></div>
+  <h1>Five concrete moments Auryn changed the engineering outcome</h1>
+  <p class="subtitle">Each win maps to an exact file, line range, and failure or omission prevented.</p>
+
+  <div class="grid3">
+    <div class="card">
+      <span class="tag">Win 01 · Subsystem Map</span>
+      <h3>36 modules mapped in ~25 ms</h3>
+      <p>Returned all 36 CVE/vuln modules, 13 <code>*Scanner*</code> classes, and 26 <code>VulnerabilityPostprocessMixin</code> methods with exact line spans before opening a single large file.</p>
+    </div>
+    <div class="card green">
+      <span class="tag">Win 02 · Parallel Pipelines</span>
+      <h3>Caught <code>enhance_existing.py</code></h3>
+      <p><code>who_calls</code> on <code>record_source</code> and <code>_crosscheck_with_osv</code> exposed the desktop rescan pipeline and <code>monitoring/advisory_adapters.py</code>, preventing silent feature drift.</p>
+    </div>
+    <div class="card amber">
+      <span class="tag">Win 03 · Contract Safety</span>
+      <h3>Protected fail-closed ledger</h3>
+      <p>Tracing every caller of <code>completed_sources</code> and <code>analysis_ran</code> kept <code>CVE_NOW</code> out of <code>ECOSYSTEM_SOURCES</code> so offline scans and fail-closed reports stayed intact.</p>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div class="card green">
+      <span class="tag">Win 04 · Bug Caught Before Shipping</span>
+      <h3>Surfaced <code>tests/test_mythos_consistency.py</code></h3>
+      <p>Auryn flagged this non-obvious test module as coupled to <code>vulnerability_postprocess</code>. Running it immediately caught <code>test_t00_5_no_new_datetime_now</code> because <code>cve_now_scanner.py</code> initially called <code>datetime.now(timezone.utc)</code> instead of SBOMator's deterministic <code>src.utils.clock.utc_now()</code>.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Win 05 · Surgical GUI Navigation</span>
+      <h3>4 slices edited inside 15,595-line <code>main_window.py</code></h3>
+      <p>One ~30 ms query on <code>src.ui.database_tabs</code> returned <code>create_databases_tab</code> (lines 943-959), <code>_build_database_status_panel</code> (981-1023), the <code>HalluSquat Feed</code> template, and <code>test_database_update_ui_feedback.py</code> without scanning the file.</p>
+    </div>
+  </div>
+  <div class="foot">Receipts recorded in C:\1.4.14.04\.amp\in\auryn_study\01_feature_cve_now_auryn_analysis.md.</div>
+</div></section>
+
+<!-- SLIDE 7: LIVE FEATURE SHOWCASE (DYNAMIC GIF + SCREENS) -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Live Shipped Output · <span class="num">07</span></div>
+  <h1>The shipped <code>cve.now</code> feature, verified live end-to-end</h1>
+  <p class="subtitle">Switch between the looping 4-step animated walkthrough and individual live captures (click any image to enlarge).</p>
+
+  <div class="segbar" role="tablist" aria-label="Select live capture">
+    <button type="button" class="segbtn active" data-shot="gif" onclick="selectShot('gif')">Animated 4-Step GIF</button>
+    <button type="button" class="segbtn" data-shot="gui" onclick="selectShot('gui')">1. Databases GUI Tab</button>
+    <button type="button" class="segbtn" data-shot="banner" onclick="selectShot('banner')">2. HTML Banner</button>
+    <button type="button" class="segbtn" data-shot="corrob" onclick="selectShot('corrob')">3. OSV Preserved</button>
+    <button type="button" class="segbtn" data-shot="exploit" onclick="selectShot('exploit')">4. Public Exploit</button>
+  </div>
+
+  <div class="shotgrid">
+    <figure class="shot">
+      <a class="zoom" id="shotLink" href="../assets/sbomator_cvenow_walkthrough.gif" draggable="false">
+        <img id="shotImg" src="../assets/sbomator_cvenow_walkthrough.gif" alt="SBOMator cve.now 4-step live walkthrough">
+      </a>
+      <figcaption id="shotCap">Animated walkthrough of all 4 real live captures: Tkinter Databases tab, HTML enrichment banner, single-count OSV corroboration, and Public Exploit signal.</figcaption>
+    </figure>
+
+    <div class="card green">
+      <span class="tag">Verified Live Against https://cve.now</span>
+      <h3>Real API + UI receipts</h3>
+      <ul>
+        <li><strong>Live catalog:</strong> 414,174 tracked CVEs, 13/13 healthy polling pipelines, zero API key required.</li>
+        <li><strong>Batch check:</strong> <code>requests==2.19.0</code> + <code>log4j-core==2.14.1</code> matched 13 findings (1 corroborated existing OSV finding with <strong>count = 1</strong>, 12 net-new).</li>
+        <li><strong>Non-registry enrichment:</strong> Debian <code>openssl</code> (<code>CVE-2024-0727</code>) enriched via <code>/api/v1/entries</code> with fixed versions <code>3.2.1, 3.1.5, 3.0.13, 1.1.1x</code>.</li>
+        <li><strong>Visual QA catch:</strong> Inspecting the first Tkinter capture caught right-edge text clipping; fixed with dynamic <code>&lt;Configure&gt;</code> wrapping and re-verified clean.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Tests: 162 passed, 2 skipped (pytest across 7 suites) + 23 passed on GUI feedback &amp; consistency suites.</div>
+</div></section>
+
+<!-- SLIDE 8: HONEST LIMITATIONS & INDEXING COST -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Honest Failure Anatomy · <span class="num">08</span></div>
+  <h1>Four real Auryn limitations measured on this repository</h1>
+  <p class="subtitle">Querying is 11.9 ms; the friction is in Python deep-sync caching, git hook defaults, mixin self-calls, and legacy folder noise.</p>
+
+  <div class="grid2" style="align-items:start">
+    <div class="chartbox">
+      <svg viewBox="0 0 580 310" role="img" aria-label="Indexing cost vs query latency comparison">
+        <text x="14" y="24" font-size="14" font-weight="700" fill="#1d1a16">Measured Sync &amp; Refresh Cost (seconds)</text>
+        <text x="14" y="42" font-size="11.5" fill="#6b6353">Python deep pass currently re-parses all 636 files even after a 9-file edit</text>
+
+        <!-- Bar 1: Initial fast -> deep: 377.1s (322.2 Jedi + 50.8 embed) -->
+        <text x="14" y="76" font-size="12.5" font-weight="700" fill="#1d1a16">Initial deep sync (634 .py files, 0 cached)</text>
+        <rect x="14" y="84" width="387" height="26" rx="5" fill="#12457a"/>
+        <rect x="401" y="84" width="61" height="26" rx="0" fill="#e8a317"/>
+        <text x="470" y="102" font-size="13" font-weight="800" fill="#1d1a16">377.1 s</text>
+        <text x="24" y="101" font-size="11" font-weight="700" fill="#fbf8ee">Jedi: 322.2 s</text>
+        <text x="405" y="101" font-size="10.5" font-weight="700" fill="#1d1a16">50.8s</text>
+
+        <!-- Bar 2: Post-edit deep sync (9 files changed): 322.1s (227.4 Jedi + 74.6 embed) -->
+        <text x="14" y="140" font-size="12.5" font-weight="700" fill="#1d1a16">Post-edit deep sync (9 changed, 636 parsed / 0 cached)</text>
+        <rect x="14" y="148" width="273" height="26" rx="5" fill="#b8322a"/>
+        <rect x="287" y="148" width="90" height="26" rx="0" fill="#e8a317"/>
+        <text x="386" y="166" font-size="13" font-weight="800" fill="#b8322a">322.1 s</text>
+        <text x="24" y="165" font-size="11" font-weight="700" fill="#fbf8ee">Jedi: 227.4 s</text>
+        <text x="294" y="165" font-size="10.5" font-weight="700" fill="#1d1a16">Embed: 74.6 s</text>
+
+        <!-- Bar 3: Fast no-op sync: 0.2s -->
+        <text x="14" y="204" font-size="12.5" font-weight="700" fill="#1d1a16">Fast-phase incremental check (Go: 63 cached, Bash: 4 cached)</text>
+        <rect x="14" y="212" width="4" height="22" rx="2" fill="#1e7d33"/>
+        <text x="26" y="228" font-size="13" font-weight="800" fill="#1e7d33">0.19 s (fast phase only)</text>
+
+        <!-- Bar 4: 96 live queries combined: 2.64s -->
+        <text x="14" y="262" font-size="12.5" font-weight="700" fill="#1d1a16">All 96 live Auryn MCP queries combined</text>
+        <rect x="14" y="270" width="8" height="22" rx="3" fill="#1d6bd0"/>
+        <text x="30" y="286" font-size="13" font-weight="800" fill="#1d6bd0">2.64 s total (11.9 ms median)</text>
+      </svg>
+    </div>
+
+    <div class="card red">
+      <span class="tag">4 Gaps To Fix In Auryn / Repo Setup</span>
+      <ul>
+        <li><strong>1. Git hook defaults to <code>--deep off</code>:</strong> <code>.git/hooks/post-commit</code> runs <code>auryn sync</code> without <code>--deep</code>, leaving Python silently at <code>fast</code> depth unless deepened manually.</li>
+        <li><strong>2. Mixin <code>self.method()</code> gap:</strong> <code>SBOMGenerator -[:EXTENDS]-&gt; VulnerabilityPostprocessMixin</code> is in the graph, yet <code>self._crosscheck_with_osv()</code> and <code>self._crosscheck_with_cve_now()</code> inside <code>generate_sbom</code> were not resolved (needed 1 <code>rg</code> check).</li>
+        <li><strong>3. No incremental Python deep cache:</strong> Editing 9 files still re-parsed all 636 files (<code>0 cached</code>, 5.4 min).</li>
+        <li><strong>4. Legacy folder ambiguity + minor CLI quirk:</strong> <code>deployment/UPDATE_v1.1</code> and <code>v1.2</code> caused 111 ambiguous linkage warnings; <code>auryn sync --deep inline</code> printed fast-phase <code>+0/-0</code> in its final <code>Totals:</code> line when only deep added edges.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">All four items were directly observed during the 2026-11-28 run and logged in 00_indexing_baseline_vs_deep.md and 01_feature_cve_now_auryn_analysis.md.</div>
+</div></section>
+
+<!-- SLIDE 9: DECISION MATRIX -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Practical Verdict · <span class="num">09</span></div>
+  <h1>Auryn + <code>rg</code> beats either tool alone on large Python repos</h1>
+  <p class="subtitle">Use Auryn as the structural map first; use <code>rg</code> to confirm dynamic Python dispatch and string keys.</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Engineering Task</th>
+          <th>Auryn (<code>deep</code> graph)</th>
+          <th><code>rg</code> / Manual Reads Only</th>
+          <th>Best Choice</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Architecture &amp; module discovery</strong> (36 CVE modules, 26 mixin methods)</td>
+          <td>2 Cypher queries (~40 ms), exact line spans</td>
+          <td>Multiple directory scans + reading 2k-15k line files</td>
+          <td><span class="badge ok">Auryn</span></td>
+        </tr>
+        <tr>
+          <td><strong>Cross-pipeline blast radius</strong> (<code>enhance_existing.py</code>, <code>advisory_adapters.py</code>)</td>
+          <td><code>who_calls</code> (~12 ms) surfaces hidden callers &amp; tests</td>
+          <td>Easy to miss parallel entry points unless you already know their names</td>
+          <td><span class="badge ok">Auryn</span></td>
+        </tr>
+        <tr>
+          <td><strong>Targeted edits in 15k-line GUI</strong> (<code>main_window.py</code>)</td>
+          <td>Exact method lines in ~30 ms; read only 4 narrow slices</td>
+          <td>Repeated regex searches across 15,595 lines</td>
+          <td><span class="badge ok">Auryn</span></td>
+        </tr>
+        <tr>
+          <td><strong>Python subclass mixin <code>self.m()</code> &amp; dict string keys</strong></td>
+          <td>Missed subclass <code>self._crosscheck_with_*</code> calls</td>
+          <td>Found 100% of call sites and string keys in 1 command</td>
+          <td><span class="badge warn">rg confirm</span></td>
+        </tr>
+        <tr>
+          <td><strong>Mid-session graph refresh after edits</strong></td>
+          <td>322 s for Python <code>--deep inline</code> (0 cached)</td>
+          <td>Instant (0 s setup)</td>
+          <td><span class="badge blue">Refresh on milestone</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid3" style="margin-top:10px">
+    <div class="card">
+      <span class="tag">Recommended Next Step 1</span>
+      <h3>Ignore legacy <code>deployment/UPDATE_*</code></h3>
+      <p>Eliminates 111 linkage warnings and cuts Python deep indexing scope immediately.</p>
+    </div>
+    <div class="card amber">
+      <span class="tag">Recommended Next Step 2</span>
+      <h3>Use <code>--deep background</code> in hook</h3>
+      <p>Keeps <code>python://1.4.14.04</code> at <code>deep</code> after commits without blocking git.</p>
+    </div>
+    <div class="card green">
+      <span class="tag">Recommended Next Step 3</span>
+      <h3>Add file-level Python deep cache</h3>
+      <p>Fixing Auryn's Python deep cache + mixin dispatch removes the two biggest frictions measured here.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- SLIDE 10: REPRODUCE & CONTACT -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Reproduce &amp; Artifacts · <span class="num">10</span></div>
+  <h1>Every number in this deck is reproducible on disk</h1>
+  <p class="subtitle">Full snapshots, live HTML/GUI renders, test commands, and companion written case study are archived together.</p>
+
+  <pre class="box"># 1. Deep-index SBOMator into FalkorDB graph 1_4_14_04-e96743ab
+python -m auryn sync --deep inline C:\1.4.14.04
+
+# 2. Verify cve.now + fail-closed + offline + monitoring + consistency tests (162 passed, 2 skipped)
+python -m pytest tests/test_cve_now_scanner.py tests/test_cve_coverage_fail_closed.py ^
+  tests/specific/test_p1_fixes.py test_offline_scan_modes.py test_monitoring.py ^
+  test_system_cve_suppression.py tests/test_mythos_consistency.py tests/test_database_update_ui_feedback.py -q
+
+# 3. Study snapshots &amp; telemetry logs
+#    C:\1.4.14.04\.amp\in\auryn_study\{fast_baseline.json, deep_post_sync.json}
+#    C:\1.4.14.04\.amp\in\auryn_study\{00_indexing_baseline_vs_deep.md, 01_feature_cve_now_auryn_analysis.md}
+#    C:\Users\danie\.auryn\usage.jsonl</pre>
+
+  <div class="person-card" style="margin-top:12px">
+    <img src="../assets/daniel-liezrowice.jpg" width="104" height="118" alt="Daniel Liezrowice">
+    <div>
+      <strong>Daniel Liezrowice</strong>
+      <span class="role">CTO, ESL - Engineering Software Lab · <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">linkedin.com/in/liezrowice</a></span>
+      <p>Engineering Software Lab builds ESL SBOMator for FDA/CRA compliance and evaluates real agentic developer tools on production codebases with measured telemetry and falsifiable gates.</p>
+    </div>
+  </div>
+
+  <div class="contact" style="margin-top:12px">
+    <img src="../assets/esl-logo.png" alt="ESL - Engineering Software Lab">
+    <p><a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a> · <a href="https://eswlab.com/contact-us/" target="_blank" rel="noopener">Contact ESL</a> · <a href="../CASE_STUDY.md" target="_blank" rel="noopener">Written Case Study</a> · <a href="../assets/sbomator_cvenow_walkthrough.gif" target="_blank" rel="noopener">Walkthrough GIF</a> · <a href="../assets/auryn_fast_to_deep.gif" target="_blank" rel="noopener">Fast-to-Deep GIF</a></p>
+  </div>
+</div></section>
+
+</div>
+</main>
+
+<button class="navbtn hidden" id="prev" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="navbtn" id="next" type="button" aria-label="Next slide">&#8250;</button>
+<div id="progress"></div>
+<div id="counter" aria-live="polite"></div>
+<div id="hint">&#8592; Swipe to navigate &#8594;</div>
+
+<dialog id="lightbox" aria-label="Enlarged visual">
+  <div id="lbbar">
+    <span id="lbcap"></span>
+    <button type="button" id="lbclose" autofocus>Close &#10005;</button>
+  </div>
+  <div id="lbwrap"></div>
+</dialog>
+
+<script>
+const track = document.getElementById("track");
+const slides = [...document.querySelectorAll(".slide")];
+const viewport = document.querySelector(".viewport");
+const prev = document.getElementById("prev");
+const next = document.getElementById("next");
+const counter = document.getElementById("counter");
+const progress = document.getElementById("progress");
+const hint = document.getElementById("hint");
+const lb = document.getElementById("lightbox");
+const lbwrap = document.getElementById("lbwrap");
+const lbcap = document.getElementById("lbcap");
+
+let index = 0, touchX = 0, touchY = 0, touchSkip = false, mouseX = 0, dragging = false, mouseSkip = false, suppressClick = false;
+
+function go(n) {
+  const k = Math.max(0, Math.min(slides.length - 1, n));
+  if (k !== index) {
+    if (slides[index].contains(document.activeElement)) document.activeElement.blur();
+    index = k;
+    slides[index].scrollTop = 0;
+    viewport.scrollLeft = 0;
+  }
+  slides.forEach((s, i) => {
+    s.inert = i !== index;
+    s.setAttribute("aria-hidden", i === index ? "false" : "true");
+  });
+  track.style.transform = `translate3d(${-index * 100}vw,0,0)`;
+  prev.classList.toggle("hidden", index === 0);
+  next.classList.toggle("hidden", index === slides.length - 1);
+  counter.textContent = `${index + 1} / ${slides.length}`;
+  progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+  if (index > 0) hint.classList.add("gone");
+  if (location.hash !== "#" + (index + 1)) {
+    try { history.replaceState(null, "", "#" + (index + 1)); } catch (e) {}
+  }
+}
+
+function fromHash() {
+  const k = parseInt(location.hash.slice(1), 10);
+  return isNaN(k) ? 0 : k - 1;
+}
+
+const skipTarget = t => lb.open || Boolean(t.closest && t.closest(".tablewrap, button, a, .gnode"));
+prev.addEventListener("click", () => go(index - 1));
+next.addEventListener("click", () => go(index + 1));
+window.addEventListener("hashchange", () => { const k = fromHash(); if (k !== index) go(k); });
+
+document.addEventListener("keydown", e => {
+  if (lb.open) return;
+  if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(index + 1); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(index - 1); }
+  else if (e.key === "Home") { e.preventDefault(); go(0); }
+  else if (e.key === "End") { e.preventDefault(); go(slides.length - 1); }
+});
+
+document.addEventListener("touchstart", e => {
+  const t = e.changedTouches[0];
+  touchX = t.clientX; touchY = t.clientY; touchSkip = skipTarget(e.target);
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (touchSkip) return;
+  const t = e.changedTouches[0], dx = t.clientX - touchX, dy = t.clientY - touchY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(index + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+document.addEventListener("mousedown", e => {
+  if (e.button !== 0) return;
+  mouseX = e.clientX; mouseSkip = skipTarget(e.target); dragging = true;
+});
+document.addEventListener("mouseup", e => {
+  if (!dragging) return;
+  dragging = false;
+  const d = e.clientX - mouseX;
+  if (!mouseSkip && Math.abs(d) > 50) {
+    suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
+    go(index + (d < 0 ? 1 : -1));
+  }
+});
+document.addEventListener("dragstart", e => e.preventDefault());
+
+// Slide 3: Interactive Fast vs Deep toggle
+const depthData = {
+  fast: {
+    badge: "Active: Fast Pass (0 non-__init__ method callers, 59.7% parameter types unresolved)",
+    badgeCls: "badge err",
+    bars: [
+      { w: 2,   t: "0",             c: "#b8322a" },
+      { w: 2,   t: "0 (0.0%)",      c: "#b8322a" },
+      { w: 23,  t: "108 (ctors)",   c: "#b8322a" },
+      { w: 2,   t: "0 (0.0%)",      c: "#b8322a" },
+      { w: 275, t: "6,693 (59.7%)", c: "#b8322a" },
+    ],
+  },
+  deep: {
+    badge: "Active: Deep Pass (+16,642 edges, -66.4% unresolved parameter types)",
+    badgeCls: "badge ok",
+    bars: [
+      { w: 460, t: "3,700",         c: "#12457a" },
+      { w: 273, t: "1,446 (59.3%)", c: "#1d6bd0" },
+      { w: 460, t: "2,181 (20.2x)", c: "#12457a" },
+      { w: 184, t: "4,509 (40.0%)", c: "#1e7d33" },
+      { w: 92,  t: "2,251 (20.0%)", c: "#b8322a" },
+    ],
+  },
+};
+
+function setDepthView(mode) {
+  ["btnFast", "btnDeep", "btnGif"].forEach(id => document.getElementById(id).classList.remove("active"));
+  document.getElementById(mode === "fast" ? "btnFast" : mode === "deep" ? "btnDeep" : "btnGif").classList.add("active");
+  const svgWrap = document.getElementById("depthSvgWrap");
+  const gifWrap = document.getElementById("depthGifWrap");
+  const badge = document.getElementById("depthBadge");
+  if (mode === "gif") {
+    svgWrap.hidden = true;
+    gifWrap.hidden = false;
+    badge.className = "badge blue";
+    badge.textContent = "Playing looping Fast -> Deep animated GIF (assets/auryn_fast_to_deep.gif)";
+    return;
+  }
+  svgWrap.hidden = false;
+  gifWrap.hidden = true;
+  const d = depthData[mode];
+  badge.className = d.badgeCls;
+  badge.textContent = d.badge;
+  d.bars.forEach((b, i) => {
+    const el = document.getElementById("bar" + i);
+    const tx = document.getElementById("val" + i);
+    el.setAttribute("width", b.w);
+    el.setAttribute("fill", b.c);
+    tx.textContent = b.t;
+    tx.setAttribute("fill", b.c);
+  });
+}
+
+// Slide 4: Interactive Call-Graph Node Inspector
+const graphDetails = {
+  mixin: {
+    cls: "note green",
+    html: "<strong>Selected: VulnerabilityPostprocessMixin</strong> (<code>src/generators/vulnerability_postprocess.py</code>): 1 Cypher query listed all 26 methods with exact line spans (193 to 2277), letting us inspect only <code>_deduplicate_vulnerabilities</code>, <code>_enrich_vulns_with_epss_and_kev</code>, and <code>_crosscheck_with_osv</code>.",
+  },
+  enhance: {
+    cls: "note green",
+    html: "<strong>Selected: enhance_existing.enhance_sbom_data</strong> (<code>src/generators/enhance_existing.py</code>): surfaced via <code>inferred</code> CALLS edges on <code>_crosscheck_with_osv</code> and <code>record_source</code>. Wiring <code>cve.now</code> here ensured desktop existing-SBOM rescans stay in sync with fresh scans.",
+  },
+  sbomgen: {
+    cls: "note red",
+    html: "<strong>Selected: SBOMGenerator.generate_sbom</strong> (<code>src/generators/sbom_generator.py</code>): Auryn captured <code>SBOMGenerator -[:EXTENDS]-&gt; VulnerabilityPostprocessMixin</code>, but Jedi did not resolve <code>self._crosscheck_with_osv()</code> across the mixin boundary. One targeted <code>rg</code> check confirmed lines 2626-2651.",
+  },
+  ledger: {
+    cls: "note",
+    html: "<strong>Selected: source_ledger.py</strong> (<code>src/vulnerability/source_ledger.py</code>): 47 caller edges showed every consumer of <code>completed_sources</code> and <code>analysis_ran</code>. That led us to add <code>CVE_NOW</code> outside <code>ECOSYSTEM_SOURCES</code> so fail-closed coverage guarantees stay untouched.",
+  },
+  reports: {
+    cls: "note",
+    html: "<strong>Selected: rich_report_generator.py &amp; dashboard/report_model.py</strong>: Auryn traced <code>analysis_ran</code> and <code>cve_links</code> directly to the report renderer and dashboard model, confirming <code>esl_detection_source='cve_now'</code> and <code>cve_now_crosscheck</code> render cleanly across both outputs.",
+  },
+  yocto: {
+    cls: "note",
+    html: "<strong>Selected: yocto_workflow.py &amp; monitoring/advisory_adapters.py</strong>: Auryn's monitoring module map surfaced <code>SOURCE_NAMES</code> in <code>advisory_adapters.py</code>, allowing monitoring ingestion of <code>cve.now</code> advisories with a 2-line edit.",
+  },
+  failclosed: {
+    cls: "note green",
+    html: "<strong>Selected: tests/test_cve_coverage_fail_closed.py</strong>: 1,156 lines of fail-closed contract tests surfaced directly via <code>who_calls(record_source)</code>. All tests passed without regression after wiring <code>cve.now</code>.",
+  },
+  mythos: {
+    cls: "note green",
+    html: "<strong>Selected: tests/test_mythos_consistency.py</strong>: flagged by Auryn's importers + <code>who_calls</code> queries. Running it caught <code>test_t00_5_no_new_datetime_now</code> on run 1, replacing <code>datetime.now(timezone.utc)</code> with <code>src.utils.clock.utc_now()</code>.",
+  },
+};
+
+function selectGraphNode(key) {
+  document.querySelectorAll(".gnode").forEach(g => g.classList.toggle("selected", g.dataset.key === key));
+  const box = document.getElementById("graphDetail");
+  const info = graphDetails[key];
+  if (info) { box.className = info.cls; box.innerHTML = info.html; }
+}
+
+// Slide 7: Live Screenshot & GIF Switcher
+const shots = {
+  gif: {
+    src: "../assets/sbomator_cvenow_walkthrough.gif",
+    cap: "Animated walkthrough of all 4 real live captures: Tkinter Databases tab, HTML enrichment banner, single-count OSV corroboration, and Public Exploit signal.",
+  },
+  gui: {
+    src: "../assets/gui_cve_now_tab.png",
+    cap: "Databases -> cve.now Feed Tkinter tab: live 414,174 tracked CVEs, 13/13 healthy pipelines, online scan toggle, and live CVE-2021-44228 lookup.",
+  },
+  banner: {
+    src: "../assets/report_banner.png",
+    cap: "Rich HTML report enrichment banner showing OSV/PyPA/GHSA and cve.now merged feed counts side by side.",
+  },
+  corrob: {
+    src: "../assets/report_corroborated.png",
+    cap: "Zero double-counting verified visually: CVE-2018-18074 preserves its cyan OSV primary badge + cve.now link; net-new CVE-2026-25645 gets the dark cve.now badge.",
+  },
+  exploit: {
+    src: "../assets/report_exploit.png",
+    cap: "log4j-core (CVE-2021-44228) rendered with dark cve.now badge, clickable cve.now triage link, and crimson Public Exploit indicator.",
+  },
+};
+
+function selectShot(key) {
+  document.querySelectorAll("[data-shot]").forEach(b => b.classList.toggle("active", b.dataset.shot === key));
+  const s = shots[key];
+  if (!s) return;
+  document.getElementById("shotImg").src = s.src;
+  document.getElementById("shotLink").href = s.src;
+  document.getElementById("shotCap").textContent = s.cap;
+}
+
+// Lightbox
+function openLb(a) {
+  const img = new Image();
+  img.src = a.getAttribute("href");
+  img.alt = a.querySelector("img")?.alt || "Visual";
+  lbwrap.replaceChildren(img);
+  lbcap.textContent = a.closest("figure")?.querySelector("figcaption")?.textContent || img.alt;
+  lb.showModal();
+}
+document.querySelectorAll("a.zoom").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault();
+  if (!suppressClick) openLb(a);
+}));
+document.getElementById("lbclose").addEventListener("click", () => lb.close());
+lbwrap.addEventListener("click", e => { if (e.target === lbwrap) lb.close(); });
+
+go(fromHash());
+</script>
+</body>
+</html>
