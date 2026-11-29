@@ -211,6 +211,7 @@ dialog#lightbox{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-heigh
     <a href="#3">Fast vs Deep</a>
     <a href="#4">Call Graph</a>
     <a href="#7">Live Feature</a>
+    <a href="#11">Management</a>
     <a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a>
     <a href="https://eswlab.com/contact-us/" target="_blank" rel="noopener">Contact ESL</a>
   </nav>
@@ -812,6 +813,94 @@ python -m pytest tests/test_cve_now_scanner.py tests/test_cve_coverage_fail_clos
     <img src="../assets/esl-logo.png" alt="ESL - Engineering Software Lab">
     <p><a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a> · <a href="https://eswlab.com/contact-us/" target="_blank" rel="noopener">Contact ESL</a> · <a href="../CASE_STUDY.md" target="_blank" rel="noopener">Written Case Study</a> · <a href="../assets/sbomator_cvenow_walkthrough.gif" target="_blank" rel="noopener">Walkthrough GIF</a> · <a href="../assets/auryn_fast_to_deep.gif" target="_blank" rel="noopener">Fast-to-Deep GIF</a></p>
   </div>
+</div></section>
+
+<!-- SLIDE 11: MANAGEMENT EXECUTIVE SUMMARY -->
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Management Summary · <span class="num">11</span></div>
+  <h1>What we gained by using <span class="hl">Auryn</span></h1>
+  <p class="subtitle">Executive view of measured visibility, query speed, and risk reduction while shipping a real SBOMator release feature.</p>
+
+  <div class="chartbox" style="margin-top:4px;padding:14px 18px">
+    <svg viewBox="0 0 1160 282" role="img" aria-label="Management summary chart of measured gains from Auryn deep graph versus baseline">
+      <text x="12" y="22" font-size="15" font-weight="800" fill="#1d1a16">Measured Engineering Gains on ESL SBOMator (634 Python files, 28 Nov 2026)</text>
+
+      <!-- Legend -->
+      <rect x="742" y="10" width="14" height="12" rx="3" fill="#a59b82"/>
+      <text x="762" y="21" font-size="12" font-weight="600" fill="#6b6353">Before (Fast pass)</text>
+      <rect x="908" y="10" width="14" height="12" rx="3" fill="#12457a"/>
+      <text x="928" y="21" font-size="12" font-weight="700" fill="#12457a">With Auryn Deep Graph</text>
+
+      <!-- Shared 0% to 100% grid: x=290 (0%) to x=830 (100%), width=540 -->
+      <line x1="290" y1="40" x2="290" y2="248" stroke="#b9ae90" stroke-width="1.5"/>
+      <line x1="425" y1="40" x2="425" y2="248" stroke="#e4dcc4" stroke-dasharray="4 4"/>
+      <line x1="560" y1="40" x2="560" y2="248" stroke="#e4dcc4" stroke-dasharray="4 4"/>
+      <line x1="695" y1="40" x2="695" y2="248" stroke="#e4dcc4" stroke-dasharray="4 4"/>
+      <line x1="830" y1="40" x2="830" y2="248" stroke="#e4dcc4" stroke-dasharray="4 4"/>
+      <text x="290" y="266" font-size="11.5" fill="#6b6353" text-anchor="middle">0%</text>
+      <text x="425" y="266" font-size="11.5" fill="#6b6353" text-anchor="middle">25%</text>
+      <text x="560" y="266" font-size="11.5" fill="#6b6353" text-anchor="middle">50%</text>
+      <text x="695" y="266" font-size="11.5" fill="#6b6353" text-anchor="middle">75%</text>
+      <text x="830" y="266" font-size="11.5" fill="#6b6353" text-anchor="middle">100%</text>
+
+      <!-- Row 1: Method Caller Visibility (0% -> 59.3%) -->
+      <text x="12" y="64" font-size="13.5" font-weight="700" fill="#1d1a16">Method Caller Visibility</text>
+      <text x="12" y="80" font-size="11.5" fill="#6b6353">Non-__init__ methods with callers (of 2,439)</text>
+      <rect x="290" y="48" width="540" height="14" rx="4" fill="#ece4cc"/>
+      <rect x="290" y="48" width="4"   height="14" rx="2" fill="#a59b82"/>
+      <text x="302" y="59" font-size="11" font-weight="700" fill="#6b6353">0.0% (0 callers)</text>
+      <rect x="290" y="66" width="540" height="18" rx="4" fill="#ece4cc"/>
+      <rect x="290" y="66" width="320" height="18" rx="4" fill="#12457a"/>
+      <text x="844" y="79" font-size="12.5" font-weight="800" fill="#12457a">59.3% (1,446 methods · 3,700 calls)</text>
+
+      <!-- Row 2: Known Parameter Types (40.3% -> 80.0%) -->
+      <text x="12" y="116" font-size="13.5" font-weight="700" fill="#1d1a16">Known Parameter Types</text>
+      <text x="12" y="132" font-size="11.5" fill="#6b6353">Typed Python parameters (of 11,282)</text>
+      <rect x="290" y="100" width="540" height="14" rx="4" fill="#ece4cc"/>
+      <rect x="290" y="100" width="218" height="14" rx="4" fill="#a59b82"/>
+      <text x="516" y="111" font-size="11" font-weight="700" fill="#6b6353">40.3% (4,520)</text>
+      <rect x="290" y="118" width="540" height="18" rx="4" fill="#ece4cc"/>
+      <rect x="290" y="118" width="432" height="18" rx="4" fill="#12457a"/>
+      <text x="844" y="131" font-size="12.5" font-weight="800" fill="#12457a">80.0% (9,031 · -66.4% unresolved)</text>
+
+      <!-- Row 3: Probed Core Entry-Point Callers Found (0/24 -> 24/24 = 100%) -->
+      <text x="12" y="168" font-size="13.5" font-weight="700" fill="#1d1a16">Core Entry-Point Callers</text>
+      <text x="12" y="184" font-size="11.5" fill="#6b6353">generate_sbom, detect_project, enrich prod</text>
+      <rect x="290" y="152" width="540" height="14" rx="4" fill="#ece4cc"/>
+      <rect x="290" y="152" width="4"   height="14" rx="2" fill="#a59b82"/>
+      <text x="302" y="163" font-size="11" font-weight="700" fill="#6b6353">0.0% (0 / 24 found)</text>
+      <rect x="290" y="170" width="540" height="18" rx="4" fill="#ece4cc"/>
+      <rect x="290" y="170" width="540" height="18" rx="4" fill="#12457a"/>
+      <text x="844" y="183" font-size="12.5" font-weight="800" fill="#12457a">100% (24 / 24 verified vs rg)</text>
+
+      <!-- Row 4: Sub-50 ms Live Architecture Answers (84 / 96 = 87.5%) -->
+      <text x="12" y="220" font-size="13.5" font-weight="700" fill="#1d1a16">Instant Structural Answers</text>
+      <text x="12" y="236" font-size="11.5" fill="#6b6353">Live queries answered in under 50 ms (n=96)</text>
+      <rect x="290" y="212" width="540" height="22" rx="4" fill="#ece4cc"/>
+      <rect x="290" y="212" width="473" height="22" rx="4" fill="#12457a"/>
+      <text x="844" y="227" font-size="12.5" font-weight="800" fill="#12457a">87.5% (11.9 ms median · 2.64 s total)</text>
+    </svg>
+  </div>
+
+  <div class="grid3" style="margin-top:12px">
+    <div class="card green">
+      <div class="label">Risk Prevented</div>
+      <h3>3 real catches before merge</h3>
+      <p>Found the parallel <code>enhance_existing.py</code> pipeline, kept fail-closed <code>source_ledger</code> guarantees intact, and surfaced <code>test_mythos_consistency.py</code> before commit. Shipped with <strong>165 / 165</strong> runnable tests passing and green GitHub CI.</p>
+    </div>
+    <div class="card">
+      <div class="label">Speed on Legacy Monoliths</div>
+      <h3>2.64 s for 96 queries</h3>
+      <p>Mapped 36 CVE modules and pinpointed the exact 17-line GUI insertion slice inside 15,595-line <code>main_window.py</code> in ~30 ms instead of scanning multi-thousand-line files by hand.</p>
+    </div>
+    <div class="card amber">
+      <div class="label">Adoption Decision</div>
+      <h3>Adopt deep mode + rg pair</h3>
+      <p>One-time 6.3-minute deep index unlocks the graph; refresh on milestones, ignore <code>deployment/UPDATE_*</code>, and pair with <code>rg</code> for Python mixin <code>self.m()</code> calls. Do not run Python repos in <code>fast</code> mode alone.</p>
+    </div>
+  </div>
+
+  <div class="foot">Every metric comes from <code>fast_baseline.json</code>, <code>deep_post_sync.json</code>, <code>usage.jsonl</code>, and GitHub CI run 46195046715. No synthetic ROI multipliers or estimated dollar savings are claimed.</div>
 </div></section>
 
 </div>
