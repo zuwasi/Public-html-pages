@@ -3,148 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Daniel Liezrowice and ESL engineering services in C/C++, embedded systems, MISRA compliance, software supply-chain security, AI assessment, formal verification, and research-to-product engineering.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="ESL engineering services: C/C++ debugging, MISRA and functional-safety compliance, SBOM and supply-chain security, FDA and CRA evidence, RTOS ports and migrations, AI agent benchmarking, Wolfram and Lean verification, and research-to-hardware prototyping, each supported by public engineering evidence.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline' fonts.googleapis.com; font-src fonts.gstatic.com; base-uri 'none'; form-action 'none'">
   <title>Engineering Services | Daniel Liezrowice and ESL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Special+Elite&display=swap" rel="stylesheet">
   <style>
     :root {
-      --ink:#1d1a16;
-      --muted:#6b6353;
-      --amber:#9a5b10;
-      --orange:#9a5b10;
-      --cyan:#12457a;
-      --lime:#2f6b3a;
-      --violet:#6b3a6b;
-      --paper:#f4eedc;
-      --panel:#fbf8ee;
-      --line:#b9ae90;
-      --night: #040914;
-      --shadow: 0 22px 60px rgba(0, 0, 0, .35);
+      --bg: #f4eedc;
+      --sheet: #fbf8ee;
+      --sheet2: #ece4cc;
+      --ink: #1d1a16;
+      --muted: #6b6353;
+      --line: #b9ae90;
+      --blue: #12457a;
+      --accent: #1d6bd0;
+      --amber: #9a5b10;
+      --amber-hi: #e8a317;
+      --red: #b8322a;
+      --green: #1e7d33;
+      --type: "Special Elite", "Courier New", Courier, monospace;
+      --body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
-    body { margin: 0; color: var(--ink); background: var(--paper); font-family: Inter, "Segoe UI", Arial, sans-serif; line-height: 1.6; }
-    a { color: inherit; }
+    body {
+      color: var(--ink);
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,.035) 0 1px, transparent 1px 34px),
+        radial-gradient(ellipse at 50% 0%, #e9e1c9, #d8cdb0 100%);
+      font-family: var(--body);
+      line-height: 1.6;
+    }
+    a { color: var(--blue); }
     img { max-width: 100%; }
+    h1, h2, h3 { font-family: var(--type); font-weight: 400; line-height: 1.12; }
+    ::selection { background: rgba(184,50,42,.25); }
     .shell { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
-    .topbar { position: sticky; z-index: 10; top: 0; border-bottom: 1px solid rgba(0,217,255,.2); background:rgba(251,248,238,.94); backdrop-filter: blur(12px); }
-    .topbar-inner { display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 24px; }
-    .topbar-inner > a { display: flex; padding: 5px 10px; border-radius: 10px; background:rgba(255,255,255,.95); }
-    .logo { width: 190px; height: auto; }
-    .nav { display: flex; align-items: center; gap: 22px; color: var(--muted); font-size: .9rem; font-weight: 700; }
-    .nav a { text-decoration: none; }
-    .nav a:hover { color: var(--amber); }
-    .hero { overflow: hidden; padding: clamp(76px, 10vw, 140px) 0 clamp(64px, 8vw, 110px); background:linear-gradient(rgba(0,217,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(0,217,255,.035) 1px, transparent 1px), radial-gradient(circle at 84% 16%, rgba(0,217,255,.16), transparent 28%), radial-gradient(circle at 10% 82%, rgba(255,178,26,.14), transparent 28%), linear-gradient(135deg, #e3dabf 0%, #e3dabf 58%, #e3dabf 100%); background-size: 48px 48px, 48px 48px, auto, auto, auto; }
-    .eyebrow { margin-bottom: 15px; color: var(--cyan); font-size: .78rem; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
-    h1, h2, h3 { margin-top: 0; line-height: 1.1; }
-    h1 { max-width: 940px; margin-bottom: 24px; font-size: clamp(2.6rem, 7.4vw, 6.5rem); letter-spacing: -.055em; }
-    h1 span { color: transparent; background:linear-gradient(90deg, var(--amber), var(--orange) 38%, var(--cyan)); background-clip: text; -webkit-background-clip: text; }
-    .hero-copy { max-width: 930px; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.35rem); }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
-    .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 12px 20px; border: 1px solid var(--amber); border-radius: 11px; color:#f4eedc; background: var(--amber); box-shadow: 0 0 24px rgba(255,178,26,.15); font-weight: 800; text-decoration: none; }
-    .button:hover { border-color:rgba(29,26,22,0.55); background:#ffd36a; }
-    .button.secondary { color: var(--cyan); border-color:rgba(0,217,255,.6); background:rgba(0,217,255,.06); box-shadow: none; }
-    .button.secondary:hover { color:#f4eedc; background: var(--cyan); }
-    .portfolio-url { margin: 18px 0 0; color: var(--muted); font-size: .9rem; }
-    .portfolio-url a { color: var(--cyan); font-weight: 800; overflow-wrap: anywhere; }
-    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 52px; }
-    .metric { padding: 18px; border: 1px solid var(--line); border-top-color: var(--cyan); border-radius: 15px; background:rgba(251,248,238,.82); box-shadow: 0 12px 30px rgba(0,0,0,.16); }
-    .metric:nth-child(2) { border-top-color: var(--amber); }
-    .metric:nth-child(3) { border-top-color: var(--lime); }
-    .metric:nth-child(4) { border-top-color: var(--violet); }
-    .metric b { display: block; color: var(--cyan); font-size: clamp(1.5rem, 3vw, 2.2rem); }
+
+    /* topbar */
+    .topbar { position: sticky; z-index: 10; top: 0; background: var(--sheet); border-bottom: 1px solid var(--line); }
+    .topbar-inner { display: flex; min-height: 64px; align-items: center; gap: 16px; }
+    .topbar img.logo { height: 34px; width: auto; }
+    .brand { border-left: 1px solid var(--line); padding-left: 14px; color: var(--muted); font-size: 13px; }
+    .brand b { color: var(--blue); }
+    .nav { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 13.5px; font-weight: 700; }
+    .nav a { color: var(--muted); text-decoration: none; }
+    .nav a:hover { color: var(--accent); }
+
+    /* kicker */
+    .kicker { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+    .kicker .mark { position: relative; display: inline-block; width: 15px; height: 15px; margin-right: 9px; vertical-align: -2px; }
+    .kicker .mark::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; background: var(--blue); }
+    .kicker .mark::after { content: ""; position: absolute; left: 5px; top: 6px; width: 10px; height: 10px; background: var(--amber-hi); opacity: .92; }
+
+    /* hero */
+    .hero { padding: clamp(60px, 8vw, 110px) 0 clamp(50px, 6vw, 80px); }
+    h1 { font-size: clamp(34px, 5.6vw, 68px); letter-spacing: -.01em; max-width: 940px; }
+    h1 .hl { color: var(--blue); }
+    .hero-copy { max-width: 900px; margin-top: 18px; color: var(--muted); font-size: clamp(16px, 1.6vw, 20px); }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .button { display: inline-flex; min-height: 46px; align-items: center; padding: 11px 20px;
+      border: 1px solid var(--blue); color: var(--sheet); background: var(--blue);
+      font-weight: 800; font-size: 14px; text-decoration: none; }
+    .button:hover { background: var(--accent); border-color: var(--accent); }
+    .button.secondary { color: var(--blue); border-color: var(--line); background: var(--sheet); }
+    .button.secondary:hover { background: var(--sheet2); }
+    .portfolio-url { margin-top: 16px; color: var(--muted); font-size: 13.5px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 44px; }
+    .metric { padding: 18px; border: 1px solid var(--line); border-top: 3px solid var(--blue); background: var(--sheet); }
+    .metric:nth-child(2) { border-top-color: var(--amber-hi); }
+    .metric:nth-child(3) { border-top-color: var(--green); }
+    .metric:nth-child(4) { border-top-color: var(--red); }
+    .metric b { display: block; font-size: clamp(24px, 3vw, 38px); font-weight: 800; color: var(--blue); line-height: 1.1; }
     .metric:nth-child(2) b { color: var(--amber); }
-    .metric:nth-child(3) b { color: var(--lime); }
-    .metric:nth-child(4) b { color: var(--violet); }
-    .metric span { color: var(--muted); font-size: .86rem; }
-    section { padding: clamp(64px, 8vw, 105px) 0; }
-    #services { background:radial-gradient(circle at 88% 12%, rgba(155,116,255,.08), transparent 25%), #070d1a; }
-    .section-head { max-width: 830px; margin-bottom: 34px; }
-    h2 { margin-bottom: 16px; font-size: clamp(2rem, 4.5vw, 4rem); letter-spacing: -.04em; }
-    .section-head p { margin: 0; color: var(--muted); font-size: 1.05rem; }
-    .service-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
-    .service-card { display: flex; min-height: 260px; flex-direction: column; padding: clamp(22px, 3vw, 32px); border: 1px solid var(--line); border-top: 2px solid var(--cyan); border-radius: 19px; background:linear-gradient(145deg, rgba(227,218,191,.96), rgba(227,218,191,.96)); box-shadow: var(--shadow); }
-    .service-card:nth-child(4n+2) { border-top-color: var(--amber); }
-    .service-card:nth-child(4n+3) { border-top-color: var(--lime); }
-    .service-card:nth-child(4n+4) { border-top-color: var(--violet); }
-    .service-card .number { margin-bottom: 25px; color: var(--cyan); font-size: .78rem; font-weight: 850; letter-spacing: .13em; }
-    .service-card:nth-child(4n+2) .number { color: var(--amber); }
-    .service-card:nth-child(4n+3) .number { color: var(--lime); }
-    .service-card:nth-child(4n+4) .number { color: var(--violet); }
-    .service-card h3 { margin-bottom: 11px; font-size: clamp(1.25rem, 2.4vw, 1.7rem); }
-    .service-card p { margin: 0 0 22px; color: var(--muted); }
-    .evidence-link { margin-top: auto; color: var(--cyan); font-size: .9rem; font-weight: 850; text-decoration: none; }
+    .metric:nth-child(3) b { color: var(--green); }
+    .metric:nth-child(4) b { color: var(--red); }
+    .metric span { color: var(--muted); font-size: 13px; }
+
+    /* sections */
+    section { padding: clamp(48px, 6vw, 84px) 0; border-top: 1px solid var(--line); }
+    .section-head { max-width: 860px; margin-bottom: 30px; }
+    h2 { font-size: clamp(26px, 3.4vw, 42px); margin-bottom: 12px; }
+    .section-head p { color: var(--muted); font-size: 15.5px; }
+    .partner-note { margin-top: 10px; font-size: 13.5px; color: var(--amber); font-weight: 700; }
+
+    /* service cards */
+    .service-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+    .service-card { display: flex; flex-direction: column; padding: clamp(20px, 2.4vw, 28px);
+      border: 1px solid var(--line); border-top: 3px solid var(--blue); background: var(--sheet);
+      box-shadow: 0 2px 10px rgba(29,26,22,.08); }
+    .service-card:nth-child(4n+2) { border-top-color: var(--amber-hi); }
+    .service-card:nth-child(4n+3) { border-top-color: var(--green); }
+    .service-card:nth-child(4n+4) { border-top-color: var(--red); }
+    .service-card .number { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .service-card h3 { font-size: clamp(19px, 1.9vw, 24px); margin-bottom: 10px; }
+    .service-card p { color: var(--muted); font-size: 14.5px; margin-bottom: 16px; }
+    .service-card p b { color: var(--ink); font-weight: 600; }
+    .evidence-link { margin-top: auto; color: var(--blue); font-size: 13.5px; font-weight: 800; text-decoration: none; }
     .evidence-link:hover { color: var(--amber); text-decoration: underline; }
-    .dark { color: var(--ink); background:#f4eedc; }
-    .dark .eyebrow { color:#12457a; }
-    .mantiq { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr); gap: clamp(28px, 5vw, 65px); align-items: center; }
-    .mantiq-image { overflow: hidden; border: 1px solid rgba(255,178,26,.42); border-radius: 19px; background:#fbf8ee; box-shadow: 0 0 50px rgba(255,178,26,.1), 0 24px 60px rgba(0,0,0,.4); }
+    .also { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+    .also a { color: var(--muted); }
+    .also a:hover { color: var(--accent); }
+
+    /* field notes */
+    .notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+    .note { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+    .note .date { flex: 0 0 52px; font-family: var(--type); font-size: 13px; color: var(--amber); padding-top: 2px; }
+    .note .tag { flex: 0 0 108px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-top: 4px; }
+    .note a { font-weight: 700; text-decoration: none; }
+    .note a:hover { text-decoration: underline; }
+    .notes-more { margin-top: 18px; font-size: 13.5px; color: var(--muted); }
+
+    /* mantiq */
+    .mantiq { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(340px, .95fr); gap: clamp(28px, 5vw, 60px); align-items: center; }
+    .mantiq-image { border: 1px solid var(--line); background: var(--sheet); padding: 10px; box-shadow: 0 2px 12px rgba(29,26,22,.12); }
     .mantiq-image img { display: block; width: 100%; }
-    .creator { display: inline-flex; margin: 0 0 20px; padding: 7px 11px; border: 1px solid rgba(102,217,244,.34); border-radius: 999px; color:#1d1a16; background:rgba(39,184,221,.1); font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-    .mantiq h2 { font-size: clamp(2.1rem, 4.6vw, 4.4rem); }
-    .mantiq p { color:#6b6353; }
-    #apps { background:linear-gradient(180deg, #e3dabf, #e3dabf); }
-    .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
-    .app-card { padding: 24px; border: 1px solid var(--line); border-radius: 17px; background:linear-gradient(145deg, #e3dabf, #e3dabf); box-shadow: 0 14px 34px rgba(0,0,0,.18); }
-    .app-card h3 { margin-bottom: 9px; font-size: 1.25rem; }
-    .app-card p { margin: 0 0 18px; color: var(--muted); font-size: .92rem; }
-    .app-card a { color: var(--cyan); font-size: .87rem; font-weight: 850; text-decoration: none; }
+    .creator { display: inline-flex; margin-bottom: 16px; padding: 6px 12px; border: 1px solid var(--line);
+      background: var(--sheet2); font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+    .mantiq-copy p { color: var(--muted); margin-bottom: 14px; }
+
+    /* app cards */
+    .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+    .app-card { padding: 22px; border: 1px solid var(--line); background: var(--sheet); box-shadow: 0 2px 10px rgba(29,26,22,.08); }
+    .app-card h3 { font-size: 19px; margin-bottom: 8px; }
+    .app-card p { color: var(--muted); font-size: 13.5px; margin-bottom: 14px; }
+    .app-card a { color: var(--blue); font-size: 13px; font-weight: 800; text-decoration: none; }
     .app-card a:hover { color: var(--amber); text-decoration: underline; }
-    .community { background:#f4eedc; }
-    .community-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    .community-card { padding: clamp(25px, 4vw, 40px); border: 1px solid var(--line); border-radius: 20px; background:rgba(251,248,238,.86); box-shadow: var(--shadow); }
-    .community-card h3 { margin-bottom: 13px; font-size: 1.55rem; }
-    .community-card p { color: var(--muted); }
-    .cta { text-align: center; background:#fbf8ee; }
-    .cta-inner { padding: clamp(40px, 7vw, 80px); border: 1px solid rgba(0,217,255,.38); border-top-color: var(--amber); border-radius: 25px; color: var(--ink); background:radial-gradient(circle at 50% 0%, rgba(255,178,26,.12), transparent 35%), linear-gradient(135deg, #e3dabf, #e3dabf); box-shadow: 0 0 55px rgba(0,217,255,.08), var(--shadow); }
-    .cta h2 { max-width: 850px; margin-right: auto; margin-left: auto; }
-    .cta p { max-width: 760px; margin: 0 auto; color:#1d1a16; }
-    .cta .actions { justify-content: center; }
-    .cta .button { border-color:rgba(29,26,22,0.55); color:#f4eedc; background: var(--amber); }
-    .cta .button.secondary { color: var(--cyan); border-color: var(--cyan); background: transparent; }
-    footer { padding: 30px 0 45px; color: var(--muted); border-top: 1px solid rgba(0,217,255,.16); background:#fbf8ee; font-size: .85rem; text-align: center; }
-    @media (max-width: 850px) {
+
+    /* community */
+    .community-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .community-card { padding: clamp(24px, 3vw, 36px); border: 1px solid var(--line); background: var(--sheet); box-shadow: 0 2px 10px rgba(29,26,22,.08); }
+    .community-card h3 { font-size: 22px; margin-bottom: 10px; }
+    .community-card p { color: var(--muted); margin-bottom: 12px; }
+
+    /* cta */
+    .cta-inner { padding: clamp(32px, 5vw, 64px); border: 1px solid var(--line); border-top: 3px solid var(--amber-hi);
+      background: var(--sheet); text-align: center; box-shadow: 0 2px 12px rgba(29,26,22,.1); }
+    .cta-inner .kicker { color: var(--amber); }
+    .cta-inner p { max-width: 760px; margin: 0 auto; color: var(--muted); }
+    .cta-inner .actions { justify-content: center; }
+
+    footer { padding: 26px 0 40px; border-top: 1px solid var(--line); background: var(--sheet);
+      color: var(--muted); font-size: 13px; text-align: center; }
+
+    @media (max-width: 900px) {
       .nav { display: none; }
-      .metrics, .app-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-      .service-grid, .mantiq, .community-grid { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .service-grid, .notes-grid, .community-grid, .mantiq { grid-template-columns: 1fr; }
+      .app-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .mantiq-image { order: 2; }
     }
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
       .shell { width: min(100% - 26px, 1180px); }
-      .logo { width: 155px; }
+      .topbar img.logo { height: 28px; }
       .metrics, .app-grid { grid-template-columns: 1fr; }
       .actions { flex-direction: column; }
-      .button { width: 100%; }
+      .button { width: 100%; justify-content: center; }
+      .note { flex-wrap: wrap; }
     }
   </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
-<style id="casefile-theme">
-/* Shared "paper case-file" theme (matches sbomator-cra-reporting-demo) */
-:root{--paper:#f4eedc;--paper2:#ece4cc;--ink:#1d1a16;--ink2:#4a443a;--rule:#b9ae90;--stamp:#b8322a;--blue:#12457a;--ok:#2f6b3a;--warn:#9a5b10;--type:"Special Elite","Courier New",Courier,monospace;--body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{background:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0 1px,transparent 1px 34px),radial-gradient(ellipse at 50% 40%,#e3dabf,#c9bf9f 90%)!important;color:#1d1a16!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important}
-h1,h2,h3,h4,h5,h6{font-family:"Special Elite","Courier New",Courier,monospace;font-weight:400;letter-spacing:-.01em}
-a{color:#12457a}
-code,kbd,pre,samp{font-family:"Courier New",Courier,monospace}
-::selection{background:rgba(184,50,42,.25)}
-/* contrast fixes */
-div.section-head div.eyebrow{color:#a8c8ee!important}
-div.section-head h2{color:#1d1a16!important}
-div.section-head div.eyebrow{color:#4a443a!important}
-#services .section-head h2{color:#f4eedc!important}
-#services .section-head div.eyebrow{color:#a8c8ee!important}
-#services .section-head p{color:#cfc8b4!important}
-</style>
 </head>
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
       <a href="https://eswlab.com/" target="_blank" rel="noopener noreferrer" aria-label="ESL website"><img class="logo" src="esl-logo.png" alt="ESL Engineering Software Lab"></a>
+      <span class="brand"><b>ESL</b> &middot; Engineering Software Lab &nbsp;|&nbsp; Engineering Services</span>
       <nav class="nav" aria-label="Page navigation">
         <a href="#services">Services</a>
+        <a href="#fieldnotes">Field notes</a>
         <a href="#mantiq">MantiQ Factor</a>
-        <a href="#apps">AI LogicLab Apps</a>
+        <a href="#apps">AI LogicLab</a>
         <a href="#community">Open source</a>
       </nav>
     </div>
@@ -153,9 +183,9 @@ div.section-head div.eyebrow{color:#4a443a!important}
   <main>
     <section class="hero">
       <div class="shell">
-        <div class="eyebrow">Daniel Liezrowice · ESL Engineering Services</div>
-        <h1>Complex engineering,<br><span>made verifiable.</span></h1>
-        <p class="hero-copy">I help engineering teams turn complex C/C++, embedded, AI, and research challenges into verified, auditable deliverables. Services include C/C++ debugging and modernization, MISRA and safety compliance, SBOM and supply-chain security, AI-tool assessment, Wolfram and Lean formal verification, and embedded Linux or accelerator prototyping.</p>
+        <div class="kicker"><span class="mark"></span>Daniel Liezrowice &middot; ESL Engineering Services</div>
+        <h1>Complex engineering,<br><span class="hl">made verifiable.</span></h1>
+        <p class="hero-copy">ESL turns complex C/C++, embedded, AI, and research problems into verified, auditable deliverables: debugging and compiler-defect investigations, MISRA and functional-safety compliance, SBOM and supply-chain security, FDA and CRA evidence, RTOS ports and migrations, measured AI-agent benchmarks, Wolfram and Lean verification, and research-to-hardware prototyping.</p>
         <div class="actions">
           <a class="button" href="#services">Explore services</a>
           <a class="button secondary" href="https://eswlab.com/contact-us/" target="_blank" rel="noopener noreferrer">Discuss a project</a>
@@ -165,7 +195,7 @@ div.section-head div.eyebrow{color:#4a443a!important}
           <div class="metric"><b>~250</b><span>public and private repositories</span></div>
           <div class="metric"><b>120+</b><span>public repositories and community resources</span></div>
           <div class="metric"><b>6</b><span>ESL AI LogicLab applications</span></div>
-          <div class="metric"><b>8</b><span>featured engineering service areas</span></div>
+          <div class="metric"><b>16</b><span>engineering service areas</span></div>
         </div>
       </div>
     </section>
@@ -173,74 +203,185 @@ div.section-head div.eyebrow{color:#4a443a!important}
     <section id="services">
       <div class="shell">
         <div class="section-head">
-          <div class="eyebrow">Services with supporting work</div>
+          <div class="kicker"><span class="mark"></span>Services with supporting work</div>
           <h2>Working evidence, not a capability list.</h2>
-          <p>Each service below links to a public presentation, demonstration, analysis, or implementation that shows how I approach the work. These examples are a fraction of a larger portfolio, much of which consists of confidential, bespoke customer projects.</p>
+          <p>Each service below links to a public presentation, benchmark, field note, or implementation that shows how the work is done. These are a fraction of a larger portfolio, much of it confidential, bespoke customer work.</p>
+          <p class="partner-note">ESL is the Parasoft and Perforce partner in Israel, and has delivered verification, compliance, and tool-qualification projects since 2005.</p>
         </div>
         <div class="service-grid">
+
           <article class="service-card">
-            <span class="number">SERVICE 01</span>
+            <span class="number">Service 01</span>
             <h3>C/C++ debugging and defect investigation</h3>
-            <p>Reproduce difficult failures, separate symptoms from causes, collect GDB and sanitizer evidence, correct ownership and lifetime defects, and preserve the result with regression tests.</p>
-            <a class="evidence-link" href="../cpp-debugging-evidence-demo/">View the C++ debugging evidence lab →</a>
+            <p>Reproduce difficult failures, separate symptoms from causes, and collect GDB, sanitizer, and static-analysis evidence. A forgotten constructor flag that cost one author <b>3 days of WinDbg work</b> was found by Parasoft flow analysis in <b>15 seconds</b>; the evidence lab turns that method into a repeatable workflow.</p>
+            <a class="evidence-link" href="../parasoft-3-day-bug/technical/">View the 3-day bug brief &rarr;</a>
+            <p class="also">Also: <a href="../cpp-debugging-evidence-demo/">the C++ evidence lab</a> &middot; <a href="../msvc-o1-miscompilation-parasoft/">MSVC /O1 miscompilation</a></p>
           </article>
+
           <article class="service-card">
-            <span class="number">SERVICE 02</span>
-            <h3>MISRA C compliance and remediation</h3>
-            <p>Analyze safety-critical code, triage violations, implement controlled fixes, document formal deviations, and verify changes through unit tests and compliance reports.</p>
-            <a class="evidence-link" href="../embedox-misra-c2023-presentation.html">View the MISRA C:2023 remediation case →</a>
+            <span class="number">Service 02</span>
+            <h3>MISRA C/C++ compliance programs</h3>
+            <p>Enforcement plans, violation triage, controlled fixes, formal deviation records, and compliance reporting with Parasoft C/C++test, including unsupported compiler setups. The Rule 7.5 program took an 8-violation seed to <b>verified zero</b>, then scaled the same closed loop to <b>1,095 findings</b> across a whole repository.</p>
+            <a class="evidence-link" href="../misra-rule-7-5-zero-program/technical/">View the Rule 7.5 zero program &rarr;</a>
+            <p class="also">Also: <a href="../embedox-misra-c2023-presentation.html">MISRA C:2023 remediation case</a> &middot; <a href="../parasoft-ti-armclang-misra-setup/">TI Arm Clang setup guide</a></p>
           </article>
+
           <article class="service-card">
-            <span class="number">SERVICE 03</span>
+            <span class="number">Service 03</span>
             <h3>Embedded Linux and Yocto BSP engineering</h3>
-            <p>Design guided BSP workflows covering component selection, isolated builds, simulation, testing, CVE triage, SBOM, VEX, and evidence-based release gates.</p>
-            <a class="evidence-link" href="../yocto-bsp-studio-design-partner/">View the Yocto BSP Studio concept →</a>
+            <p>Guided BSP workflows covering component selection, isolated builds, simulation, testing, CVE triage, SBOM, VEX, and evidence-based release gates, codified from expert Yocto practice into the Yocto BSP Studio platform.</p>
+            <a class="evidence-link" href="../yocto-bsp-studio-design-partner/">View the Yocto BSP Studio concept &rarr;</a>
           </article>
+
           <article class="service-card">
-            <span class="number">SERVICE 04</span>
-            <h3>SBOM, CVE, and supply-chain security</h3>
-            <p>Generate and assess SBOMs, investigate dependency exposure, triage CVEs and malware risk, map licenses, and produce audit-ready evidence for connected or air-gapped environments.</p>
-            <a class="evidence-link" href="../sbomator-supply-chain-detection/">View real-time supply-chain detection →</a>
+            <span class="number">Service 04</span>
+            <h3>SBOM, CVE, VEX, and supply-chain security</h3>
+            <p>Generate and assess SBOMs, triage CVEs and malware risk, keep VEX assessments honest, and produce audit-ready evidence for connected or air-gapped environments. The virtual-patch field note shows what a WAF rule hid for <b>22 months</b> that one SBOM scan resurfaced.</p>
+            <a class="evidence-link" href="../sbomator-virtual-patch/technical/">View the virtual-patch field note &rarr;</a>
+            <p class="also">Also: <a href="../sbomator-supply-chain-detection/">real-time supply-chain detection</a> &middot; <a href="../Trivy-Attack-SBOMator-Defense.html">surviving the Trivy attack</a></p>
           </article>
+
           <article class="service-card">
-            <span class="number">SERVICE 05</span>
+            <span class="number">Service 05</span>
+            <h3>FDA software evidence and postmarket cybersecurity</h3>
+            <p>Submission-ready SBOM, VEX, HBOM, and DataBOM evidence under FDA Section 524B, unit-testing and coverage evidence, and remediation support. Seven published FDA warning-letter cases explain exactly what happens when verification evidence is missing.</p>
+            <a class="evidence-link" href="../esl-fda-software-evidence-services/">View the FDA evidence services brochure &rarr;</a>
+            <p class="also">Also: <a href="../sbomator-fda-edition/">SBOMator FDA Edition</a> &middot; <a href="../ardupilot-sbom-overview/">pre-scan briefing example</a></p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">Service 06</span>
+            <h3>EU Cyber Resilience Act readiness</h3>
+            <p>Map products and processes to CRA requirements and rehearse the ENISA reporting drills: risk dashboard, 24-hour and 72-hour clocks, package manifests, and the audit chain from scan to report.</p>
+            <a class="evidence-link" href="../esl-cra-solutions/">View the CRA solutions brochure &rarr;</a>
+            <p class="also">Also: <a href="../sbomator-cra-reporting-demo/">the nine-move CRA reporting drill</a></p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">Service 07</span>
             <h3>AI coding-tool security and CISO assessments</h3>
-            <p>Evaluate AI development tools for enterprise adoption, data handling, access boundaries, supply-chain exposure, governance, and regulated-environment readiness.</p>
-            <a class="evidence-link" href="../AI_Coding_Tools_Security_Comparison.html">View the CISO assessment →</a>
+            <p>Evaluate AI development tools for enterprise adoption: data handling, access boundaries, supply-chain exposure, governance, and regulated-environment readiness, with a refreshed comparison as the tools evolve.</p>
+            <a class="evidence-link" href="../AI_Coding_Tools_Security_Comparison.html">View the CISO assessment &rarr;</a>
+            <p class="also">Also: <a href="../ampcode-mcp-defense-presentation.html">defending against MCP tool poisoning</a></p>
           </article>
+
           <article class="service-card">
-            <span class="number">SERVICE 06</span>
+            <span class="number">Service 08</span>
+            <h3>AI coding-agent benchmarking and harness engineering</h3>
+            <p>Design controlled A/B benchmarks for coding agents and score their findings against oracle bugs. <b>488 real SWE-sweep bugs</b> measured static analysis against autonomous agents; KernelBench measured a CUDA skill at <b>2.81x peak</b>; the harness, not the model, decided the outcomes.</p>
+            <a class="evidence-link" href="../parasoft-vs-swe-sweep/technical/">View the 488-bug benchmark &rarr;</a>
+            <p class="also">Also: <a href="../kernelbench-cuda-skill-ab/technical/">KernelBench CUDA skill A/B</a> &middot; <a href="../swe-sweep-harness-king/">the harness is the king</a></p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">Service 09</span>
+            <h3>Memory-safety strategy assessment</h3>
+            <p>Measure memory-safe toolchains against coding-standard enforcement on real bugs before choosing a strategy: Fil-C caught <b>0 of 78</b> real defects in normal operation while MISRA C 2025 with Parasoft flagged <b>52 of 78</b> without execution. Includes MISRA-style rules for unsafe Rust.</p>
+            <a class="evidence-link" href="../fil-c-vs-misra-real-bugs/">View the 78-real-bugs verdict &rarr;</a>
+            <p class="also">Also: <a href="../fil-c-vs-misra/">the first Fil-C vs MISRA measurement</a> &middot; <a href="../misra-unsafe-rust-volatile/">MISRA for unsafe Rust</a></p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">Service 10</span>
             <h3>Formal verification with Wolfram and Lean 4</h3>
-            <p>Translate research claims into executable models, cross-check numerical behavior, derive invariants, and create kernel-checked proofs for critical properties.</p>
-            <a class="evidence-link" href="../floating-point-heat-method-verification/">View certified numerical verification →</a>
+            <p>Translate research claims into executable models, cross-check numerical behavior, derive invariants, and create kernel-checked proofs for critical properties, with the honest layer separation between theorem, enumeration, simulation, and estimate.</p>
+            <a class="evidence-link" href="../floating-point-heat-method-verification/">View certified numerical verification &rarr;</a>
+            <p class="also">Also: <a href="../xdp-verification-workflow-presentation.html">Wolfram + Lean + eBPF closed loop</a></p>
           </article>
+
           <article class="service-card">
-            <span class="number">SERVICE 07</span>
+            <span class="number">Service 11</span>
+            <h3>Research-paper audits and numerical falsification</h3>
+            <p>Transcribe published theorems into executable models and try to break them. One audit found the smallest testable case where a peer-reviewed theorem fails, at <b>(n, &ell;) = (4, 2)</b>; another put a full-scale numerical audit under an announced Riemann Hypothesis proof the same afternoon it appeared.</p>
+            <a class="evidence-link" href="../mantiq-touchard-riordan/technical/">View the theorem audit &rarr;</a>
+            <p class="also">Also: <a href="../rh-mantiq-mathematica/technical/">the Riemann proof audit</a></p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">Service 12</span>
             <h3>Research-to-hardware prototyping</h3>
-            <p>Move from papers and mathematical models to reproducible computation, formal properties, HDL simulation, FPGA-oriented prototypes, and an explicit physical-validation plan.</p>
-            <a class="evidence-link" href="../mantiq-factor-fhe-hardware/">View the FHE accelerator workflow →</a>
+            <p>Move from papers and mathematical models to reproducible computation, formal properties, HDL simulation, FPGA-oriented prototypes, and an explicit physical-validation plan, following the MantiQ Factor workflow.</p>
+            <a class="evidence-link" href="../mantiq-factor-fhe-hardware/">View the FHE accelerator workflow &rarr;</a>
           </article>
+
           <article class="service-card">
-            <span class="number">SERVICE 08</span>
-            <h3>CUDA and edge-AI platform migration</h3>
-            <p>Assess CUDA inference pipelines, export compatible models, map preprocessing and operators, build target configurations, and validate performance on edge-AI platforms.</p>
-            <a class="evidence-link" href="../cuda-to-axelera-migration.html">View the CUDA-to-Axelera guide →</a>
+            <span class="number">Service 13</span>
+            <h3>RTOS ports, migrations, and maintenance</h3>
+            <p>ThreadX experts for over 25 years: 5-to-6 and Cortex-M4-to-M85 migrations with one-change-per-stage evidence, from-scratch ports to new architectures, BSPs, and long-term maintenance. The LoongArch64 port reached <b>576/576 regression tests</b> in four days.</p>
+            <a class="evidence-link" href="../threadx-loongarch64-sil3-presentation/">View the LoongArch64 port case &rarr;</a>
+            <p class="also">Also: <a href="../tx5-upgrade/">ThreadX 5.6 to 6.5 migration proof</a></p>
           </article>
+
+          <article class="service-card">
+            <span class="number">Service 14</span>
+            <h3>Functional-safety evidence packages</h3>
+            <p>IEC 61508 and ISO 26262 work products around the code: safety plans, MISRA dashboards, deviation records, coverage with every gap justified, traceability, and tool qualification, with an explicit list of what a fast program did and did not produce.</p>
+            <a class="evidence-link" href="../threadx-loongarch64-sil3-presentation/">View the SIL 3 release-candidate case &rarr;</a>
+            <p class="also">Also: <a href="../level5-safety-pipeline/">the DO-178C / ASIL D pipeline</a> &middot; <a href="../parasoft-esl-intro/">Parasoft for embedded critical software</a></p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">Service 15</span>
+            <h3>CUDA and edge-AI platform migration</h3>
+            <p>Assess CUDA inference pipelines, export compatible models, map preprocessing and operators, build target configurations, and validate performance on edge-AI platforms such as the Axelera Metis AIPU.</p>
+            <a class="evidence-link" href="../cuda-to-axelera-migration.html">View the CUDA-to-Axelera guide &rarr;</a>
+            <p class="also">Also: <a href="../kernelbench-cuda-skill-ab/technical/">measured GPU-kernel speedups</a></p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">Service 16</span>
+            <h3>Enterprise code intelligence and code search</h3>
+            <p>Code graphs and code search over large depots, including a Perforce-native workflow that ingests a Helix Core depot straight from the server, pinned to a submitted changelist, and technical-debt campaigns in the style of the CERN case study.</p>
+            <a class="evidence-link" href="../auryn-perforce-workflow/">View the Auryn &times; Perforce workflow &rarr;</a>
+            <p class="also">Also: <a href="../cern-sourcegraph-infographic/index.html">the CERN case-study infographic</a></p>
+          </article>
+
         </div>
       </div>
     </section>
 
-    <section class="dark" id="mantiq">
+    <section id="fieldnotes">
+      <div class="shell">
+        <div class="section-head">
+          <div class="kicker"><span class="mark"></span>August to November 2026</div>
+          <h2>Recent field work, published.</h2>
+          <p>The last four months of public engineering output: benchmarks, audits, field notes, and migration proofs, most of them also summarized in articles on <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener noreferrer">LinkedIn</a>. Every one of them backs a service above.</p>
+        </div>
+        <div class="notes-grid">
+          <div class="note"><span class="date">23.11</span><span class="tag">Field note</span><span><a href="../sbomator-virtual-patch/technical/">The Virtual Patch That Forgot</a></span></div>
+          <div class="note"><span class="date">23.11</span><span class="tag">Case brief</span><span><a href="../parasoft-3-day-bug/technical/">The 3-Day Bug: one line, found in 15 seconds</a></span></div>
+          <div class="note"><span class="date">23.11</span><span class="tag">Workflow deck</span><span><a href="../auryn-perforce-workflow/">Auryn &times; Perforce code-graph workflow</a></span></div>
+          <div class="note"><span class="date">22.11</span><span class="tag">Benchmark</span><span><a href="../neon-vs-parasoft/technical/">Same model, different harness: Gemini 4 Neon</a></span></div>
+          <div class="note"><span class="date">21.11</span><span class="tag">Numerical audit</span><span><a href="../rh-mantiq-mathematica/technical/">RH-MantiQ: auditing the Riemann proof with Mathematica</a></span></div>
+          <div class="note"><span class="date">20.11</span><span class="tag">Benchmark</span><span><a href="../fil-c-vs-misra-real-bugs/">Fil-C vs MISRA C/C++ on 78 real bugs</a></span></div>
+          <div class="note"><span class="date">19.11</span><span class="tag">Partner deck</span><span><a href="../parasoft-esl-intro/">Parasoft for embedded critical software, with ESL</a></span></div>
+          <div class="note"><span class="date">18.11</span><span class="tag">Paper audit</span><span><a href="../mantiq-touchard-riordan/technical/">The theorem that failed at (4, 2)</a></span></div>
+          <div class="note"><span class="date">16.11</span><span class="tag">Case file</span><span><a href="../threadx-loongarch64-sil3-presentation/">ThreadX on LoongArch64: SIL 3 candidate in four days</a></span></div>
+          <div class="note"><span class="date">12.11</span><span class="tag">Benchmark</span><span><a href="../parasoft-vs-swe-sweep/technical/">Parasoft vs SWE-sweep: 488 real-world bugs</a></span></div>
+          <div class="note"><span class="date">10.11</span><span class="tag">A/B benchmark</span><span><a href="../kernelbench-cuda-skill-ab/technical/">Does a CUDA super skill make the agent better?</a></span></div>
+          <div class="note"><span class="date">07.11</span><span class="tag">Program brief</span><span><a href="../misra-rule-7-5-zero-program/technical/">The Rule 7.5 zero program: Sourcegraph finds, Parasoft decides</a></span></div>
+          <div class="note"><span class="date">31.10</span><span class="tag">Infographic</span><span><a href="../cern-sourcegraph-infographic/index.html">CERN tackles technical debt</a></span></div>
+          <div class="note"><span class="date">26.10</span><span class="tag">Tool review</span><span><a href="../parasoft-cuda-bridge/technical/">Parasoft CUDA Bridge evaluation</a></span></div>
+          <div class="note"><span class="date">24.10</span><span class="tag">Benchmark</span><span><a href="../swe-sweep-harness-king/">The harness is the king: Amp vs Claude Code on SWE-sweep</a></span></div>
+          <div class="note"><span class="date">18.10</span><span class="tag">Report</span><span><a href="https://zuwasi.github.io/rtk-token-benchmark/presentation.html">rtk token benchmark across five tokenizers</a></span></div>
+          <div class="note"><span class="date">11.10</span><span class="tag">Migration proof</span><span><a href="../tx5-upgrade/">ThreadX 5.6 to 6.5, Cortex-M4 to M85, with executable evidence</a></span></div>
+          <div class="note"><span class="date">28.08</span><span class="tag">Compiler bug</span><span><a href="../msvc-o1-miscompilation-parasoft/">When /O2 changes the answer: a silent MSVC miscompilation</a></span></div>
+        </div>
+        <p class="notes-more">More field notes and articles: <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener noreferrer">LinkedIn articles</a> &middot; <a href="../">the full portfolio index</a></p>
+      </div>
+    </section>
+
+    <section id="mantiq">
       <div class="shell mantiq">
         <figure class="mantiq-image">
           <img src="mantiq-factor.png" alt="MantiQ Factor production line from research documents through computation and formal verification to executable systems">
         </figure>
-        <div>
+        <div class="mantiq-copy">
           <span class="creator">Creator of the MantiQ Factor product</span>
-          <div class="eyebrow">Research knowledge to verified systems</div>
+          <div class="kicker"><span class="mark"></span>Research knowledge to verified systems</div>
           <h2>The MantiQ Factor</h2>
-          <p>MantiQ Factor is my product vision and engineering workflow for converting research and technical documents into traceable, formally verified executable systems. It combines structured document conversion, AI orchestration, Wolfram computation, Lean 4 proof, domain skills, curated knowledge, and code or hardware synthesis.</p>
-          <p>The goal is not automatic code generation without controls. Every stage is designed to remain inspectable, reproducible, and connected to its source evidence.</p>
+          <p>MantiQ Factor is the ESL product vision and engineering workflow for converting research and technical documents into traceable, formally verified executable systems. It combines structured document conversion, AI orchestration, Wolfram computation, Lean 4 proof, domain skills, curated knowledge, and code or hardware synthesis.</p>
+          <p>The goal is not automatic code generation without controls. Every stage is designed to remain inspectable, reproducible, and connected to its source evidence. The Touchard-Riordan and Riemann audits above were run with it.</p>
           <div class="actions">
             <a class="button" href="../mantiq-factor-fhe-hardware/">Explore a MantiQ Factor implementation</a>
           </div>
@@ -251,7 +392,7 @@ div.section-head div.eyebrow{color:#4a443a!important}
     <section id="apps">
       <div class="shell">
         <div class="section-head">
-          <div class="eyebrow">ESL AI LogicLab Apps</div>
+          <div class="kicker"><span class="mark"></span>ESL AI LogicLab Apps</div>
           <h2>Products built for secure engineering workflows.</h2>
           <p>ESL AI LogicLab develops local and air-gap-capable applications for environments where code privacy, correctness, traceability, and auditability matter.</p>
         </div>
@@ -259,32 +400,32 @@ div.section-head div.eyebrow{color:#4a443a!important}
           <article class="app-card">
             <h3>Assemblomator</h3>
             <p>Multi-architecture static analysis for assembly language, with rule-based inspection, reviewed AI fix suggestions, and regulatory reporting.</p>
-            <a href="https://eswlab.com/products/esl-ailogiclabs/assemblomator/" target="_blank" rel="noopener noreferrer">Explore Assemblomator →</a>
+            <a href="https://eswlab.com/products/esl-ailogiclabs/assemblomator/" target="_blank" rel="noopener noreferrer">Explore Assemblomator &rarr;</a>
           </article>
           <article class="app-card">
             <h3>FixCreator</h3>
             <p>An isolated local-LLM workflow for precise, reviewable fixes to C, C++, and C# static-analysis findings without sending source code to the cloud.</p>
-            <a href="https://eswlab.com/products/esl-ailogiclabs/fixcreator/" target="_blank" rel="noopener noreferrer">Explore FixCreator →</a>
+            <a href="https://eswlab.com/products/esl-ailogiclabs/fixcreator/" target="_blank" rel="noopener noreferrer">Explore FixCreator &rarr;</a>
           </article>
           <article class="app-card">
             <h3>PythonStator</h3>
             <p>A coordinated Python analysis workflow combining seven engines with deduplication, unified severity, source context, GUI review, and repeatable CLI execution.</p>
-            <a href="https://eswlab.com/products/esl-ailogiclabs/pythonstator/" target="_blank" rel="noopener noreferrer">Explore PythonStator →</a>
+            <a href="https://eswlab.com/products/esl-ailogiclabs/pythonstator/" target="_blank" rel="noopener noreferrer">Explore PythonStator &rarr;</a>
           </article>
           <article class="app-card">
             <h3>ReactStator</h3>
             <p>Local React analysis for component health, dependency risk, dead code, modernization planning, security review, and QA quality gates.</p>
-            <a href="https://eswlab.com/products/esl-ailogiclabs/reactstator/" target="_blank" rel="noopener noreferrer">Explore ReactStator →</a>
+            <a href="https://eswlab.com/products/esl-ailogiclabs/reactstator/" target="_blank" rel="noopener noreferrer">Explore ReactStator &rarr;</a>
           </article>
           <article class="app-card">
             <h3>SBOMator</h3>
             <p>Air-gap-ready SBOM, vulnerability, malware, license, AI/ML inventory, and dataset-provenance analysis for regulated software supply chains.</p>
-            <a href="https://eswlab.com/products/esl-ailogiclabs/sbomator/" target="_blank" rel="noopener noreferrer">Explore SBOMator →</a>
+            <a href="https://eswlab.com/products/esl-ailogiclabs/sbomator/" target="_blank" rel="noopener noreferrer">Explore SBOMator &rarr;</a>
           </article>
           <article class="app-card">
             <h3>TSscrutinizer</h3>
             <p>TypeScript-native, air-gapped SAST that correlates multiple scanners, assesses reachability locally, and keeps every proposed fix under human review.</p>
-            <a href="https://eswlab.com/products/esl-ailogiclabs/tsscrutinizer/" target="_blank" rel="noopener noreferrer">Explore TSscrutinizer →</a>
+            <a href="https://eswlab.com/products/esl-ailogiclabs/tsscrutinizer/" target="_blank" rel="noopener noreferrer">Explore TSscrutinizer &rarr;</a>
           </article>
         </div>
         <div class="actions">
@@ -293,12 +434,12 @@ div.section-head div.eyebrow{color:#4a443a!important}
       </div>
     </section>
 
-    <section class="community" id="community">
+    <section id="community">
       <div class="shell">
         <div class="section-head">
-          <div class="eyebrow">Portfolio and community contribution</div>
+          <div class="kicker"><span class="mark"></span>Portfolio and community contribution</div>
           <h2>Private client delivery. Public engineering contribution.</h2>
-          <p>My work spans approximately 250 public and private repositories. More than 120 are publicly visible; most private repositories contain bespoke customer work that cannot be published because it was created for specific organizations and environments.</p>
+          <p>ESL work spans approximately 250 public and private repositories. More than 120 are publicly visible; most private repositories contain bespoke customer work that cannot be published because it was created for specific organizations and environments.</p>
         </div>
         <div class="community-grid">
           <article class="community-card">
@@ -311,8 +452,8 @@ div.section-head div.eyebrow{color:#4a443a!important}
           </article>
           <article class="community-card">
             <h3>A continuing donation to open source</h3>
-            <p>I publish reusable demos, educational labs, technical guides, security research, verification workflows, and working source code as a practical donation of engineering time and knowledge to the open-source community.</p>
-            <p>These public artifacts are intended to help other engineers learn, reproduce results, challenge assumptions, and build safer systems. They are also transparent evidence of the services I can deliver.</p>
+            <p>Reusable demos, educational labs, technical guides, security research, verification workflows, and working source code are published as a practical donation of engineering time and knowledge to the open-source community.</p>
+            <p>These public artifacts are intended to help other engineers learn, reproduce results, challenge assumptions, and build safer systems. They are also transparent evidence of the services ESL delivers.</p>
           </article>
         </div>
       </div>
@@ -321,9 +462,9 @@ div.section-head div.eyebrow{color:#4a443a!important}
     <section class="cta">
       <div class="shell">
         <div class="cta-inner">
-          <div class="eyebrow" style="color:#1d1a16">Start with the engineering problem</div>
+          <div class="kicker"><span class="mark"></span>Start with the engineering problem</div>
           <h2>Need a result that can survive technical review?</h2>
-          <p>Bring the defect, research paper, compliance target, legacy codebase, supply-chain question, or prototype objective. We will define the evidence required and build the smallest credible path to a verified deliverable.</p>
+          <p>Bring the defect, the research paper, the compliance target, the legacy RTOS, the supply-chain question, or the prototype objective. ESL will define the evidence required and build the smallest credible path to a verified deliverable.</p>
           <div class="actions">
             <a class="button" href="https://eswlab.com/contact-us/" target="_blank" rel="noopener noreferrer">Contact ESL</a>
             <a class="button secondary" href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn</a>
@@ -334,7 +475,7 @@ div.section-head div.eyebrow{color:#4a443a!important}
   </main>
 
   <footer>
-    <div class="shell">Daniel Liezrowice · ESL Engineering Software Lab · Services supported by public, reviewable engineering work</div>
+    <div class="shell">Daniel Liezrowice &middot; ESL Engineering Software Lab &middot; Services supported by public, reviewable engineering work &middot; <a href="../">Portfolio index</a></div>
   </footer>
 </body>
 </html>
