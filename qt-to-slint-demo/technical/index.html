@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f4eedc">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'unsafe-inline'">
+<meta name="description" content="ESL technical brief: migrating the Qt 6.10.3 Coffee Machine demo to Qt-free C++20 and Slint v1.19.1 across Windows, WSL2 Linux, and QEMU aarch64, verified with Parasoft MISRA C++:2023, SBOMator, and Claude Mythos security triage.">
+<title>Qt to Slint Coffee Machine Migration | ESL Technical Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4eedc;--sheet:#fbf8ee;--sheet2:#ece4cc;--ink:#1d1a16;--muted:#6b6353;--line:#b9ae90;--blue:#12457a;--accent:#1d6bd0;--amber:#8a5e00;--amber-hi:#e8a317;--red:#b8322a;--green:#1e7d33;--code-bg:#f6efdc;--code-cap:#d9d0b8;--top:54px}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.86em;background:var(--sheet2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#1b3f73}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:40;height:var(--top);display:flex;justify-content:space-between;align-items:center;gap:14px;padding:0 2.5vw;background:#fbf8eef2;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.homebtn{font-size:20px;line-height:1}
+.homebtn:hover{text-decoration:none;transform:scale(1.12)}
+.topbar img{height:32px;width:auto;display:block}
+#brand{font-weight:700;font-size:14px;color:var(--ink);border-left:2px solid var(--line);padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.links{display:flex;gap:16px;flex:none}
+.links a{font-size:13px;font-weight:600;color:var(--ink);border-bottom:2px solid transparent}
+.links a:hover{border-bottom-color:var(--amber-hi);text-decoration:none}
+.viewport{position:fixed;inset:0;overflow:hidden}
+#track{display:flex;height:100%;transition:transform .42s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.slide{flex:0 0 100vw;width:100vw;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:calc(var(--top) + 18px) max(4vw,48px) 58px}
+.inner{width:100%;max-width:1420px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.kicker{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:clamp(11px,.95vw,13px);letter-spacing:.16em;font-weight:700;text-transform:uppercase}
+.kicker span{color:var(--blue)}
+.mark{position:relative;width:22px;height:20px;flex:none}
+.mark::before,.mark::after{content:"";position:absolute;width:13px;height:13px;border:3px solid}
+.mark::before{left:0;top:0;border-color:var(--blue)}
+.mark::after{left:7px;top:6px;border-color:var(--amber-hi)}
+h1{font-size:clamp(28px,3.4vw,52px);line-height:1.1;letter-spacing:-.02em;font-weight:800}
+h1 .hl{color:var(--blue)}
+.sub{font-size:clamp(15px,1.4vw,20px);color:var(--muted);line-height:1.4;max-width:100%}
+.row,.grid2,.grid3,.grid4{display:grid;gap:16px}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bigrow{display:flex;flex-wrap:wrap;gap:14px}
+.bigrow>.card{flex:1;min-width:220px}
+.card{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:15px 18px;box-shadow:0 1px 4px rgba(29,26,22,.05);display:flex;flex-direction:column;gap:8px}
+.card.green{border-top-color:var(--green)}
+.card.amber{border-top-color:var(--amber-hi)}
+.card.red{border-top-color:var(--red)}
+.label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+.card.green .label{color:var(--green)}
+.card.amber .label{color:var(--amber)}
+.card.red .label{color:var(--red)}
+.card h3{font-size:clamp(16px,1.35vw,20px);font-weight:700;line-height:1.25}
+.card p,.card li{font-size:clamp(13px,1.12vw,16px);line-height:1.42}
+.card ul{padding-left:20px;display:flex;flex-direction:column;gap:5px}
+.card li::marker{color:var(--amber-hi)}
+.stat{font-size:clamp(32px,3.9vw,60px);font-weight:800;line-height:1.02;font-variant-numeric:tabular-nums;color:var(--blue)}
+.stat.green{color:var(--green)}
+.stat.amber{color:var(--amber)}
+.stat.red{color:var(--red)}
+.stat small{font-size:.38em;font-weight:700;color:var(--muted);margin-left:4px}
+.brandrow{display:flex;flex-wrap:wrap;gap:10px}
+.brandchip{display:inline-flex;align-items:center;gap:9px;background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--ink)}
+.brandchip img{height:20px;width:auto;display:block}
+.person-card{display:flex;align-items:center;gap:16px;background:var(--sheet);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:10px;padding:12px 16px}
+.person-card img{width:84px;height:98px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
+.person-card .pname{font-size:17px;font-weight:800;color:var(--ink)}
+.person-card .prole{font-size:13px;font-weight:700;color:var(--blue);margin:2px 0 4px}
+.person-card p{font-size:13px;color:var(--muted);line-height:1.38}
+.cardlogo{height:24px;width:auto;align-self:flex-end;float:none}
+pre.box{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-family:"Cascadia Mono",Consolas,monospace;font-size:clamp(10.5px,.94vw,13px);line-height:1.28;overflow-x:auto;color:var(--ink)}
+.shotgrid{display:grid;gap:14px}
+.shotgrid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shotgrid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shotgrid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+figure.shot{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+figure.shot a.zoom{display:flex;align-items:center;justify-content:center;background:#161514;border-radius:5px;overflow:hidden;height:clamp(145px,24vh,235px)}
+figure.shot img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+figure.shot figcaption{font-size:12px;color:var(--muted);line-height:1.3}
+figure.shot figcaption strong{color:var(--ink)}
+.chart{width:100%;max-width:1240px;margin:0 auto;display:block;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:10px}
+.tablewrap{overflow-x:auto;background:var(--sheet);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:clamp(12px,1.05vw,15px)}
+th,td{padding:6px 10px;border-bottom:1px solid var(--sheet2);text-align:left;vertical-align:top}
+th{background:var(--sheet2);font-weight:700;color:var(--blue);font-size:.9em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.pill.ok{background:#e3f3e6;color:var(--green)}
+.pill.warn{background:#fbf0d5;color:var(--amber)}
+.pill.bad{background:#f9e3e2;color:var(--red)}
+.note{padding:10px 14px;border-left:4px solid var(--amber-hi);background:#fdf6e3;color:#5c470e;font-size:clamp(12px,1.05vw,14px);border-radius:0 6px 6px 0;line-height:1.4}
+.foot{font-size:11.5px;color:var(--muted);border-top:1px solid var(--sheet2);padding-top:7px;margin-top:auto}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);z-index:35;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fbf8eee6;color:var(--blue);font-size:28px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.navbtn:hover{background:var(--blue);color:#fff}
+#prev{left:12px}#next{right:12px}
+.navbtn.hidden{opacity:0;pointer-events:none}
+#progress{position:fixed;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--amber-hi));z-index:45;transition:width .35s ease}
+#counter{position:fixed;right:18px;bottom:14px;z-index:45;font-size:12px;font-weight:700;color:var(--muted);background:#fbf8eedc;border:1px solid var(--line);padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+#hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:45;font-size:12px;font-weight:700;color:var(--blue);background:#fbf8eef0;border:1px solid var(--line);padding:4px 14px;border-radius:999px;animation:pulse 1.8s ease-in-out infinite}
+#hint.gone{animation:none;opacity:0;pointer-events:none}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+dialog#lightbox{margin:auto;border:1px solid var(--line);border-radius:10px;background:var(--sheet);max-width:94vw;max-height:92vh;padding:0;box-shadow:0 16px 48px rgba(0,0,0,.35)}
+dialog#lightbox::backdrop{background:rgba(20,18,15,.72)}
+#lbbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;background:var(--sheet2);border-bottom:1px solid var(--line);font-size:13px;font-weight:700}
+#lbbar button{background:var(--blue);color:#fff;border:none;border-radius:5px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer}
+#lbwrap{padding:12px;overflow:auto;max-height:calc(92vh - 54px);display:flex;justify-content:center;align-items:center;background:#161514}
+@media(max-width:920px){
+  .slide{padding:calc(var(--top) + 14px) 66px 56px}
+  .grid2,.grid3,.grid4,.shotgrid.g4,.shotgrid.g3,.shotgrid.g2{grid-template-columns:1fr}
+  .bigrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bigrow>.card{min-width:0}
+  .links{display:none}
+  .person-card{flex-direction:row;align-items:center}
+  .navbtn{width:34px;height:34px;font-size:20px}
+  #prev{left:8px}#next{right:8px}
+}
+@media(max-width:560px){
+  .bigrow{grid-template-columns:1fr}
+  .person-card{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a class="homebtn" href="#1" title="Slide 1" aria-label="Go to slide 1">&#127968;</a>
+    <a href="https://eswlab.com/" target="_blank" rel="noopener"><img src="../assets/esl-logo.png" alt="Engineering Software Lab"></a>
+    <span id="brand">Qt 6.10.3 to Slint 1.19.1 Migration Showcase</span>
+  </div>
+  <nav class="links" aria-label="Deck navigation">
+    <a href="#4">Visual Parity</a>
+    <a href="#5">Benchmarks</a>
+    <a href="#8">MISRA C++:2023</a>
+    <a href="#10">Security &amp; VEX</a>
+    <a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a>
+    <a href="mailto:sales@eswlab.com">Contact ESL</a>
+  </nav>
+</header>
+
+<main class="viewport">
+<div id="track">
+
+<!-- SLIDE 1: COVER -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>ESL TECHNICAL BRIEF &middot; <span>01</span></div>
+    <h1>Migrating <span class="hl">Qt 6.10.3</span> to <span class="hl">Slint 1.19.1</span> in C++20</h1>
+    <p class="sub">An audited, Qt-free Coffee Machine migration verified across Windows x64, WSL2 Linux, and QEMU aarch64, with Parasoft MISRA C++:2023, SBOMator v1.4.14, and Claude Mythos CVE/security triage.</p>
+    <div class="brandrow">
+      <span class="brandchip"><img src="../assets/esl-logo.png" alt="ESL">Engineering Software Lab</span>
+      <span class="brandchip"><img src="../assets/parasoft-logo.png" alt="Parasoft">Parasoft C/C++test 2026.1.3 (MISRA C++:2023)</span>
+      <span class="brandchip">Slint v1.19.1 (GPL-3.0-only)</span>
+      <span class="brandchip">SBOMator v1.4.14 + Claude Mythos</span>
+    </div>
+    <div class="bigrow">
+      <div class="card green">
+        <div class="label">Windows Deploy Bundle</div>
+        <div class="stat green">3.76x<small>smaller</small></div>
+        <p>21.62 MiB (5 files) vs Qt 6.10.3 <code>windeployqt</code> 81.31 MiB (152 files); 0 Qt DLLs linked.</p>
+      </div>
+      <div class="card">
+        <div class="label">Windows Detected Home Frame</div>
+        <div class="stat">2.76x<small>faster detected</small></div>
+        <p>440.8 ms vs 1,216.8 ms warm median via <code>PrintWindow</code> + Home classifier (not compositor timestamps); idle WSPriv 58.2% lower.</p>
+      </div>
+      <div class="card green">
+        <div class="label">First-Party MISRA C++:2023</div>
+        <div class="stat green">0<small>violations</small></div>
+        <p>31 baseline findings reduced to 0 across Windows Pro and WSL2 Standard (279 configured checks, 0 suppressions).</p>
+      </div>
+      <div class="card amber">
+        <div class="label">Security &amp; Supply Chain</div>
+        <div class="stat amber">1 High<small>found &amp; fixed</small></div>
+        <p>ARM64 <code>/tmp</code> RPATH fixed and re-attacked fail-fast; all 978 Cargo crates and OS libs triaged honestly (never claimed "CVE-free").</p>
+      </div>
+    </div>
+    <div class="person-card">
+      <img src="../assets/daniel-liezrowice.jpg" alt="Daniel Liezrowice">
+      <div>
+        <div class="pname">Daniel Liezrowice</div>
+        <div class="prole">CTO &amp; Founder, Engineering Software Lab (ESL)</div>
+        <p>Leads embedded software verification, static analysis, SBOM governance, and safety-critical C/C++ modernization programs. <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">linkedin.com/in/liezrowice</a></p>
+      </div>
+    </div>
+    <div class="foot">Measured 2026-11-28 on Windows 11 x64 + WSL2 Ubuntu 24.04 + QEMU aarch64 Debian 12. Upstream reference: qt/qtdoc v6.10.3 (URL linked only, 0 Qt assets copied).</div>
+  </div>
+</section>
+
+<!-- SLIDE 2: EXECUTIVE STORY -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>EXECUTIVE STORY &middot; <span>02</span></div>
+    <h1>Why Teams Evaluate <span class="hl">Qt to Slint</span> Migrations</h1>
+    <p class="sub">Embedded and desktop GUI teams want predictable licensing, smaller runtime footprints, and safety-checkable C++20 business logic without discarding existing C++ engineering skills.</p>
+    <div class="grid3">
+      <div class="card">
+        <div class="label">1. Footprint &amp; Startup</div>
+        <h3>Compiled UI, Thin C++ Binding</h3>
+        <ul>
+          <li><code>slint-compiler</code> compiles <code>.slint</code> layouts and embedded SVGs ahead of time into typed C++ headers.</li>
+          <li>On host-native Windows, our deployed bundle dropped from <strong>152 files (81.31 MiB)</strong> to <strong>5 files (21.62 MiB)</strong>.</li>
+          <li>Zero Qt runtime DLLs, QML engine, or platform plugin tree to ship or audit.</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <div class="label">2. C++20 Core Preservation</div>
+        <h3>Testable, MISRA-Checkable Logic</h3>
+        <ul>
+          <li>All coffee-machine recipes, stock depletion, slider clamping, and monotonic timers live in pure C++20 (<code>coffee_core</code>).</li>
+          <li>Headless unit tests run in 0.23 s without any display server.</li>
+          <li>First-party C++20 compiles cleanly under MSVC 19.51, GCC 13.3, and Debian 12 <code>aarch64-linux-gnu-g++</code>.</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <div class="label">3. Honest Engineering Proof</div>
+        <h3>No Marketing Claims Without Logs</h3>
+        <ul>
+          <li>Same-OS paired interleaved benchmarks only; Windows, WSL2/WSLg, and QEMU <code>aarch64</code> are never conflated.</li>
+          <li>Generated Slint C++ files and third-party Rust crates are scoped explicitly outside first-party MISRA C++:2023.</li>
+          <li>Licensing settled at <code>GPL-3.0-only</code>; redistribution notices and open CVEs disclosed transparently.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><strong>Fair Comparison Baseline:</strong> The Qt 6.10.3 reference is the unmodified official upstream Coffee Machine example (<code>qt/qtdoc</code> tag <code>v6.10.3</code>), built and deployed with standard <code>windeployqt</code> on Windows and Qt 6.10.3 XCB/OpenGL on WSL2.</div>
+    <div class="foot">Scope: proof-of-concept showcase repo zuwasi/Qt-to-Slint-demo (GPL-3.0-only). Commercial Slint licensing options exist upstream but were not used here.</div>
+  </div>
+</section>
+
+<!-- SLIDE 3: ARCHITECTURE -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>ARCHITECTURE &middot; <span>03</span></div>
+    <h1>Decoupled <span class="hl">C++20 Core</span> + Compiled <span class="hl">Slint UI</span></h1>
+    <p class="sub">Separating deterministic state transitions from Slint callbacks enabled zero-suppression MISRA C++:2023 verification and deterministic stall-safe timers.</p>
+    <pre class="box">+---------------------------------------------------------------------------------------+
+|                        slint-coffee/ui/app_window.slint (1,156 LOC)                   |
+|   Home | Selection | Settings | Insert Cup | Brewing Progress | Ready                 |
+|   Responsive Landscape &amp; Narrow Portrait | Dark &amp; Light Themes | 8 Original GPLv3 SVGs|
++-------------------------------------------+-------------------------------------------+
+                                            | slint-compiler (build-time codegen + embed-files)
+                                            v
++---------------------------------------------------------------------------------------+
+|              coffee_ui: app_controller.hpp/.cpp  (slint::ComponentWeakHandle + Timer) |
+|   Binds UI callbacks -&gt; CoffeeMachine | Configured 50 ms polling (kUiTickIntervalMs=50)|
++-------------------------------------------+-------------------------------------------+
+                                            | pure C++20 boundary (zero Slint / zero Qt headers)
+                                            v
++---------------------------------------------------------------------------------------+
+|             coffee_core: coffee_machine.hpp/.cpp (Pure C++20 State Machine)           |
+|   4 Recipes | Stock Depletion | Clamped Sliders | steady_clock Stall Catch-Up Timer   |
++-------------------+---------------------------+---------------------------------------+
+                    |                           |
+                    v                           v
+      [test_coffee_machine]           [test_slint_gui_timer]         Targets Built &amp; Verified:
+      Headless Core Unit Tests        Live Slint Event-Loop +        1. Windows x64 (MSVC + FemtoVG)
+      (0.23 s, CTest 1/2)             Stall Catch-Up (CTest 2/2)     2. WSL2 x86_64 (GCC + winit-x11)
+                                                                     3. QEMU aarch64 (linuxkms-software)</pre>
+    <div class="grid2">
+      <div class="card">
+        <div class="label">Timer Bug Caught &amp; Fixed</div>
+        <p><code>MonotonicTimerBridge</code> uses <code>std::chrono::steady_clock</code> so delayed GUI callbacks catch up accurately (verified live: 4,037 ms Windows / 4,032 ms WSL2 brew catch-up; 3,021 ms / 3,029 ms Ready timeout).</p>
+      </div>
+      <div class="card green">
+        <div class="label">Clean-Room Provenance</div>
+        <p>All 8 SVG assets in <code>slint-coffee/assets/</code> were authored clean-room under <code>GPL-3.0-only</code> and embedded via <code>SLINT_EMBED_RESOURCES embed-files</code>. Zero Qt headers, libraries, or images exist anywhere in the repo.</p>
+      </div>
+    </div>
+    <div class="foot">Verified across clean clone commit 5aba68f (29 tracked files, 18/18 Gate 2/3 source+asset SHA-256 hashes matched, WSL2 CTest 2/2 PASS).</div>
+  </div>
+</section>
+
+<!-- SLIDE 4: VISUAL PARITY -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>VISUAL &amp; FUNCTIONAL PARITY &middot; <span>04</span></div>
+    <h1>Real <span class="hl">Qt 6.10.3</span> vs <span class="hl">Slint 1.19.1</span> Screens</h1>
+    <p class="sub">All six workflow screens, light/dark themes, narrow portrait layout, Back-retains-customization, Cancel-preserves-stock, and 4-brew out-of-stock depletion verified live (click any image to zoom).</p>
+    <div class="shotgrid g4">
+      <figure class="shot">
+        <a class="zoom" href="../assets/qt-win-selection.png"><img src="../assets/qt-win-selection.png" alt="Qt 6.10.3 Drink Selection"></a>
+        <figcaption><strong>Qt 6.10.3 (Windows)</strong>: Drink Selection screen (reference baseline).</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-win-selection.png"><img src="../assets/slint-win-selection.png" alt="Slint 1.19.1 Drink Selection Dark"></a>
+        <figcaption><strong>Slint 1.19.1 (Windows)</strong>: Dark theme Drink Selection with stock badges.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-win-selection-light.png"><img src="../assets/slint-win-selection-light.png" alt="Slint 1.19.1 Drink Selection Light"></a>
+        <figcaption><strong>Slint 1.19.1 (Windows)</strong>: Live Light theme toggle on Selection.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-win-out-of-stock.png"><img src="../assets/slint-win-out-of-stock.png" alt="Slint 1.19.1 Out of Stock"></a>
+        <figcaption><strong>Slint 1.19.1 (Windows)</strong>: Cappuccino depleted to 0 left after 4 brews; 5th click blocked.</figcaption>
+      </figure>
+    </div>
+    <div class="shotgrid g4">
+      <figure class="shot">
+        <a class="zoom" href="../assets/qt-win-brewing.png"><img src="../assets/qt-win-brewing.png" alt="Qt 6.10.3 Brewing"></a>
+        <figcaption><strong>Qt 6.10.3 (Windows)</strong>: Active Brewing progress animation.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-win-brewing.png"><img src="../assets/slint-win-brewing.png" alt="Slint 1.19.1 Brewing"></a>
+        <figcaption><strong>Slint 1.19.1 (Windows)</strong>: Active Brewing with live ml progress.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-win-portrait.png"><img src="../assets/slint-win-portrait.png" alt="Slint 1.19.1 Portrait Settings"></a>
+        <figcaption><strong>Slint 1.19.1 (Portrait)</strong>: Narrow 758x1204 Settings layout with edited sliders.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-wsl-brewing.png"><img src="../assets/slint-wsl-brewing.png" alt="Slint 1.19.1 WSL2 Brewing"></a>
+        <figcaption><strong>Slint 1.19.1 (WSL2/WSLg)</strong>: Linux X11/FemtoVG OpenGL active brew.</figcaption>
+      </figure>
+    </div>
+    <div class="foot">Unedited captures from gate1-evidence/qt-win-screenshots, gate2-evidence/slint-win-screenshots(-v2), and slint-linux-screenshots-v2 (Gate 2 PASS R032).</div>
+  </div>
+</section>
+
+<!-- SLIDE 5: WINDOWS BENCHMARKS -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>HOST-NATIVE WINDOWS X64 BENCHMARKS &middot; <span>05</span></div>
+    <h1>Windows x64: <span class="hl">2.76x Faster</span> Detected Frame, <span class="hl">30.8% to 58.2%</span> Lower RAM</h1>
+    <p class="sub">Paired interleaved trials (N=5 warm medians, Trials 2 to 6) on Windows 11 x64 separating window visibility, detected Home-frame readiness, and PID-bound <code>NtQuerySystemInformation</code> memory.</p>
+    <svg class="chart" viewBox="0 0 1160 352" role="img" aria-label="Windows x64 paired benchmark comparison chart">
+      <rect x="0" y="0" width="1160" height="352" fill="#fbf8ee" rx="8"/>
+      <!-- Top Centered Legend Row (zero overlap with panel titles) -->
+      <rect x="295" y="10" width="16" height="14" fill="#5a626c" rx="2"/><text x="318" y="22" font-size="13" font-weight="700" fill="#1d1a16">Qt 6.10.3 (MinGW, D3D11 RHI)</text>
+      <rect x="615" y="10" width="16" height="14" fill="#1d6bd0" rx="2"/><text x="638" y="22" font-size="13" font-weight="700" fill="#1d1a16">Slint 1.19.1 (MSVC, FemtoVG OpenGL)</text>
+      <line x1="25" y1="34" x2="1135" y2="34" stroke="#ece4cc" stroke-width="1"/>
+      <!-- Left panel: Observed readiness (ms), max 1300 -->
+      <text x="30" y="54" font-size="14" font-weight="800" fill="#12457a">Observed Readiness (ms, lower is better)</text>
+      <line x1="30" y1="298" x2="365" y2="298" stroke="#b9ae90" stroke-width="1.5"/>
+      <!-- First Visible Window: Qt 1015.12 (h=172) vs Slint 365.18 (h=62) -->
+      <rect x="65" y="126" width="48" height="172" fill="#5a626c" rx="3"/>
+      <text x="89" y="119" text-anchor="middle" font-size="12" font-weight="700" fill="#1d1a16">1015</text>
+      <rect x="119" y="236" width="48" height="62" fill="#1d6bd0" rx="3"/>
+      <text x="143" y="229" text-anchor="middle" font-size="12" font-weight="700" fill="#12457a">365</text>
+      <text x="116" y="317" text-anchor="middle" font-size="12" fill="#6b6353">Window Visible</text>
+      <text x="116" y="334" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">2.78x faster</text>
+      <!-- Detected Home Frame: Qt 1216.80 (h=206) vs Slint 440.83 (h=75) -->
+      <rect x="225" y="92" width="48" height="206" fill="#5a626c" rx="3"/>
+      <text x="249" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#1d1a16">1217</text>
+      <rect x="279" y="223" width="48" height="75" fill="#1d6bd0" rx="3"/>
+      <text x="303" y="216" text-anchor="middle" font-size="12" font-weight="700" fill="#12457a">441</text>
+      <text x="276" y="317" text-anchor="middle" font-size="12" fill="#6b6353">Detected Home</text>
+      <text x="276" y="334" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">2.76x faster</text>
+
+      <!-- Middle panel: Memory (MiB), max 290 -->
+      <text x="415" y="54" font-size="14" font-weight="800" fill="#12457a">Process Memory (MiB, lower is better)</text>
+      <line x1="415" y1="298" x2="905" y2="298" stroke="#b9ae90" stroke-width="1.5"/>
+      <!-- Idle PrivBytes: 117.0 vs 63.5 -->
+      <rect x="435" y="214" width="38" height="84" fill="#5a626c" rx="3"/><text x="454" y="208" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1a16">117</text>
+      <rect x="477" y="252" width="38" height="46" fill="#1d6bd0" rx="3"/><text x="496" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">63.5</text>
+      <text x="475" y="317" text-anchor="middle" font-size="11.5" fill="#6b6353">Idle Priv</text>
+      <text x="475" y="334" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-45.8%</text>
+      <!-- Idle WSPriv: 81.7 vs 34.1 -->
+      <rect x="550" y="239" width="38" height="59" fill="#5a626c" rx="3"/><text x="569" y="233" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1a16">81.7</text>
+      <rect x="592" y="273" width="38" height="25" fill="#1d6bd0" rx="3"/><text x="611" y="267" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">34.1</text>
+      <text x="590" y="317" text-anchor="middle" font-size="11.5" fill="#6b6353">Idle WSPriv</text>
+      <text x="590" y="334" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-58.2%</text>
+      <!-- Brew PrivBytes: 209.2 vs 144.7 -->
+      <rect x="665" y="147" width="38" height="151" fill="#5a626c" rx="3"/><text x="684" y="141" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1a16">209</text>
+      <rect x="707" y="194" width="38" height="104" fill="#1d6bd0" rx="3"/><text x="726" y="188" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">145</text>
+      <text x="705" y="317" text-anchor="middle" font-size="11.5" fill="#6b6353">Brew Priv</text>
+      <text x="705" y="334" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-30.8%</text>
+      <!-- Brew WS: 279.0 vs 156.4 -->
+      <rect x="780" y="97" width="38" height="201" fill="#5a626c" rx="3"/><text x="799" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1a16">279</text>
+      <rect x="822" y="185" width="38" height="113" fill="#1d6bd0" rx="3"/><text x="841" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">156</text>
+      <text x="820" y="317" text-anchor="middle" font-size="11.5" fill="#6b6353">Brew WS</text>
+      <text x="820" y="334" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-43.9%</text>
+
+      <!-- Right panel: Deploy footprint (MiB), max 90 -->
+      <text x="945" y="54" font-size="14" font-weight="800" fill="#12457a">Deploy Size (MiB)</text>
+      <line x1="945" y1="298" x2="1135" y2="298" stroke="#b9ae90" stroke-width="1.5"/>
+      <rect x="975" y="119" width="52" height="179" fill="#5a626c" rx="3"/><text x="1001" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#1d1a16">81.3</text>
+      <rect x="1042" y="250" width="52" height="48" fill="#1d6bd0" rx="3"/><text x="1068" y="243" text-anchor="middle" font-size="12" font-weight="700" fill="#12457a">21.6</text>
+      <text x="1034" y="317" text-anchor="middle" font-size="12" fill="#6b6353">152 vs 5 files</text>
+      <text x="1034" y="334" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">3.76x smaller</text>
+    </svg>
+    <div class="note"><strong>Method &amp; Endpoint Disclosure:</strong> Qt 6.10.3 uses MinGW GCC 13.1.0 (D3D11 RHI); Slint 1.19.1 uses MSVC 19.51 + rustc 1.97.1 (FemtoVG OpenGL). Detected Home uses <code>PrintWindow(PW_RENDERFULLCONTENT)</code> + calibrated Home classifier (25 ms polling; capture+classify 149.42 to 207.08 ms Qt vs 71.71 to 120.97 ms Slint; not compositor presentation timestamps). Window visibility is separate (<code>IsWindowVisible</code>, 10 ms cadence). Memory query durations 20.95 to 32.95 ms (excludes GPU VRAM/DWM); negative missed-click rejected (exit 1); dev-host stripped-PATH closure passed (not an SDK-free VM).</div>
+    <div class="foot">Source: gate2-evidence/benchmarks-win-v4/windows_paired_summary_v4.json &amp; windows_paired_trials_v4.csv (2026-11-28, OUTER_EXIT=0).</div>
+  </div>
+</section>
+
+<!-- SLIDE 6: WSL2 BENCHMARKS -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>WSL2 UBUNTU 24.04 + WSLG VIRTUALIZED LINUX &middot; <span>06</span></div>
+    <h1>WSL2 / WSLg: <span class="hl">18.8% Faster</span> Detected Frame, <span class="hl">19.8% to 29.2%</span> Lower RSS</h1>
+    <p class="sub">Strictly labeled virtualized Linux desktop (WSL2 Ubuntu 24.04 + WSLg X11/XWayland; never bare-metal Linux), N=5 warm interleaved pairs using <code>/proc/&lt;pid&gt;/status</code>.</p>
+    <div class="grid2">
+      <svg class="chart" viewBox="0 0 600 300" role="img" aria-label="WSL2 startup and memory chart">
+        <rect x="0" y="0" width="600" height="300" fill="#fbf8ee" rx="8"/>
+        <rect x="250" y="12" width="14" height="12" fill="#5a626c" rx="2"/><text x="270" y="23" font-size="12" font-weight="700" fill="#1d1a16">Qt 6.10.3 (xcb/Mesa)</text>
+        <rect x="420" y="12" width="14" height="12" fill="#1d6bd0" rx="2"/><text x="440" y="23" font-size="12" font-weight="700" fill="#1d1a16">Slint 1.19.1 (winit-x11)</text>
+        <line x1="25" y1="250" x2="575" y2="250" stroke="#b9ae90" stroke-width="1.5"/>
+        <!-- Detected Home Frame (ms / 2): Qt 332.9 (h=166) vs Slint 270.2 (h=135) -->
+        <rect x="45" y="84" width="38" height="166" fill="#5a626c" rx="3"/><text x="64" y="77" text-anchor="middle" font-size="11" font-weight="700">333ms</text>
+        <rect x="88" y="115" width="38" height="135" fill="#1d6bd0" rx="3"/><text x="107" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">270ms</text>
+        <text x="85" y="268" text-anchor="middle" font-size="11.5" fill="#6b6353">Detected Home</text>
+        <text x="85" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-18.8%</text>
+        <!-- Idle VmRSS (MiB * 0.9): 169.8 (153) vs 136.1 (122) -->
+        <rect x="175" y="97" width="38" height="153" fill="#5a626c" rx="3"/><text x="194" y="90" text-anchor="middle" font-size="11" font-weight="700">170M</text>
+        <rect x="218" y="128" width="38" height="122" fill="#1d6bd0" rx="3"/><text x="237" y="121" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">136M</text>
+        <text x="215" y="268" text-anchor="middle" font-size="11.5" fill="#6b6353">Idle VmRSS</text>
+        <text x="215" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-19.8%</text>
+        <!-- Brew VmRSS: 193.4 (174) vs 145.3 (131) -->
+        <rect x="310" y="76" width="38" height="174" fill="#5a626c" rx="3"/><text x="329" y="69" text-anchor="middle" font-size="11" font-weight="700">193M</text>
+        <rect x="353" y="119" width="38" height="131" fill="#1d6bd0" rx="3"/><text x="372" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">145M</text>
+        <text x="350" y="268" text-anchor="middle" font-size="11.5" fill="#6b6353">Brew VmRSS</text>
+        <text x="350" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-24.9%</text>
+        <!-- Brew RssAnon: 84.5 (76) vs 59.8 (54) -->
+        <rect x="445" y="174" width="38" height="76" fill="#5a626c" rx="3"/><text x="464" y="167" text-anchor="middle" font-size="11" font-weight="700">84.5M</text>
+        <rect x="488" y="196" width="38" height="54" fill="#1d6bd0" rx="3"/><text x="507" y="189" text-anchor="middle" font-size="11" font-weight="700" fill="#12457a">59.8M</text>
+        <text x="485" y="268" text-anchor="middle" font-size="11.5" fill="#6b6353">Brew RssAnon</text>
+        <text x="485" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#1e7d33">-29.2%</text>
+      </svg>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Metric (WSL2 / WSLg Warm Median)</th><th class="num">Qt 6.10.3</th><th class="num">Slint 1.19.1</th><th>Delta</th></tr></thead>
+          <tbody>
+            <tr><td>First visible (<code>IsViewable</code>)</td><td class="num">165.94 ms</td><td class="num">178.09 ms</td><td>Comparable (Qt 12 ms lower)</td></tr>
+            <tr><td>Detected Home (<code>import -window</code>)</td><td class="num">332.85 ms</td><td class="num"><strong>270.20 ms</strong></td><td><span class="pill ok">Slint 18.8% faster</span></td></tr>
+            <tr><td>Idle <code>VmRSS</code> / <code>RssAnon</code></td><td class="num">169.8 / 62.3 MiB</td><td class="num"><strong>136.1 / 50.8 MiB</strong></td><td><span class="pill ok">-19.8% / -18.5%</span></td></tr>
+            <tr><td>Brew <code>VmRSS</code> / <code>RssAnon</code></td><td class="num">193.4 / 84.5 MiB</td><td class="num"><strong>145.3 / 59.8 MiB</strong></td><td><span class="pill ok">-24.9% / -29.2%</span></td></tr>
+            <tr><td><code>ldd</code> system closure</td><td class="num">Qt 6.10 SDK libs</td><td class="num">13 Ubuntu libs</td><td><span class="pill ok">0 Qt libraries</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note"><strong>Endpoint &amp; Verification Rigor:</strong> Window visibility (separate) required <code>xdotool --onlyvisible</code> + <code>xwininfo IsViewable</code> (10 ms cadence, live unmapped-window self-test). Detected Home uses ImageMagick <code>import -window</code> + calibrated Home classifier (25 ms cadence; capture+classify 59.60 to 72.54 ms Qt vs 60.12 to 97.12 ms Slint; not compositor timestamps). <code>/proc/&lt;pid&gt;/status</code> read 0.182 to 0.356 ms (excludes Weston/XWayland/GPU). Clean-source WSL2 build passed CTest 2/2.</div>
+    <div class="foot">Source: gate2-evidence/benchmarks-wsl-v4/wsl_paired_summary_v4.json &amp; gate4-evidence/clean-clone-wsl-build.log (OUTER_EXIT=0).</div>
+  </div>
+</section>
+
+<!-- SLIDE 7: QEMU ARM64 -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>QEMU AARCH64 EMBEDDED LINUX PORTABILITY &middot; <span>07</span></div>
+    <h1>ARM64 LinuxKMS: <span class="hl">Emulation Portability</span> Proven End to End</h1>
+    <p class="sub">Cross-compiled inside Debian 12 Bookworm for <code>aarch64-linux-gnu</code> and executed inside <code>qemu-system-aarch64</code> on <code>virtio-gpu-pci</code> with <code>SLINT_BACKEND=linuxkms-software</code>.</p>
+    <div class="shotgrid g3">
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-arm64-home.png"><img src="../assets/slint-arm64-home.png" alt="QEMU ARM64 Home"></a>
+        <figcaption><strong>QEMU aarch64 Home</strong>: Direct DRM/KMS framebuffer (1024x768), no X11 or Wayland.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-arm64-selection.png"><img src="../assets/slint-arm64-selection.png" alt="QEMU ARM64 Selection"></a>
+        <figcaption><strong>QEMU aarch64 Selection</strong>: Verified Light/Dark toggle (+221.8 luma) and stock counter.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="zoom" href="../assets/slint-arm64-brewing.png"><img src="../assets/slint-arm64-brewing.png" alt="QEMU ARM64 Brewing"></a>
+        <figcaption><strong>QEMU aarch64 Brewing</strong>: Full 9-stage walkthrough decremented Cappuccino to 3 left.</figcaption>
+      </figure>
+    </div>
+    <div class="grid3">
+      <div class="card green">
+        <div class="label">Native Guest Verification</div>
+        <p><code>test_coffee_machine</code> passed natively on emulated ARM64; all 9 GUI stages and 10 captured screenshots verified with <code>OUTER_EXIT=0</code>.</p>
+      </div>
+      <div class="card">
+        <div class="label">Informational Memory Observation</div>
+        <p><code>VmRSS</code> observed at <strong>15.58 MiB</strong> on Home launch and <strong>17.74 MiB</strong> after a full brew cycle (informational only, never a hardware benchmark).</p>
+      </div>
+      <div class="card amber">
+        <div class="label">Strict Emulation Disclosure</div>
+        <p>Proves <strong>ARM64 LinuxKMS portability only</strong>, not physical-board timing or hardware readiness. Minimal Debian 12 guest runs <code>libseat=OFF</code> as root and omits <code>/usr/share/libinput</code> quirks.</p>
+      </div>
+    </div>
+    <div class="foot">Source: gate3-evidence/qemu-arm64-app-run-v8b-pos-hardened.log &amp; qemu-arm64-bundle-v4-verify.log (29 files, 21/21 Debian arm64 .so + fonts-dejavu-core 2.37-6).</div>
+  </div>
+</section>
+
+<!-- SLIDE 8: PARASOFT MISRA C++:2023 -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>STATIC ANALYSIS &middot; <span>08</span></div>
+    <h1>Parasoft C/C++test 2026.1.3: <span class="hl">31 Baseline &rarr; 0</span> MISRA C++:2023</h1>
+    <p class="sub">Real floating-license executions of <code>builtin://MISRA C++ 2023</code> (279 rules, 0 suppressions, 0 deviations) across both Windows MSVC and WSL2 GCC 13 toolchains.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Platform &amp; Edition</th><th>Compiler</th><th>Executable Context</th><th>XML Analyzed Scope</th><th class="num">Lines</th><th class="num">Violations</th></tr></thead>
+        <tbody>
+          <tr><td>Windows x64 (Pro 2026.1.3)</td><td><code>vc_14_4-64</code></td><td>Production (<code>slint-coffee.exe</code>)</td><td>5/5 files (incl. <code>.hpp</code> headers)</td><td class="num">875</td><td class="num"><span class="pill ok">0</span></td></tr>
+          <tr><td>Windows x64 (Pro 2026.1.3)</td><td><code>vc_14_4-64</code></td><td>Core Test (<code>test_coffee_machine.exe</code>)</td><td>3/3 files (incl. <code>.hpp</code>)</td><td class="num">906</td><td class="num"><span class="pill ok">0</span></td></tr>
+          <tr><td>Windows x64 (Pro 2026.1.3)</td><td><code>vc_14_4-64</code></td><td>GUI/Timer Test (<code>test_slint_gui_timer.exe</code>)</td><td>5/5 files (incl. <code>.hpp</code>)</td><td class="num">1,063</td><td class="num"><span class="pill ok">0</span></td></tr>
+          <tr><td>WSL2 Linux (Std 2026.1.3, v4 &amp; v5)</td><td><code>gcc_13-64</code></td><td>Production (<code>slint-coffee</code>)</td><td>3/3 compiled <code>.cpp</code> TUs</td><td class="num">685</td><td class="num"><span class="pill ok">0</span></td></tr>
+          <tr><td>WSL2 Linux (Std 2026.1.3, v4 &amp; v5)</td><td><code>gcc_13-64</code></td><td>Core Test (<code>test_coffee_machine</code>)</td><td>2/2 compiled <code>.cpp</code> TUs</td><td class="num">747</td><td class="num"><span class="pill ok">0</span></td></tr>
+          <tr><td>WSL2 Linux (Std 2026.1.3, v4 &amp; v5)</td><td><code>gcc_13-64</code></td><td>GUI/Timer Test (<code>test_slint_gui_timer</code>)</td><td>3/3 compiled <code>.cpp</code> TUs</td><td class="num">873</td><td class="num"><span class="pill ok">0</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid2">
+      <div class="card green">
+        <img class="cardlogo" src="../assets/parasoft-logo.png" alt="Parasoft">
+        <div class="label">How 31 Violations Reached Zero</div>
+        <ul>
+          <li>Split header-only controller into <code>app_controller.hpp</code> + compiled <code>app_controller.cpp</code>.</li>
+          <li>Replaced C <code>&lt;cstdio&gt;</code>/<code>fputs</code> with <code>std::cerr</code> (Rule 30.0.1); returned <code>DrinkCustomization</code> by value (Rule 6.8.4).</li>
+          <li>Wrapped <code>std::cerr</code> inside <code>main()</code> catch handlers (Rule 18.3.1); fixed narrowing/qualifier/brace findings; re-verified CTest 2/2 PASS on both OSes.</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <div class="label">Honest Scope Boundaries &amp; Exclusions</div>
+        <ul>
+          <li><strong>First-party C++20 only:</strong> not whole-product MISRA conformance (upstream Rust Slint and <code>.slint</code>/SVG assets are outside MISRA C++:2023).</li>
+          <li><strong>Generated Slint C++ excluded:</strong> unfiltered baseline logged 5,170 violations inside generated <code>app_window.h</code>/<code>.cpp</code> and 0 in first-party files.</li>
+          <li><strong>BDF header-reporting boundary:</strong> WSL2 Standard XML lists compiled <code>.cpp</code> TUs only (even with v5 header config); standalone <code>.hpp</code> itemization is evidenced by Windows Pro XML.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot">Source: gate3-evidence/parasoft-misra-cpp2023-ledger.md, parasoft-win-final-v2-*.log, parasoft-wsl-final-v4/v5-headers-*.log (Gate 3 PASS R048).</div>
+  </div>
+</section>
+
+<!-- SLIDE 9: SBOMATOR & PROVENANCE -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>SBOMATOR V1.4.14 &amp; NATIVE-HOST PROVENANCE &middot; <span>09</span></div>
+    <h1>Full Supply-Chain Visibility: <span class="hl">978 Workspace &rarr; 458 Candidates</span></h1>
+    <p class="sub">Combining real SBOMator v1.4.14 Cargo scanning with native-host feature-selected <code>cargo tree --locked</code> graphs and 3-OS delivered runtime SHA-256 inventories.</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="label">SBOMator v1.4.14 Real Scan Results</div>
+        <ul>
+          <li><strong>Slint workspace <code>Cargo.lock</code> scan:</strong> <strong>978 / 978</strong> Cargo components recognized, <strong>0 secrets</strong> (Gitleaks), <strong>0 HalluSquat</strong> hits, <strong>11 OSV advisories</strong>, <strong>11 CycloneDX VEX</strong> statements (5,364 KB HTML report, exit 0).</li>
+          <li><strong>Honest SBOMator limitations disclosed:</strong> CMake language gate dropped Cargo crates on the delivered CMake dir, PE-only Windows dir returned 0 components, and 618 workspace license fields were unresolved in SBOMator output.</li>
+          <li><strong>Remediation:</strong> Preserved failed raw scans transparently and built canonical native-host companion manifest <code>v7b</code> with full SPDX normalization.</li>
+        </ul>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Native-Host Cargo Context (v7b)</th><th class="num">Runtime</th><th class="num">Macro</th><th class="num">Build</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            <tr><td><code>windows_x64_runtime</code> (Win host)</td><td class="num">246</td><td class="num">41</td><td class="num">17</td><td class="num"><strong>304</strong></td></tr>
+            <tr><td><code>wsl2_linux_x64_runtime</code> (WSL2 host)</td><td class="num">331</td><td class="num">49</td><td class="num">20</td><td class="num"><strong>400</strong></td></tr>
+            <tr><td><code>arm64_linuxkms_runtime</code> (WSL2 host)</td><td class="num">227</td><td class="num">38</td><td class="num">15</td><td class="num"><strong>280</strong></td></tr>
+            <tr><td><code>build_tool_slint_compiler_windows</code></td><td class="num">206</td><td class="num">37</td><td class="num">5</td><td class="num"><strong>248</strong></td></tr>
+            <tr><td><code>build_tool_slint_compiler_linux</code></td><td class="num">199</td><td class="num">35</td><td class="num">6</td><td class="num"><strong>240</strong></td></tr>
+            <tr><td><strong>Union across all 5 native-host graphs</strong></td><td class="num" colspan="3">0 missing lockfile SHA-256s</td><td class="num"><strong>458</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note"><strong>Provenance Scope Precision:</strong> The 458 counts are <strong>Cargo package-level dependency candidates</strong>, not linker-map symbol proofs. Windows (265,775 B CRLF) and WSL2 (255,126 B LF) <code>Cargo.lock</code> files have distinct raw SHA-256 hashes but identical parsed 978-package records. All 5 Windows bundle files, 13 WSL2 Ubuntu system libs, and 29 ARM64 bundle files (21 Debian <code>.so</code> + <code>fonts-dejavu-core 2.37-6</code>) are SHA-256 verified.</div>
+    <div class="foot">Source: gate3-evidence/sbomator-slint-cargo-lock-scan.log &amp; companion-provenance-manifest-v7b.json (Gate 3 PASS R048; historical v6 raw overwrite disclosed).</div>
+  </div>
+</section>
+
+<!-- SLIDE 10: CLAUDE MYTHOS SECURITY & VEX -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>CLAUDE MYTHOS SECURITY &amp; CVE VEX &middot; <span>10</span></div>
+    <h1>Real Vulnerability Found, Fixed &amp; <span class="hl">Adversarially Verified</span></h1>
+    <p class="sub">Never claimed "CVE-free": one High-severity ARM64 packaging flaw was caught, hardened, and proven via 4 fail-fast negative controls, while every upstream advisory is triaged honestly.</p>
+    <div class="grid2">
+      <div class="card green">
+        <div class="label">F-01 (High, CWE-426/427/377) &middot; FIXED &amp; RE-ATTACKED</div>
+        <h3>ARM64 <code>/tmp</code> DT_RUNPATH &amp; Fontconfig Cache</h3>
+        <ul>
+          <li><strong>Finding:</strong> Pre-fix ARM64 bundle <code>v3</code> embedded world-writable <code>/tmp/build-arm64/_deps/slint-build</code> in <code>DT_RUNPATH</code> and <code>/tmp/fc-cache</code> in <code>fonts.conf</code>.</li>
+          <li><strong>Fix (<code>v4</code>):</strong> Rebuilt with <code>DT_RUNPATH=$ORIGIN/lib</code>, Full RELRO, <code>BIND_NOW</code>, PIE, <code>-fstack-protector-strong</code>, <code>-D_FORTIFY_SOURCE=2</code>, and <code>0700 root:root</code> <code>/var/cache/slint-coffee/fontconfig</code>.</li>
+          <li><strong>Verification:</strong> All <strong>4/4 independent fail-fast negative controls</strong> rejected with exit 1; full 3,247-byte <code>LD_DEBUG=libs</code> trace + positive 9-stage walkthrough passed (exit 0).</li>
+        </ul>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>CVE / Advisory Cohort</th><th class="num">Count</th><th>VEX Status &amp; Scope</th></tr></thead>
+          <tbody>
+            <tr><td><code>RUSTSEC-2026-0592</code> (<code>url@2.5.8</code>)</td><td class="num">1</td><td><span class="pill ok">not_affected</span> Textual <code>rg</code> search (0 <code>Url::origin()</code> hits) + offline kiosk (no URL input).</td></tr>
+            <tr><td>Cargo <code>unmaintained</code> notices</td><td class="num">3 / 7</td><td>3 absent (<span class="pill ok">not_affected</span>); 7 in-graph (<span class="pill warn">under_investigation</span>, no CVE).</td></tr>
+            <tr><td>Orphaned NVD <code>tiff@0.11.3</code></td><td class="num">50</td><td><span class="pill ok">not_affected</span> C <code>libtiff</code> wrong-component FP (pure-Rust crate).</td></tr>
+            <tr><td>Grype upstream <code>slint-src</code></td><td class="num">11</td><td><span class="pill ok">not_affected</span> Upstream tests, docs, and GHA workflows only.</td></tr>
+            <tr><td>ARM64 Debian 12 OSV v2 (20 pkgs)</td><td class="num">7 / 34</td><td>7 absent CLI/GLX (<span class="pill ok">not_affected</span>); 34 <span class="pill warn">under_investigation</span> (0 OSV Debian:12 fixes recorded as of 2026-11-28).</td></tr>
+            <tr><td>WSL2 host Ubuntu 24.04 libs</td><td class="num">8</td><td><span class="pill warn">under_investigation</span> Host OS patching responsibility.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note"><strong>Remaining Non-Blocking POC Items:</strong> <strong>F-02</strong> (Medium, POC choice: ARM64 QEMU runs <code>libseat=OFF</code> as root; production must enable <code>libseat</code> + unprivileged UID), <strong>F-03</strong> (Low, TODO: Windows Authenticode signing &amp; <code>/guard:cf</code>), <strong>F-04</strong> (Low, TODO: upstream <code>corrosion</code> tag pin &amp; Debian 13/Yocto LTS for production). Trivy v2 ran <code>--scanners vuln,secret</code> (0 vulns, 0 secrets; misconfiguration omitted as non-coverage).</div>
+    <div class="foot">Source: gate3-evidence/mythos-audit/vex-triage.json (38 records, unperformed fixes marked not_run), findings.json, coverage-ledger.json (Gate 3 PASS R048).</div>
+  </div>
+</section>
+
+<!-- SLIDE 11: TECHNICAL APPENDIX -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>TECHNICAL APPENDIX &middot; <span>11</span></div>
+    <h1>Reproduce From a <span class="hl">Clean Clone</span> &amp; Audit Checklist</h1>
+    <p class="sub">Gates 0 through 3 contain revision-scoped Factory Droid evidence reviews with documented limitations (file, log, and hash inspection, not Factory execution); deck, video, redistribution, and publication are governed by Gate 4.</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="label">Build &amp; Test From Source (GPL-3.0-only)</div>
+        <pre class="box"># Clone public repository (0 Qt deps, 0 binaries committed)
+git clone https://github.com/zuwasi/Qt-to-Slint-demo.git
+cd Qt-to-Slint-demo
+
+# Windows x64 (MSVC + Rust)
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+
+# Linux / WSL2 (GCC 13 + Rust)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure</pre>
+      </div>
+      <div class="card green">
+        <div class="label">Gate &amp; Redistribution Audit Trail</div>
+        <ul>
+          <li><strong>Clean-clone audit (<code>5aba68f</code>):</strong> 29 tracked files (incl. sanitized CSV/JSON evidence), 18/18 Gate 2/3 source+asset SHA-256 hashes matched, 0 secrets (Trivy secret exit 0), 0 Qt includes, 0 local paths or private DTP config.</li>
+          <li><strong>Clean-clone build:</strong> Fresh WSL2 clone compiled Slint v1.19.1 + C++20 and passed CTest <strong>2/2</strong> (<code>OUTER_EXIT=0</code>).</li>
+          <li><strong>Licensing &amp; Notices:</strong> <code>LICENSE</code> (<code>GPL-3.0-only</code>) + <code>THIRD_PARTY_NOTICES.md</code> covering Slint v1.19.1, 458 Cargo candidate SPDX licenses, Windows MSVC redistributable terms, and Debian 12 / DejaVu font notices for binary bundles.</li>
+          <li><strong>Supervisory Reviews:</strong> Gates 0 to 3 accepted with revision-scoped evidence boundaries and documented limitations (R003, R012, R032, R048); Gate 4 governs this deck, video, redistribution, and publication.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot">Upstream Qt reference (URL only, no code copied): https://github.com/qt/qtdoc/tree/v6.10.3/examples/demos/coffee</div>
+  </div>
+</section>
+
+<!-- SLIDE 12: CLOSING -->
+<section class="slide">
+  <div class="inner">
+    <div class="kicker"><span class="mark" aria-hidden="true"></span>NEXT STEPS &amp; CONTACT &middot; <span>12</span></div>
+    <h1>Ready to <span class="hl">Modernize &amp; Verify</span> Your Embedded GUI?</h1>
+    <p class="sub">Engineering Software Lab helps engineering leaders evaluate UI migrations, enforce MISRA C++:2023 with Parasoft, and build verifiable SBOM and CVE triage pipelines.</p>
+    <div class="grid3">
+      <div class="card">
+        <div class="label">Public Repository</div>
+        <h3>Qt-to-Slint-demo (GPLv3)</h3>
+        <p>Full C++20 source, Slint UI, clean-room SVGs, CMake build, unit/GUI tests, and sanitized benchmark, Parasoft, and security summaries.</p>
+        <p><a href="https://github.com/zuwasi/Qt-to-Slint-demo" target="_blank" rel="noopener">github.com/zuwasi/Qt-to-Slint-demo</a></p>
+      </div>
+      <div class="card green">
+        <div class="label">Static Analysis &amp; Compliance</div>
+        <h3>Parasoft C/C++test + SBOMator</h3>
+        <p>Zero-suppression MISRA C++:2023 workflows paired with real SBOM generation, HalluSquat checks, and structured VEX triage.</p>
+        <p><a href="https://eswlab.com/" target="_blank" rel="noopener">www.eswlab.com</a></p>
+      </div>
+      <div class="card amber">
+        <div class="label">Talk to ESL</div>
+        <h3>Schedule a Technical Walkthrough</h3>
+        <p>Evaluate a Qt-to-Slint pilot on your own HMI codebase, target hardware, and compliance standard.</p>
+        <p><a href="mailto:sales@eswlab.com">sales@eswlab.com</a></p>
+      </div>
+    </div>
+    <div class="person-card">
+      <img src="../assets/daniel-liezrowice.jpg" alt="Daniel Liezrowice">
+      <div>
+        <div class="pname">Daniel Liezrowice</div>
+        <div class="prole">CTO &amp; Founder, Engineering Software Lab (ESL)</div>
+        <p>Engineering Software Lab &middot; Embedded Verification, Static Analysis, SBOM &amp; AI-Assisted Engineering. <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">linkedin.com/in/liezrowice</a> &middot; <a href="mailto:sales@eswlab.com">sales@eswlab.com</a></p>
+      </div>
+    </div>
+    <div class="foot">Engineering Software Lab (ESL) &middot; www.eswlab.com &middot; Published 2026-11-29 &middot; All numbers measured directly from reproducible local builds and logs.</div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<button class="navbtn hidden" id="prev" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="navbtn" id="next" type="button" aria-label="Next slide">&#8250;</button>
+<div id="progress"></div>
+<div id="counter" aria-live="polite"></div>
+<div id="hint">&#8592; Swipe to navigate &#8594;</div>
+<dialog id="lightbox" aria-label="Enlarged screenshot"><div id="lbbar"><span id="lbcap"></span><button type="button" id="lbclose" autofocus>Close &#10005;</button></div><div id="lbwrap"></div></dialog>
+
+<script>
+const track=document.getElementById("track"),slides=[...document.querySelectorAll(".slide")],viewport=document.querySelector(".viewport"),prev=document.getElementById("prev"),next=document.getElementById("next"),counter=document.getElementById("counter"),progress=document.getElementById("progress"),hint=document.getElementById("hint"),lb=document.getElementById("lightbox"),lbwrap=document.getElementById("lbwrap"),lbcap=document.getElementById("lbcap");
+let index=0,touchX=0,touchY=0,touchSkip=false,mouseX=0,dragging=false,mouseSkip=false,suppressClick=false;
+function show(n){const k=Math.max(0,Math.min(slides.length-1,n));if(k!==index){index=k;slides[index].scrollTop=0;viewport.scrollLeft=0}slides.forEach((s,i)=>{s.inert=i!==index;s.setAttribute("aria-hidden",i===index?"false":"true")});track.style.transform=`translate3d(${-index*100}vw,0,0)`;prev.classList.toggle("hidden",index===0);next.classList.toggle("hidden",index===slides.length-1);counter.textContent=`${index+1} / ${slides.length}`;progress.style.width=`${(index+1)/slides.length*100}%`;if(index>0)hint.classList.add("gone");if(location.hash!=="#"+(index+1)){try{history.replaceState(null,"","#"+(index+1))}catch(e){}}}
+function fromHash(){const k=parseInt(location.hash.slice(1),10);return isNaN(k)?0:k-1}
+const skip=t=>lb.open||Boolean(t.closest&&t.closest(".tablewrap,pre"));
+prev.addEventListener("click",()=>show(index-1));next.addEventListener("click",()=>show(index+1));
+window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==index)show(k)});
+document.addEventListener("keydown",e=>{if(lb.open)return;if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();show(index+1)}else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(index-1)}else if(e.key==="Home"){e.preventDefault();show(0)}else if(e.key==="End"){e.preventDefault();show(slides.length-1)}});
+document.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchX=t.clientX;touchY=t.clientY;touchSkip=skip(e.target)},{passive:true});
+document.addEventListener("touchend",e=>{if(touchSkip)return;const t=e.changedTouches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))show(index+(dx<0?1:-1))},{passive:true});
+document.addEventListener("mousedown",e=>{if(e.button!==0)return;mouseX=e.clientX;mouseSkip=skip(e.target);dragging=true});
+document.addEventListener("mouseup",e=>{if(!dragging)return;dragging=false;const d=e.clientX-mouseX;if(!mouseSkip&&Math.abs(d)>50){suppressClick=true;setTimeout(()=>{suppressClick=false},0);show(index+(d<0?1:-1))}});
+document.addEventListener("dragstart",e=>e.preventDefault());
+document.querySelectorAll("a.zoom").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(suppressClick)return;const img=document.createElement("img");img.src=a.getAttribute("href");img.alt=a.querySelector("img")?.alt||"";img.style.maxWidth="90vw";img.style.maxHeight="80vh";lbwrap.replaceChildren(img);lbcap.textContent=a.closest("figure")?.querySelector("figcaption")?.textContent||img.alt;lb.showModal()}));
+document.getElementById("lbclose").addEventListener("click",()=>lb.close());
+lbwrap.addEventListener("click",e=>{if(e.target===lbwrap)lb.close()});
+show(fromHash());
+</script>
+</body>
+</html>
