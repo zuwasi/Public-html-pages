@@ -70,7 +70,7 @@ Across 96 MCP calls against `1_4_14_04-e96743ab`:
 
 - **Dedicated client & enrichment pass:** `src/scanners/cve_now_scanner.py` supporting `POST /api/v1/check` (9 PURL ecosystems, 50-package batches), `GET /api/v1/entries?ids=...` (non-registry CVEs), `GET /api/v1/stats` & `/api/v1/status` (GUI status), and `GET /api/v1/entries/<id>` (quick analyst lookup).
 - **Zero double-counting:** Verified both in unit tests and live against `https://cve.now` (`requests==2.19.0`, `log4j-core==2.14.1`, `openssl==3.0.11-1~deb12u2`). `CVE-2018-18074` kept `source.name == "OSV"` and `count == 1` while gaining `cve.now` corroboration metadata and link.
-- **Automated tests:** `162 passed, 2 skipped` across 7 regression/feature suites, plus `23 passed` across GUI feedback and consistency suites.
+- **Automated tests:** `165 passed, 2 skipped` across 7 local pytest suites (`tests/test_cve_now_scanner.py` 12, `tests/test_cve_coverage_fail_closed.py` 56 + 1 skipped, `tests/specific/test_p1_fixes.py` 54 + 1 skipped, `test_monitoring.py` 25, `test_system_cve_suppression.py` 7, `tests/test_mythos_consistency.py` 9, `tests/test_database_update_ui_feedback.py` 2), plus GitHub CI run `46195046715` on commit `6c3e8cb` (`47` regression + `24` AI agent checks = `71 / 71` passed).
 - **Visual UI verification:** Both Playwright HTML report renders and live Tkinter `Databases -> cve.now Feed` captures were inspected with `view_media`; a right-edge text truncation bug in the first Tkinter render was fixed with dynamic `<Configure>` wrapping and re-verified clean.
 
 ---
@@ -87,3 +87,17 @@ Across 96 MCP calls against `1_4_14_04-e96743ab`:
 ## 6. Verdict & Recommendations
 
 Auryn plus `rg` is clearly stronger than either tool alone on large Python codebases: Auryn handles cross-module architecture, blast-radius discovery, and test coupling in ~12 ms per query, while `rg` remains the fast ground-truth check for dynamic Python dispatch and string keys. For teams deploying Auryn on large Python repositories, three immediate improvements unlock most of the remaining friction: exclude archived snapshot directories, run `--deep background` on commits, and add file-level incremental caching plus mixin-inherited `self` dispatch in Auryn's Python deep pass.
+
+---
+
+## 7. Management Summary (Slide 11)
+
+| Measured Dimension | Before (Fast pass) | With Auryn Deep Graph |
+|---|---:|---:|
+| Method caller visibility (of 2,439 non-`__init__` Python methods) | 0.0% (0 callers) | 59.3% (1,446 methods, 3,700 incoming calls) |
+| Known Python parameter types (of 11,282 parameters) | 40.3% (4,520) | 80.0% (9,031, -66.4% unresolved) |
+| Probed core entry-point callers (`generate_sbom`, `detect_project_type`, `enrich` prod) | 0.0% (0 / 24) | 100% (24 / 24 verified vs `rg`) |
+| Live structural queries answered in under 50 ms (`n = 96`) | N/A | 87.5% (11.9 ms median, 2.64 s total) |
+
+- **Risk prevented:** Caught the parallel `enhance_existing.py` pipeline, preserved fail-closed `source_ledger` compliance guarantees, and surfaced `tests/test_mythos_consistency.py` before commit (`165` passed / `2` skipped locally across 7 pytest suites; `71 / 71` GitHub CI checks green).
+- **Bottom line for adoption:** Worth adopting on large legacy repositories when indexed with `--deep` per milestone and paired with `rg` for dynamic mixin `self.m()` calls; do not run Python repositories on `fast` mode alone.

@@ -251,8 +251,8 @@ dialog#lightbox{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-heigh
     </div>
     <div class="card amber">
       <span class="tag">Feature Shipped</span>
-      <div class="stat">162 / 162</div>
-      <div class="stat-sub">Regression + new <code>cve.now</code> tests passing, plus live Tkinter &amp; HTML verification</div>
+      <div class="stat">165 / 165</div>
+      <div class="stat-sub">Local pytest checks passing (2 skipped) + 71 / 71 GitHub CI green, plus live Tkinter &amp; HTML</div>
     </div>
   </div>
 
@@ -655,7 +655,7 @@ dialog#lightbox{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-heigh
       </ul>
     </div>
   </div>
-  <div class="foot">Tests: 162 passed, 2 skipped (pytest across 7 suites) + 23 passed on GUI feedback &amp; consistency suites.</div>
+  <div class="foot">Tests: 165 passed, 2 skipped across 7 local pytest suites; GitHub CI run 46195046715 green (47 regression + 24 AI agent checks).</div>
 </div></section>
 
 <!-- SLIDE 8: HONEST LIMITATIONS & INDEXING COST -->
@@ -790,10 +790,10 @@ dialog#lightbox{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-heigh
   <pre class="box"># 1. Deep-index SBOMator into FalkorDB graph 1_4_14_04-e96743ab
 python -m auryn sync --deep inline C:\1.4.14.04
 
-# 2. Verify cve.now + fail-closed + offline + monitoring + consistency tests (162 passed, 2 skipped)
+# 2. Verify cve.now + fail-closed + monitoring + consistency + GUI suites (165 passed, 2 skipped)
 python -m pytest tests/test_cve_now_scanner.py tests/test_cve_coverage_fail_closed.py ^
-  tests/specific/test_p1_fixes.py test_offline_scan_modes.py test_monitoring.py ^
-  test_system_cve_suppression.py tests/test_mythos_consistency.py tests/test_database_update_ui_feedback.py -q
+  tests/specific/test_p1_fixes.py test_monitoring.py test_system_cve_suppression.py ^
+  tests/test_mythos_consistency.py tests/test_database_update_ui_feedback.py -q
 
 # 3. Study snapshots &amp; telemetry logs
 #    C:\1.4.14.04\.amp\in\auryn_study\{fast_baseline.json, deep_post_sync.json}
@@ -885,8 +885,8 @@ python -m pytest tests/test_cve_now_scanner.py tests/test_cve_coverage_fail_clos
   <div class="grid3" style="margin-top:12px">
     <div class="card green">
       <div class="label">Risk Prevented</div>
-      <h3>3 real catches before merge</h3>
-      <p>Found the parallel <code>enhance_existing.py</code> pipeline, kept fail-closed <code>source_ledger</code> guarantees intact, and surfaced <code>test_mythos_consistency.py</code> before commit. Shipped with <strong>165 / 165</strong> runnable tests passing and green GitHub CI.</p>
+      <h3>3 real catches before commit</h3>
+      <p>Found the parallel <code>enhance_existing.py</code> pipeline, kept fail-closed <code>source_ledger</code> guarantees intact, and surfaced <code>test_mythos_consistency.py</code> before commit. Verified with <strong>165 / 165</strong> runnable local pytest checks (2 skipped) and <strong>71 / 71</strong> GitHub CI checks green.</p>
     </div>
     <div class="card">
       <div class="label">Speed on Legacy Monoliths</div>
