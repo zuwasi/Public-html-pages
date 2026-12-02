@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#e2e5ea">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'unsafe-inline'">
+<meta name="description" content="ESL technical brief: Lattice-MantiQ, auditing the four Anthropic lattice cryptography papers with Wolfram Mathematica simulation, independent Lean 4 verification, the upstream formalization build, and an SBOMator CryptoBOM scan of a real embedded TLS stack.">
+<title>Lattice-MantiQ: Auditing the Anthropic Lattice Papers | Wolfram + Lean 4 | ESL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root{--bg:#f4eedc;--sheet:#fbf8ee;--sheet2:#ece4cc;--ink:#1d1a16;--muted:#6b6353;--line:#b9ae90;--blue:#12457a;--blue-text:#12457a;--amber:#9a5b10;--amber-text:#8a5e00;--red:#b8322a;--code-bg:#f6efdc;--code-cap:#d9d0b8;--on-dark:#1d1a16;--top:56px}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--blue-text);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.88em;background:#e7eaef;border:1px solid var(--line);border-radius:5px;padding:0 .3em;color:#1b3f73}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:40;height:var(--top);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 3vw;background:#f7f8faf5;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.homebtn{font-size:22px;line-height:1;filter:grayscale(.2)}
+.homebtn:hover{text-decoration:none;transform:scale(1.15)}
+.topbar img{height:32px;width:auto;display:block}
+#brand{font-weight:600;font-size:14px;color:var(--ink);border-left:2px solid var(--line);padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.links{display:flex;gap:18px;flex:none}
+.links a{font-size:14px;color:var(--ink);border-bottom:2px solid transparent}
+.links a:hover{border-bottom-color:var(--amber);text-decoration:none}
+.viewport{position:fixed;inset:0;overflow:hidden}
+#track{display:flex;height:100%;transition:transform .45s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.slide{--shot-h:calc(100vh - 300px);flex:0 0 100vw;width:100vw;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:calc(var(--top) + 26px) max(5.5vw,96px) 70px}
+.slide.tall{--shot-h:calc(100vh - 330px)}
+.slide.wide{--shot-h:calc(100vh - 425px)}
+.slide.prompt{--shot-h:calc(100vh - 560px)}
+.slide.layers{--shot-h:calc(100vh - 640px)}
+.inner{width:100%;max-width:1360px;margin:auto}
+.eyebrow{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:clamp(12px,1vw,14px);letter-spacing:.18em;font-weight:700;text-transform:uppercase}
+.mark{position:relative;width:24px;height:22px;flex:none}
+.mark::before,.mark::after{content:"";position:absolute;width:14px;height:14px;border:3.5px solid}
+.mark::before{left:0;top:0;border-color:var(--blue)}
+.mark::after{left:8px;top:7px;border-color:var(--amber)}
+h1{font-size:clamp(30px,3.6vw,52px);line-height:1.1;letter-spacing:-.02em;margin:12px 0 8px;font-weight:800}
+.title h1{font-size:clamp(34px,4.6vw,64px)}
+h3{font-size:clamp(18px,1.6vw,23px);line-height:1.25;margin-bottom:8px;font-weight:700}
+p.subtitle{font-size:clamp(18px,1.85vw,25px);color:var(--blue-text);margin:0 0 20px;line-height:1.4}
+p,li{font-size:clamp(16px,1.55vw,21px)}
+p+p{margin-top:10px}
+ul{padding-left:26px}
+li{margin:9px 0;padding-left:4px}
+li::marker{color:var(--amber)}
+.grid2,.grid3,.grid4{display:grid;gap:22px;margin:14px 0}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mid{align-items:center}
+.stack{display:grid;gap:18px}
+.card{background:var(--sheet);border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:10px;padding:clamp(16px,1.7vw,24px);box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.card.v{border-top-color:var(--amber)}
+.card p,.card li{font-size:clamp(15px,1.35vw,19px)}
+.card ul{padding-left:22px}
+.tag{display:inline-block;color:var(--blue-text);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.card.v .tag{color:var(--amber-text)}
+.n{font-size:clamp(30px,3.4vw,50px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.l{font-size:clamp(14px,1.3vw,18px);color:var(--muted);margin-top:8px;line-height:1.45}
+.note{padding:14px 20px;border-left:5px solid var(--amber);background:#fdf6e3;color:#5c470e;font-size:clamp(15px,1.4vw,19px);margin:16px 0 0;border-radius:0 8px 8px 0;line-height:1.5}
+.note.red{border-left-color:var(--red);background:#fbeaea;color:#6e1c1c}
+.foot{margin-top:16px;font-size:clamp(13px,1.15vw,16px);color:var(--muted)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pill{display:inline-flex;border-radius:999px;padding:5px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:700}
+.pill.a{background:#fdf3dc;border-color:rgba(29,26,22,0.55);color:var(--amber-text)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0 4px}
+.step{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:18px 20px 18px 76px;min-height:118px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.step b{position:absolute;left:18px;top:18px;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#f4eedc;display:grid;place-items:center;font-size:19px}
+.step:nth-child(even) b{background:var(--amber);color:#f4eedc}
+.step strong{display:block;font-size:clamp(17px,1.5vw,21px);margin-bottom:4px}
+.step span{display:block;font-size:clamp(14px,1.25vw,17px);color:#f4eedc;line-height:1.45}
+.flow.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.flow.five .step{padding:18px}
+.flow.five .step b{position:static;margin-bottom:12px}
+.diagram{font-family:"Cascadia Mono",Consolas,monospace;font-size:clamp(12px,1.25vw,17px);line-height:1.6;background:var(--code-bg);color:var(--on-dark);border-radius:10px;padding:18px 22px;overflow-x:auto;white-space:pre;margin:16px 0 0;box-shadow:0 2px 10px rgba(15,20,30,.25)}
+.diagram .k{color:#1d1a16}.diagram .b{color:#12457a}
+.tablewrap{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:clamp(14px,1.4vw,19px)}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#fbf8ee;color:#1d1a16;font-weight:650}
+tbody tr:nth-child(even){background:#f0f2f6}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+figure.shot{width:min(100%,calc(var(--w) + 16px),calc(var(--shot-h) * var(--r) + 16px));margin:0 auto;background:var(--code-bg);border-radius:12px;overflow:hidden;box-shadow:0 4px 18px rgba(15,20,30,.28)}
+figure.shot figcaption{padding:9px 16px;background:var(--code-cap);color:#6b6353;font-size:clamp(13px,1.1vw,15px);line-height:1.4;border-top:3px solid var(--amber);border-bottom:1px solid #2a2e34}
+figure.shot figcaption code{background:#fbf8ee;border-color:#b9ae90;color:#1d1a16}
+a.zoom{display:block;position:relative;padding:8px;line-height:0;cursor:zoom-in}
+a.zoom img{display:block;width:100%;height:auto;border-radius:6px;background:#fff;-webkit-user-drag:none;user-select:none}
+a.zoom::after{content:"Click to enlarge";position:absolute;right:16px;bottom:16px;background:rgba(251,248,238,.82);color:#1d1a16;font-size:13px;font-weight:600;line-height:1;padding:7px 11px;border-radius:20px;opacity:.85}
+a.zoom:hover::after,a.zoom:focus-visible::after{opacity:1;background:var(--blue-text)}
+.wideshot{margin-top:14px}
+.shotrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.42fr);gap:28px;align-items:center;margin-top:14px}
+.shotrow.tall{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.side p.subtitle{font-size:clamp(17px,1.6vw,22px);margin-bottom:12px}
+.side p,.side li{font-size:clamp(15px,1.35vw,19px)}
+.side .note{font-size:clamp(14px,1.25vw,17px)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.chip{background:var(--sheet);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;padding:10px 14px;font-size:clamp(14px,1.2vw,17px);line-height:1.4}
+.chip:nth-child(even){border-left-color:var(--amber)}
+.rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.rule{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:16px 18px;min-height:112px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.rule:nth-child(even){border-top-color:var(--amber)}
+.rule code{display:block;background:none;border:0;padding:0;color:var(--blue-text);font-size:clamp(14px,1.2vw,17px);font-weight:700;margin-bottom:6px}
+.rule span{display:block;font-size:clamp(16px,1.45vw,20px);line-height:1.35}
+.person-card{display:flex;gap:22px;padding:22px;border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:10px;background:var(--sheet);box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.person-card img{width:140px;height:140px;object-fit:cover;border-radius:8px;flex:none}
+.person-card strong{font-size:clamp(18px,1.8vw,23px);display:block}
+.person-card span{color:var(--blue-text);font-weight:600;font-size:clamp(14px,1.4vw,17px)}
+.person-card p{margin:10px 0;font-size:clamp(15px,1.35vw,18px)}
+.contact{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:20px;padding:16px 22px;background:var(--sheet);border:1px solid var(--line);border-top:5px solid var(--amber);border-radius:10px}
+.contact img{height:52px;width:auto;display:block}
+.contact p{font-size:clamp(15px,1.35vw,18px)}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);z-index:30;width:62px;height:62px;border-radius:50%;border:none;background:var(--blue);color:#f4eedc;font-size:34px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(29,107,208,.45);transition:background .15s,transform .15s,opacity .2s}
+.navbtn:hover{background:var(--blue-text);transform:translateY(-50%) scale(1.08)}
+.navbtn.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#prev{left:16px}#next{right:16px}
+#progress{position:fixed;bottom:0;left:0;height:6px;width:0;background:linear-gradient(90deg,var(--blue),var(--amber));z-index:30;transition:width .3s}
+#counter{position:fixed;bottom:14px;right:20px;z-index:30;font-size:15px;font-weight:600;color:var(--ink);background:#f7f8fad9;border:1px solid var(--line);border-radius:14px;padding:3px 13px;font-variant-numeric:tabular-nums}
+#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;font-size:15px;font-weight:600;color:var(--amber-text);white-space:nowrap;animation:pulse 1.6s infinite}
+#hint.gone{opacity:0;visibility:hidden}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+dialog#lightbox{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:none;margin:0;border:0;padding:0;background:#fbf8ee;color:var(--on-dark);overflow:auto}
+#lightbox::backdrop{background:rgba(251,248,238,.7)}
+#lbbar{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 16px;background:rgba(251,248,238,.92);font-size:14px}
+#lbcap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lbbtns{display:flex;gap:8px;flex:none}
+#lightbox button{font:inherit;font-weight:600;color:#f4eedc;background:var(--blue-text);border:0;border-radius:18px;padding:7px 14px;cursor:pointer}
+#lightbox #lbclose{background:#fbf8ee}
+#lbwrap{display:flex;width:max-content;min-width:100%;min-height:100%;padding:60px 16px 20px}
+#lbwrap img{display:block;margin:auto;height:auto;max-width:none;border-radius:6px;background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+#lightbox.canzoom img{cursor:zoom-in}
+#lightbox.canzoom.full img{cursor:zoom-out}
+@media(max-width:1100px){
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shotrow,.shotrow.tall{grid-template-columns:1fr}
+  .flow.five{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:761px) and (max-height:820px){
+  .slide{padding-top:calc(var(--top) + 16px);padding-bottom:58px}
+  h1{font-size:clamp(28px,3.1vw,44px);margin:8px 0 6px}
+  p.subtitle{font-size:clamp(16px,1.6vw,21px);margin-bottom:14px}
+  p,li{font-size:clamp(15px,1.35vw,18px)}
+  .card p,.card li,.side p,.side li{font-size:clamp(14px,1.2vw,17px)}
+  .n{font-size:clamp(26px,2.8vw,40px)}
+  .step{min-height:0;padding-top:14px;padding-bottom:14px}
+  .rule{min-height:0}
+}
+@media(max-width:760px){
+  :root{--top:52px}
+  .slide,.slide.tall,.slide.wide,.slide.prompt,.slide.layers{--shot-h:9999px;padding:calc(var(--top) + 18px) 18px 96px}
+  .inner{margin:0 auto}
+  .topbar{gap:10px;padding:0 12px}
+  .topbar img{height:26px}
+  #brand{font-size:12.5px;padding-left:10px}
+  .links{display:none}
+  .grid2,.grid3,.flow,.flow.five,.chips,.rule-grid{grid-template-columns:1fr}
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .step,.rule{min-height:0}
+  .person-card{flex-direction:column}
+  .contact{gap:14px}
+  a.zoom::after{content:"Tap to enlarge"}
+  .navbtn{width:46px;height:46px;font-size:26px;top:auto;bottom:16px;transform:none}
+  .navbtn:hover{transform:scale(1.05)}
+  #prev{left:12px}#next{right:12px}
+  #counter{right:auto;left:50%;transform:translateX(-50%);bottom:26px}
+  #hint{bottom:74px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<style>
+.card.red{border-top-color:#b8322a}
+.card.red .tag{color:#b8322a}
+.card.green{border-top-color:#2e7d32}
+.card.green .tag{color:#2e7d32}
+.card.amber{border-top-color:#b45309}
+.card.amber .tag{color:#b45309}
+.bad{color:#b8322a;font-weight:700}
+.warn{color:#b45309}
+@media(max-width:980px){
+  .grid2,.grid3{grid-template-columns:1fr}
+  .slide{padding-top:calc(var(--top) + 10px);padding-bottom:84px}
+  h1{font-size:clamp(24px,4vw,36px)}
+  p.subtitle{font-size:14.5px;margin-bottom:10px}
+  .card{padding:12px 14px}
+  .card p,.card li{font-size:14px}
+  .n{font-size:26px}
+  .person-card{padding:14px;gap:14px}
+  .person-card img{width:84px;height:84px}
+  .person-card p{font-size:13px;margin:6px 0}
+  .foot{font-size:11.5px}
+  .slide.title .foot{display:none}
+  .slide.title p.subtitle{font-size:13.5px;line-height:1.45}
+  .brandrow{gap:8px;flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a class="homebtn" href="#1" title="Back to slide 1" aria-label="Back to slide 1">&#8249;&#8249;</a>
+    <a href="https://eswlab.com/" target="_blank" rel="noopener"><img src="../assets/esl-logo.png" alt="ESL - Engineering Software Lab"></a>
+    <span id="brand">Lattice-MantiQ · Anthropic lattice papers, audited</span>
+  </div>
+  <nav class="links" aria-label="Related links">
+    <a href="https://github.com/anthropics/formal-math/tree/main/lattices" target="_blank" rel="noopener">formal-math repo</a>
+    <a href="https://cirg.org/statements/1/" target="_blank" rel="noopener">CIRG statement</a>
+    <a href="https://eswlab.com/contact-us/" target="_blank" rel="noopener">Contact ESL</a>
+  </nav>
+</header>
+<main class="viewport" aria-label="Lattice-MantiQ presentation">
+<div id="track">
+
+<section class="slide title"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Technical brief · MantiQ Factor · 01</div>
+  <h1>Lattice-MantiQ: auditing the Anthropic lattice papers</h1>
+  <p class="subtitle">Four papers, 541 pages, and a Lean 4 formalization landed on 30 November 2026 claiming a quantum attack on the math behind ML-KEM and ML-DSA. We read the primary sources, reproduced the concrete-parameter arithmetic in Wolfram Mathematica, verified it independently in Lean 4, ran the upstream formalization build, and pointed SBOMator at a real embedded TLS stack to show what teams should actually do</p>
+  <div class="brandrow">
+    <div class="brandchip"><img src="../assets/esl-logo.png" alt="ESL"><span>ESL Engineering Software Lab · verification-first engineering</span></div>
+    <div class="brandchip dark"><img src="../assets/amp-logo.png" alt="Amp"><span>Agent-authored brief · agentic AI inside</span></div>
+  </div>
+  <div class="grid2 mid">
+    <div class="stack">
+      <div class="card v"><div class="n">2<sup>1000</sup></div><div class="l">Quantum operations, the generous CIRG comparison budget, still far below the attack's cost at the smallest ML-KEM parameter set</div></div>
+      <div class="card"><div class="n">0</div><div class="l">Deployed schemes broken, by the papers, the panel, IBM, Cloudflare and Trail of Bits alike</div></div>
+    </div>
+    <div class="person-card">
+      <img src="../assets/daniel-liezrowice.jpg" width="140" height="140" alt="Daniel Liezrowice">
+      <div>
+        <strong>Daniel Liezrowice</strong>
+        <span>CTO, ESL - Engineering Software Lab</span>
+        <p>Embedded software consultancy, Parasoft and Perforce partner in Israel for over 20 years. This brief applies the MantiQ Factor pipeline to a live cryptographic announcement: trust no headline, execute the artifacts.</p>
+        <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">linkedin.com/in/liezrowice</a>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Engineering Software Lab Ltd. · 2 December 2026 · Every number in this deck was computed or executed in this project; sources named on each slide</div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The event · 02</div>
+  <h1>What Anthropic published, and when the experts saw it</h1>
+  <p class="subtitle">A merger, not a leak: four papers, a machine-checked formalization, and a two-week head start for an independent panel</p>
+  <div class="grid3">
+    <div class="card"><span class="tag">30 November 2026</span><h3>The papers</h3><p>Four lattice-cryptography papers (283 + 114 + 95 + 49 pages) merged into the public <code>anthropics/formal-math</code> repository, with a Lean 4 formalization of 132 main statements. Stated discovery: an internal research Claude model.</p></div>
+    <div class="card"><span class="tag">16 November 2026</span><h3>The briefing</h3><p>Anthropic shared the results two weeks earlier with CIRG, the Cryptography Incident Review Group: 21 cryptographers including Dan Boneh, Matthew Green and Chris Peikert. CIRG published its assessment the same day as the papers.</p></div>
+    <div class="card v"><span class="tag">The claim</span><h3>A quantum attack on module lattices</h3><p>A quantum, quasi-polynomial-time algorithm for problems behind ML-KEM and ML-DSA, the NIST post-quantum standards. Anthropic's own summary: no practical, real-world consequences for today's security systems.</p></div>
+  </div>
+  <div class="quote">"We tested whether it could be extended to pose a practical threat to widely-deployed security schemes. It could not. We still believe that ML-KEM and ML-DSA are two of the strongest public key algorithms available."<span class="who">Anthropic, 30 November 2026</span></div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The mechanism · 03</div>
+  <h1>Why the standards are untouched: the scaling runs the other way</h1>
+  <p class="subtitle">The attack wins as the ring degree n grows at fixed module rank k. ML-KEM and ML-DSA fix n = 256 and grow k instead</p>
+  <div class="grid2">
+    <div class="card"><span class="tag">What the attack exploits</span><h3>The algebraic structure</h3><p>Module lattices over the ring Z[x]/(x^n+1) carry extra symmetry. The quasi-polynomial speedup applies as the ring degree n of each structured component grows. For fixed rank k the bound is about 2^(O(log&sup2; n)).</p></div>
+    <div class="card v"><span class="tag">How the standards scale</span><h3>Rank, not degree</h3><p>FIPS 203/204 raise security by increasing the module rank k (2, 3, 4) while keeping n = 256 fixed. In that direction the new attack's cost still grows exponentially: no advantage at any deployed parameter set.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card red"><span class="tag">But note</span><h3>Long-term confidence, lowered</h3><p>Anthropic: the results "lower our long-term confidence in structured lattices". CIRG: "it is reasonable to expect that the attack will be improved in the near future". The family is weakened in principle; the parameters are safe in practice.</p></div>
+    <div class="card"><span class="tag">Also in the papers</span><h3>Good news for unstructured lattices</h3><p>No classical improvement on any mainstream lattice scheme, no quantum improvement on unstructured lattices, and stronger hardness reductions. That is evidence for, not against, the non-ring side of post-quantum crypto.</p></div>
+  </div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The papers · 04</div>
+  <h1>The four papers at a glance</h1>
+  <p class="subtitle">One attack, three foundations results: the mix matters more than the headline</p>
+  <div class="grid2">
+    <div class="card red"><span class="tag">Paper 1 · 283 pages · the attack</span><h3>Quasi-polynomial quantum algorithms</h3><p>Search Module-LWE (including rounded samples), Module-SIS, module unique-SVP, canonical filtrations, approximate SVP/SIVP at fixed rank. The one the press covered.</p></div>
+    <div class="card green"><span class="tag">Paper 2 · 114 pages · foundations</span><h3>SVP reduces to SIS, SIVP, LWE, GapSVP</h3><p>Worst-case-to-average-case reductions pushed below the smoothing parameter; answers a 2009 Lyubashevsky-Micciancio open question for SIS-based crypto.</p></div>
+    <div class="card green"><span class="tag">Paper 3 · 95 pages · foundations</span><h3>Converse of the dual attack</h3><p>Any LWE distinguisher implies a short dual vector; the dual attack's heuristic root Hermite factor 2&^(log(1/&alpha;))&sup2;/(4k&middot;log q) is provably the true equivalence threshold.</p></div>
+    <div class="card green"><span class="tag">Paper 4 · 49 pages · foundations</span><h3>Classical PKE from GapSVP</h3><p>Classical reductions from GapSVP to decision LWE beating the classical O~(n&sup2;) and even the quantum O~(n^1.5) factors, at exponential modulus. Remark 7.17 is conditional on Bost's tensor multiplicativity question.</p></div>
+  </div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The method · 05</div>
+  <h1>The MantiQ Factor pipeline, applied to a live announcement</h1>
+  <p class="subtitle">A research event enters as documents and exits as verified claims connected to engineering decisions</p>
+<div class="diagram">+---------------------------------------------------------------+
+| 1. READ      541 pages of primary text, no secondhand claims  |
+| 2. COMPUTE   Wolfram Mathematica 15.0.1: every stated cost    |
+|              bound at the real ML-KEM parameters (C, c = 1)   |
+| 3. PROVE     Lean 4 kernel: the arithmetic the public debate  |
+|              rests on, axioms printed (verify/)               |
+| 4. REPLAY    lake build of anthropics/formal-math lattices    |
+|              + PrintAxioms (24-core WSL2 machine)             |
+| 5. APPLY     SBOMator on eclipse/tinydtls: what the result    |
+|              means for an actual device stack (CryptoBOM)     |
++---------------------------------------------------------------+</div>
+  <div class="grid3">
+    <div class="card"><div class="n">2 tools</div><div class="l">Wolfram computation and Lean proof must agree; disagreement would fail the gate</div></div>
+    <div class="card"><div class="n">3 axioms</div><div class="l">propext, Classical.choice, Quot.sound: the only axioms behind our theorems</div></div>
+    <div class="card v"><div class="n">1 device</div><div class="l">A real embedded DTLS stack scanned end to end, so the conclusion lands on hardware, not on slides</div></div>
+  </div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Wolfram results · 06</div>
+  <h1>At the real parameters, every stated bound dwarfs the budget</h1>
+  <p class="subtitle">log2 of quantum cost at ML-KEM-512: the new attack loses to the attacks we already knew about, by orders of magnitude</p>
+  <svg viewBox="0 0 1160 430" width="100%" role="img" aria-label="Bar chart, log2 costs at ML-KEM-512: printed exponent 147456, Lean bound 16384, sampling rank 10400, prior attacks 1024, CIRG budget 1000. Every bar towers over the CIRG budget except the prior attacks, which still exceed it.">
+    <line x1="60" y1="380" x2="1140" y2="380" stroke="#b9ae90"/>
+    <line x1="60" y1="30" x2="60" y2="380" stroke="#b9ae90"/>
+    <rect x="100"  y="80"  width="130" height="300" fill="#b8322a"/>
+    <rect x="300"  y="347" width="130" height="33"  fill="#e67e22"/>
+    <rect x="500"  y="359" width="130" height="21"  fill="#7d3c98"/>
+    <rect x="700"  y="377" width="130" height="3"   fill="#2874a6"/>
+    <rect x="900"  y="377" width="130" height="3"   fill="#6b6353"/>
+    <text x="165"  y="70"  font-size="19" font-weight="700" fill="#b8322a" text-anchor="middle">2^147456</text>
+    <text x="365"  y="337" font-size="19" font-weight="700" fill="#e67e22" text-anchor="middle">2^16384</text>
+    <text x="565"  y="349" font-size="19" font-weight="700" fill="#7d3c98" text-anchor="middle">2^10400</text>
+    <text x="765"  y="369" font-size="17" font-weight="700" fill="#2874a6" text-anchor="middle">2^1024</text>
+    <text x="965"  y="369" font-size="17" font-weight="700" fill="#6b6353" text-anchor="middle">2^1000</text>
+    <text x="165"  y="404" font-size="14" fill="#1d1a16" text-anchor="middle">printed Paper-1</text>
+    <text x="165"  y="421" font-size="14" fill="#1d1a16" text-anchor="middle">exponent</text>
+    <text x="365"  y="404" font-size="14" fill="#1d1a16" text-anchor="middle">Lean bound</text>
+    <text x="365"  y="421" font-size="14" fill="#1d1a16" text-anchor="middle">(c = 1)</text>
+    <text x="565"  y="404" font-size="14" fill="#1d1a16" text-anchor="middle">one sampling</text>
+    <text x="565"  y="421" font-size="14" fill="#1d1a16" text-anchor="middle">instance rank</text>
+    <text x="765"  y="404" font-size="14" fill="#1d1a16" text-anchor="middle">prior attacks</text>
+    <text x="765"  y="421" font-size="14" fill="#1d1a16" text-anchor="middle">~ k·n</text>
+    <text x="965"  y="404" font-size="14" fill="#1d1a16" text-anchor="middle">CIRG budget</text>
+    <text x="965"  y="421" font-size="14" fill="#1d1a16" text-anchor="middle">2^1000 ops</text>
+  </svg>
+  <div class="foot">Computed by sim/lattice_mantiq.wl, Wolfram Mathematica 15.0.1 for Windows, 2 December 2026. Exponents: Paper 1 Theorem 9.1 with k = d+m = 4, L = log2(256) = 8; Lean README bound c·r^8·L^2 with the unspecified constant c set to its most favorable value 1; sampling rank from Paper 1 Remark 23.9 (256^1300 = 2^10400); prior attacks 2^Theta(kn) ignoring polylog factors; budget from CIRG footnote 2.</div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Wolfram results · 07</div>
+  <h1>The asymptotic win is real. It starts at n = 65536</h1>
+  <p class="subtitle">At ML-KEM-512's rank, the quasi-polynomial bound first undercuts the prior attacks at ring degree 2^16, five hundred times beyond the standard's n = 256</p>
+  <svg viewBox="0 0 1160 430" width="100%" role="img" aria-label="Line chart on a log ring-degree axis from 256 to 200000: the quasi-polynomial bound (red) stays near 150000 to 290000 while the prior attack scale k times n (blue) rises and crosses it exactly at n = 65536, marked with a dashed vertical line.">
+    <line x1="60" y1="380" x2="1140" y2="380" stroke="#b9ae90"/>
+    <line x1="60" y1="30" x2="60" y2="380" stroke="#b9ae90"/>
+    <line x1="952" y1="30" x2="952" y2="380" stroke="#1d1a16" stroke-dasharray="6 6"/>
+    <polyline fill="none" stroke="#2874a6" stroke-width="3" points="70,379 77,379 83,379 90,379 96,379 103,379 110,378 116,378 123,378 130,378 136,378 143,378 149,378 156,378 163,378 169,378 176,378 183,378 189,377 196,377 202,377 209,377 216,377 222,377 229,377 235,377 242,376 249,376 255,376 262,376 269,376 275,376 282,375 288,375 295,375 302,375 308,375 315,374 321,374 328,374 335,374 341,373 348,373 355,373 361,373 368,372 374,372 381,372 388,371 394,371 401,370 408,370 414,370 421,369 427,369 434,368 441,368 447,367 454,367 460,366 467,366 474,365 480,364 487,364 494,363 500,362 507,361 513,361 520,360 527,359 533,358 540,357 547,356 553,355 560,354 566,353 573,352 580,351 586,349 593,348 599,347 606,345 613,344 619,342 626,341 633,339 639,337 646,335 652,334 659,332 666,330 672,327 679,325 686,323 692,320 699,318 705,315 712,313 719,310 725,307 732,304 738,300 745,297 752,293 758,290 765,286 772,282 778,278 785,273 791,269 798,264 805,259 811,254 818,249 824,243 831,237 838,231 844,225 851,218 858,211 864,204 871,197 877,189 884,181 891,173 897,164 904,155 911,145 917,135 924,125 930,114 937,102 944,91 950,78 957,66 963,52 970,38 974,30"/>
+    <polyline fill="none" stroke="#b8322a" stroke-width="3" points="70,208 180,193 291,178 401,163 511,146 622,129 732,111 842,93 952,74 1063,55 1129,43"/>
+    <text x="70" y="404" font-size="14" fill="#6b6353" text-anchor="middle">256</text>
+    <text x="313" y="404" font-size="14" fill="#6b6353" text-anchor="middle">1024</text>
+    <text x="556" y="404" font-size="14" fill="#6b6353" text-anchor="middle">4096</text>
+    <text x="799" y="404" font-size="14" fill="#6b6353" text-anchor="middle">16384</text>
+    <text x="952" y="404" font-size="14" font-weight="700" fill="#1d1a16" text-anchor="middle">65536</text>
+    <text x="1090" y="404" font-size="14" fill="#6b6353" text-anchor="middle">200000</text>
+    <text x="70" y="424" font-size="14" fill="#6b6353" text-anchor="start">ring degree n, log scale</text>
+    <text x="60" y="24" font-size="13" fill="#6b6353" text-anchor="start">log2 cost, C = 1 baseline</text>
+    <rect x="120" y="46" width="18" height="4" fill="#b8322a"/><text x="146" y="52" font-size="14" fill="#1d1a16">quasi-poly bound (k^2·log2 n + k^4)^2, k = 4</text>
+    <rect x="120" y="70" width="18" height="4" fill="#2874a6"/><text x="146" y="76" font-size="14" fill="#1d1a16">prior quantum attacks ~ k·n (exits top of frame)</text>
+    <rect x="120" y="94" width="4" height="18" fill="#1d1a16"/><text x="146" y="106" font-size="14" fill="#1d1a16">dashed: C = 1 crossover at n = 65536 (Lean: proven exact)</text>
+  </svg>
+  <div class="foot">Crossover by FindRoot in sim/lattice_mantiq.wl: n = 65536.0 at k = 4 (ML-KEM-512); n ≈ 661387 at k = 6; n ≈ 3773326 at k = 8. The k = 4 crossover is exact, proven in Lean 4 (slide 8). The unspecified constant C shifts all three; we state the C = 1 baseline.</div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Lean 4 · 08</div>
+  <h1>Two verification layers, one honest scope statement</h1>
+  <p class="subtitle">Our kernel checks the arithmetic the debate rests on; the upstream build checks the 132 theorems themselves</p>
+  <div class="grid2">
+    <div class="card"><span class="tag">Layer 1 · our project (verify/)</span><h3>Kernel-checked arithmetic</h3><pre>theorem samplingRank_256_1300_eq_2_10400 :
+    (256 : Nat) ^ 1300 = 2 ^ 10400 := by decide
+theorem crossover_k4_L16 :
+    (4^2*16 + 4^4)^2 = 4 * 2^16 := by decide
+theorem cirg_budget_below_lean_bound_512 :
+    (2:Nat)^1000 &lt; 2^16384 := Nat.pow_lt_pow_right ..</pre>
+    <p>Lean 4.34.1, core only, no Mathlib. <code>#print axioms</code>: propext, Classical.choice, Quot.sound, the same three axioms the upstream build reports.</p></div>
+    <div class="card v" id="buildstatus"><span class="tag">Layer 2 · upstream (anthropics/formal-math)</span><h3>Replaying the theorems: PASS</h3><p id="buildstatustext">Replayed 3 Dec 2026: <code>lake build</code> completed successfully on all 9045 jobs, exit 0, after clearing stale <code>.ir.sig</code> files from an interrupted first run. The project's axiom report covers 385 named theorems, including the Paper 1 headline bound <code>QL.P01.theorem_9_1</code>: all depend only on propext, Classical.choice and Quot.sound. No sorryAx, no trusted reductions. Log: build.log.</p></div>
+  </div>
+  <div class="foot">Layer 1 checks bound values, not the papers' proofs; that distinction is the point of the two layers. Layer 2 method: shallow clone, lake exe cache get, lake build, PrintAxioms.lean; log in anthropic-formal-math/lattices/build.log.</div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The word "galactic" · 09</div>
+  <h1>What galactic means, with numbers attached</h1>
+  <p class="subtitle">The papers define it: asymptotically fast, too slow for inputs of realistic size. Here is the size</p>
+  <div class="grid3">
+    <div class="card red"><div class="n">2^10400</div><div class="l">Integral rank of one Gaussian sampling instance in the ML-KEM-512-shaped family (Paper 1, Remark 23.9): more states than the observable universe has atoms by a factor of 2^10360</div></div>
+    <div class="card red"><div class="n">2^840</div><div class="l">Quantum class-state copies prepared by one decoder execution on a rank-1024 integral lattice (Paper 1, Section 8), and one sampling iteration needs at least 2^39 such executions</div></div>
+    <div class="card"><div class="n">8800+</div><div class="l">Ring degree beyond which, for Z^m rotations, the new bound undercuts the best classical heuristic 2^0.146m (paper-stated; at m = 1024 the new cost is 2^840 copies against 2^150)</div></div>
+  </div>
+  <div class="card amber"><span class="tag">Scope limits, from the paper itself</span><p>Search version only; low-noise regime only (noise rate below ~1/&radic;n scale); rings of the form Z[x]/(x^n+1) only, so Falcon and NTRU Prime keys are untouched; for module rank k &gt; n^(1/3) the new bounds are worse than known classical algorithms; the ML-DSA rounded-sample bound exceeds 1 at real parameters, so the theorem does not even apply there.</p></div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The panel · 10</div>
+  <h1>Every independent reader landed in the same place</h1>
+  <p class="subtitle">CIRG, IBM Research, Cloudflare and Trail of Bits, all on 30 November to 1 December 2026</p>
+  <div class="grid3">
+    <div class="card"><span class="tag">CIRG · 21 cryptographers</span><p>"Falls far short of compromising the current NIST standards... the scale of the new attack is galactic." Recommends: continue the PQC transition, highest security level supported, hybrids, agile design, more diverse standards.</p></div>
+    <div class="card"><span class="tag">IBM Research · co-authors of the standards</span><p>"A significant advance in theoretical cryptanalysis, but they do not currently pose a practical threat to either standard, nor do they change the imperative for organizations to transition to quantum-safe cryptography."</p></div>
+    <div class="card"><span class="tag">Cloudflare + Trail of Bits</span><p>Cloudflare: "Your encrypted data and Internet connections are still safe." Trail of Bits: "We recommend no immediate action for those deploying ML-KEM, ML-DSA, or FN-DSA."</p></div>
+  </div>
+  <div class="card v"><span class="tag">The shared warning</span><h3>Do not sleep on it either</h3><p>The direction of travel: AI-assisted cryptanalysis produced in weeks what decades of expert work had not. CIRG expects near-term improvement of the attack. The right response is preparation (inventory, agility, hybrids), not panic (emergency rotation) and not dismissal.</p></div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>SBOMator · 11</div>
+  <h1>From a theoretical result to a device question: CryptoBOM</h1>
+  <p class="subtitle">CIRG's first recommendation is a crypto inventory. We ran SBOMator's engine on eclipse/tinydtls to show where that inventory actually lives</p>
+  <div class="grid2">
+    <div class="card red"><span class="tag">What the package-level SBOM saw</span><h3>5 components, all CI</h3><p>A syft directory scan of the tinydtls source tree (SBOMator's bundled engine, 2 December 2026) found 5 components: actions/checkout v6, setup-python v6, setup-msys2 v2, pre-commit/action v3.0.1, and the workflow file itself. Zero crypto packages.</p></div>
+    <div class="card green"><span class="tag">What the source-level CryptoBOM saw</span><h3>A full classical crypto stack</h3><p>The crypto is vendored source: AES-128 CCM/CCM-8, SHA-256, HMAC, ECC secp256r1, ECDSA, PSK, TLS PRF. Package-level SBOMs are structurally blind to exactly this, and this is where the PQC question lives in embedded products.</p></div>
+  </div>
+  <div class="card amber"><span class="tag">The finding that motivates the feature</span><h3>Zero post-quantum anything</h3><p>ML-KEM: 0. ML-DSA: 0. SLH-DSA: 0. Hybrid: 0. TLS 1.3: 0. The stack is entirely classical with hardcoded algorithm choices and no negotiation layer that could accept a PQC suite. Not a tinydtls failure: this is the normal state of embedded crypto, and it is invisible to today's SBOM tooling.</p></div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>SBOMator · 12</div>
+  <h1>The CryptoBOM inventory of a real embedded TLS stack</h1>
+  <p class="subtitle">eclipse/tinydtls, algorithm families by source-level classification, with PQC status per family</p>
+  <div class="tablewrap"><table>
+    <tr><th>Algorithm family</th><th>Files</th><th>Matches</th><th>PQC status</th></tr>
+    <tr><td>ECC secp256r1 (DTLS-ECDHE)</td><td>39</td><td>498</td><td class="bad">broken by large QC; PQC replacement needed</td></tr>
+    <tr><td>ECDSA sign/verify</td><td>16</td><td>296</td><td class="bad">same</td></tr>
+    <tr><td>SHA-256 / SHA-224</td><td>15</td><td>358</td><td class="warn">classical; SLH-DSA unaffected by this result</td></tr>
+    <tr><td>AES-128 (CCM/CCM-8 suites)</td><td>13</td><td>110</td><td class="warn">classical, symmetric</td></tr>
+    <tr><td>PSK key exchange</td><td>13</td><td>290</td><td class="warn">symmetric-key path</td></tr>
+    <tr><td>HMAC</td><td>10</td><td>116</td><td class="warn">classical, symmetric</td></tr>
+    <tr><td>AES key schedule / core</td><td>7</td><td>75</td><td class="warn">classical, symmetric</td></tr>
+    <tr><td>TLS PRF (PRF-SHA256)</td><td>9</td><td>75</td><td class="warn">classical, symmetric</td></tr>
+    <tr><td>Raw public keys (RPK)</td><td>2</td><td>9</td><td>wrapper; inherits the key type's status</td></tr>
+  </table></div>
+  <div class="foot">Source-level pass over tinydtls .c/.h files, December 2, 2026; JSON: demo/cryptobom-tinydtls.json. Match counts are identifier occurrences per family, a triage signal, not a line-of-code metric. Proposed as an SBOMator module: libraries (package level) + algorithms (source level) + agility finding, wired into the FDA 524B and EU CRA evidence chains.</div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The response · 13</div>
+  <h1>What teams should actually do</h1>
+  <p class="subtitle">CIRG's list, translated into engineering tasks, none of them urgent and all of them real</p>
+  <div class="grid2">
+    <div class="card"><span class="tag">Do not</span><h3>No emergency rotation</h3><p>No deployed scheme is affected. Emergency key rotation based on a theoretical result is the exact failure mode CIRG warns against.</p></div>
+    <div class="card"><span class="tag">Continue</span><h3>The PQC migration, on schedule</h3><p>RSA and ECC fall to quantum attack with far fewer resources than this new algorithm needs. Delaying prolongs the weakest links.</p></div>
+    <div class="card v"><span class="tag">Build</span><h3>The crypto inventory (CryptoBOM)</h3><p>Know where your crypto lives, including vendored source. The tinydtls scan shows why the package SBOM alone cannot answer.</p></div>
+    <div class="card v"><span class="tag">Design</span><h3>For agility and headroom</h3><p>Prefer ML-KEM-768/1024 where affordable, hybrids where foundations matter, and algorithm selection behind an interface in firmware.</p></div>
+  </div>
+  <div class="card"><span class="tag">Watch</span><h3>The follow-up, audited the same way</h3><p>CIRG expects the attack to improve. The open question is whether improvements close the galactic-to-practical gap. Each future claim gets the same treatment: primary sources, independent computation, machine-checked arithmetic.</p></div>
+</div></section>
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Close · 14</div>
+  <h1>Verified claims, a product direction, and a calm headline</h1>
+  <p class="subtitle">The math is real, the break is not, and the homework is concrete</p>
+  <div class="grid2 mid">
+    <div class="stack">
+      <div class="card"><span class="tag">Reproduce</span><h3>Everything reruns from C:\Projects\lattice-mantiq</h3><p>Wolfram: <code>wolframscript -f sim\lattice_mantiq.wl</code>. Lean: <code>lake build</code> in verify/. Upstream: <code>lake build</code> in anthropic-formal-math/lattices. SBOM: syft on demo/tinydtls.</p></div>
+      <div class="card v"><span class="tag">Next</span><h3>CryptoBOM as an SBOMator module</h3><p>Crypto inventory + PQC status + agility findings in the FDA 524B / EU CRA evidence chains. The tinydtls run is the acceptance test in miniature.</p></div>
+    </div>
+    <div class="person-card">
+      <img src="../assets/daniel-liezrowice.jpg" width="140" height="140" alt="Daniel Liezrowice">
+      <div>
+        <strong>Daniel Liezrowice</strong>
+        <span>CTO, ESL - Engineering Software Lab</span>
+        <p>Companion article with the full tables, reproduce steps and limitations list: zuwasi.github.io/Public-html-pages/lattice-mantiq/article/. Bring the research paper; leave with the verified deliverable.</p>
+        <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">linkedin.com/in/liezrowice</a>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Sources: anthropics/formal-math (30 Nov 2026) · cirg.org/statements/1 · research.ibm.com/blog/anthropic-pqc-security · blog.cloudflare.com/pq-is-still-safe · blog.trailofbits.com (1 Dec 2026) · FIPS 203/204. Full audit trail in the project folder and companion article.</div>
+</div></section>
+
+</div>
+</main>
+
+<button class="navbtn hidden" id="prev" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="navbtn" id="next" type="button" aria-label="Next slide">&#8250;</button>
+<div id="progress"></div>
+<div id="counter" aria-live="polite"></div>
+<div id="hint">&#8592; Swipe or use arrow keys &#8594;</div>
+<dialog id="lightbox" aria-label="Enlarged chart"><div id="lbbar"><span id="lbcap"></span><span class="lbbtns"><button type="button" id="lbsize" hidden>Actual size</button><button type="button" id="lbclose" autofocus>Close &#10005;</button></span></div><div id="lbwrap"></div></dialog>
+
+<script>
+
+const track=document.getElementById("track"),slides=[...document.querySelectorAll(".slide")],viewport=document.querySelector(".viewport"),prev=document.getElementById("prev"),next=document.getElementById("next"),counter=document.getElementById("counter"),progress=document.getElementById("progress"),hint=document.getElementById("hint"),lb=document.getElementById("lightbox"),lbwrap=document.getElementById("lbwrap"),lbcap=document.getElementById("lbcap"),lbsize=document.getElementById("lbsize");
+let index=0,touchX=0,touchY=0,touchSkip=false,mouseX=0,dragging=false,mouseSkip=false,suppressClick=false,lbImg=null,lbFull=false,lbFrom=null;
+function show(n){const k=Math.max(0,Math.min(slides.length-1,n));if(k!==index){if(slides[index].contains(document.activeElement))document.activeElement.blur();index=k;slides[index].scrollTop=0;viewport.scrollLeft=0}slides.forEach((s,i)=>{s.inert=i!==index;s.setAttribute("aria-hidden",i===index?"false":"true")});track.style.transform=`translate3d(${-index*100}vw,0,0)`;prev.classList.toggle("hidden",index===0);next.classList.toggle("hidden",index===slides.length-1);counter.textContent=`${index+1} / ${slides.length}`;progress.style.width=`${(index+1)/slides.length*100}%`;if(index>0)hint.classList.add("gone");if(location.hash!=="#"+(index+1)){try{history.replaceState(null,"","#"+(index+1))}catch(e){}}}
+function fromHash(){const k=parseInt(location.hash.slice(1),10);return isNaN(k)?0:k-1}
+const skip=t=>lb.open||Boolean(t.closest&&t.closest(".tablewrap"));
+prev.addEventListener("click",()=>show(index-1));next.addEventListener("click",()=>show(index+1));
+window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==index)show(k)});
+document.addEventListener("keydown",e=>{if(lb.open)return;if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();show(index+1)}else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(index-1)}else if(e.key==="Home"){e.preventDefault();show(0)}else if(e.key==="End"){e.preventDefault();show(slides.length-1)}});
+document.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchX=t.clientX;touchY=t.clientY;touchSkip=skip(e.target)},{passive:true});
+document.addEventListener("touchend",e=>{if(touchSkip)return;const t=e.changedTouches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))show(index+(dx<0?1:-1))},{passive:true});
+document.addEventListener("mousedown",e=>{if(e.button!==0)return;mouseX=e.clientX;mouseSkip=skip(e.target);dragging=true});
+document.addEventListener("mouseup",e=>{if(!dragging)return;dragging=false;const d=e.clientX-mouseX;if(!mouseSkip&&Math.abs(d)>50){suppressClick=true;setTimeout(()=>{suppressClick=false},0);show(index+(d<0?1:-1))}});
+document.addEventListener("dragstart",e=>e.preventDefault());
+function lbScale(){return Math.min(2,(innerWidth-32)/lbImg.naturalWidth,(innerHeight-88)/lbImg.naturalHeight)}
+function lbLayout(){if(!lbImg||!lbImg.naturalWidth)return;const fit=lbScale();lbImg.style.width=Math.round(lbImg.naturalWidth*(lbFull?1:fit))+"px";lb.classList.toggle("full",lbFull);lb.classList.toggle("canzoom",fit<1);lbsize.hidden=fit>=1;lbsize.textContent=lbFull?"Fit to screen":"Actual size"}
+function lbOpen(a){lbFrom=a;const thumb=a.querySelector("img"),cap=a.closest("figure")?.querySelector("figcaption");lbImg=new Image();lbImg.alt=thumb.alt;lbImg.draggable=false;lbImg.addEventListener("load",()=>{lbFull=innerWidth<=760&&lbScale()<1;lbLayout()},{once:true});lbImg.src=a.getAttribute("href");lbwrap.replaceChildren(lbImg);lbcap.textContent=cap?cap.textContent:thumb.alt;lbsize.hidden=true;lb.showModal();lb.scrollTop=0;lb.scrollLeft=0}
+document.querySelectorAll("a.zoom").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(!suppressClick)lbOpen(a)}));
+lbsize.addEventListener("click",()=>{lbFull=!lbFull;lbLayout()});
+document.getElementById("lbclose").addEventListener("click",()=>lb.close());
+lbwrap.addEventListener("click",e=>{if(e.target===lbwrap)lb.close();else if(e.target===lbImg&&lbScale()<1){lbFull=!lbFull;lbLayout()}});
+lb.addEventListener("close",()=>{lbwrap.replaceChildren();lbImg=null;lb.classList.remove("full","canzoom");if(lbFrom)lbFrom.focus({preventScroll:true})});
+window.addEventListener("resize",lbLayout);
+show(fromHash());
+</script>
+</body>
+</html>

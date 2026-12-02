@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lattice-MantiQ: Auditing the Anthropic Lattice Papers with Wolfram Mathematica and Lean 4 - ESL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4eedc; --sheet:#fbf8ee; --sheet2:#ece4cc; --ink:#1d1a16; --muted:#6b6353;
+  --line:#b9ae90; --blue:#12457a; --accent:#1d6bd0; --amber:#8a5e00; --amber-hi:#e8a317;
+  --red:#b8322a; --green:#1e7d33; --code-bg:#f6efdc; --code-cap:#d9d0b8;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+body{font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.6}
+.topbar{position:sticky; top:0; z-index:50; background:var(--sheet); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:14px; padding:10px 4vw}
+.topbar img{height:32px}
+.topbar .t{font-weight:700; color:var(--blue); font-size:15px}
+.topbar .links{margin-left:auto; display:flex; gap:18px; font-size:13px}
+.topbar a{color:var(--accent); text-decoration:none}
+main{max-width:980px; margin:0 auto; padding:40px 5vw 80px}
+.kicker{font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:10px}
+.kicker b{color:var(--blue)}
+h1{font-size:clamp(28px,4.5vw,44px); line-height:1.15; font-weight:800; margin-bottom:14px}
+h1 .hl{color:var(--blue)}
+h2{font-size:clamp(21px,2.6vw,28px); font-weight:700; margin:44px 0 14px; color:var(--ink);
+  border-bottom:2px solid var(--line); padding-bottom:8px}
+h2 .no{color:var(--blue)}
+h3{font-size:17px; font-weight:700; margin:24px 0 8px}
+p{margin-bottom:14px; font-size:16px}
+.sub{color:var(--muted); font-size:17px; margin-bottom:24px}
+.card{background:var(--sheet); border:1px solid var(--line); border-top:3px solid var(--blue);
+  border-radius:6px; padding:18px 20px; margin:18px 0}
+.card.amber{border-top-color:var(--amber-hi)}
+.card.green{border-top-color:var(--green)}
+.card.red{border-top-color:var(--red)}
+.card .label{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:8px}
+.statrow{display:flex; gap:16px; flex-wrap:wrap; margin:22px 0}
+.stat{flex:1; min-width:170px; background:var(--sheet); border:1px solid var(--line); border-radius:6px; padding:16px 18px}
+.stat .n{font-size:clamp(30px,4vw,46px); font-weight:800; color:var(--blue); line-height:1.05}
+.stat .n.red{color:var(--red)} .stat .n.green{color:var(--green)}
+.stat .u{font-size:12.5px; color:var(--muted); margin-top:4px}
+table{width:100%; border-collapse:collapse; margin:16px 0; font-size:14.5px; background:var(--sheet)}
+th{background:var(--sheet2); text-align:left; padding:9px 12px; border:1px solid var(--line); font-size:12.5px; letter-spacing:.06em; text-transform:uppercase}
+td{padding:9px 12px; border:1px solid var(--line)}
+td.num{font-variant-numeric:tabular-nums; font-weight:600}
+.good{color:var(--green); font-weight:700} .bad{color:var(--red); font-weight:700} .warn{color:var(--amber); font-weight:700}
+pre{background:var(--code-bg); border:1px solid var(--code-cap); border-radius:6px; padding:14px 16px;
+  font-family:ui-monospace,'Cascadia Code',Consolas,monospace; font-size:13.5px; overflow-x:auto; margin:14px 0; line-height:1.5}
+pre.diagram{background:transparent; border:none; color:var(--blue); font-size:13px; line-height:1.45}
+code{font-family:ui-monospace,Consolas,monospace; background:var(--sheet2); padding:1px 5px; border-radius:3px; font-size:.9em}
+figure{margin:22px 0; text-align:center}
+figure img{max-width:100%; border:1px solid var(--line); border-radius:6px; background:#fff}
+figcaption{font-size:13px; color:var(--muted); margin-top:8px}
+.quote{border-left:4px solid var(--blue); background:var(--sheet); padding:14px 18px; margin:16px 0; font-style:italic; color:var(--ink); border-radius:0 6px 6px 0}
+.quote .who{display:block; font-style:normal; font-size:13px; color:var(--muted); margin-top:8px}
+ol,ul{margin:0 0 14px 24px; font-size:16px}
+li{margin-bottom:6px}
+.foot{font-size:12.5px; color:var(--muted); margin-top:6px}
+.person{display:flex; gap:16px; align-items:center; background:var(--sheet); border:1px solid var(--line); border-radius:6px; padding:16px; margin:30px 0}
+.person img{width:96px; height:112px; object-fit:cover; border-radius:6px}
+.person .n{font-weight:700} .person .r{color:var(--blue); font-size:14px; margin-bottom:4px}
+.person .b{font-size:13.5px; color:var(--muted)}
+footer{border-top:1px solid var(--line); margin-top:50px; padding-top:18px; font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; align-items:center}
+footer img{height:26px}
+@media(max-width:640px){.statrow{flex-direction:column} .person{flex-direction:column; text-align:center}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="https://zuwasi.github.io/Public-html-pages/"><img src="../assets/esl-logo.png" alt="ESL"></a>
+  <span class="t">ESL - Engineering Software Lab</span>
+  <div class="links">
+    <a href="https://github.com/anthropics/formal-math/tree/main/lattices">Anthropic formal-math</a>
+    <a href="https://cirg.org/statements/1/">CIRG statement</a>
+    <a href="https://eswlab.com/contact-us/">Contact ESL</a>
+  </div>
+</div>
+<main>
+
+<div class="kicker">ESL TECHNICAL BRIEF · <b>MANTIQ FACTOR</b> · WOLFRAM + LEAN 4 · <b>DECEMBER 2026</b></div>
+<h1>Lattice-MantiQ: <span class="hl">auditing the Anthropic lattice papers</span> with Wolfram Mathematica and Lean 4</h1>
+<p class="sub">On November 30, 2026 Anthropic published four papers on lattice cryptography, discovered by an internal research Claude model, together with a Lean 4 formalization anyone can build. The press read "post-quantum crypto broken". We read the 541 pages, reproduced the concrete-parameter arithmetic in Wolfram Mathematica, wrote an independent Lean 4 verification, ran the upstream formalization build, and pointed ESL SBOMator at a real embedded TLS stack to show what this actually means for teams shipping connected devices.</p>
+
+<div class="statrow">
+  <div class="stat"><div class="n">4</div><div class="u">papers, 541 pages, Lean 4 formalized</div></div>
+  <div class="stat"><div class="n red">2^1000</div><div class="u">quantum ops, still far below the attack cost (CIRG)</div></div>
+  <div class="stat"><div class="n">2^10400</div><div class="u">rank of one ML-KEM-512-shaped sampling instance</div></div>
+  <div class="stat"><div class="n green">0</div><div class="u">deployed schemes broken, by every source we could check</div></div>
+</div>
+
+<div style="border:1px solid var(--line); background:var(--sheet); border-radius:8px; padding:12px 16px; margin:18px 0; font-size:15px">&#9654; <b>Narrated walkthrough (1:47):</b> <a href="../video/lattice-mantiq.mp4">watch the video</a> (British narration, ESL style) &middot; slide version: <a href="../deck/">the deck</a></div>
+
+<div class="person">
+  <img src="../assets/daniel-liezrowice.jpg" alt="Daniel Liezrowice">
+  <div><div class="n">Daniel Liezrowice</div><div class="r">ESL - Engineering Software Lab · Creator of the MantiQ Factor</div>
+  <div class="b">ESL builds verification-first engineering for regulated software: MISRA and safety compliance, SBOM and supply-chain security, and research-to-verified-system pipelines. This brief follows the house method: trust no headline, execute the artifacts.</div>
+  <div class="b"><a href="https://www.linkedin.com/in/liezrowice/">LinkedIn</a> · <a href="https://eswlab.com/">eswlab.com</a></div></div>
+</div>
+
+<h2><span class="no">1.</span> What Anthropic announced, precisely</h2>
+<p>On November 30, 2026 Anthropic merged four papers and a Lean 4 formalization into its public <a href="https://github.com/anthropics/formal-math/tree/main/lattices">formal-math repository</a>, stating the results "were discovered by an internal research Claude model". The papers:</p>
+
+<table>
+<tr><th>Paper</th><th>Title</th><th>Pages</th><th>One-line result</th></tr>
+<tr><td>1</td><td>Galactic quasi-polynomial quantum algorithms for integral and module lattices</td><td class="num">283</td><td>Quantum algorithms solving search Module-LWE and related problems in quasi-polynomial time in the ring degree n, at fixed module rank</td></tr>
+<tr><td>2</td><td>Approximate search SVP reduces to SIS and SIVP and, quantumly, to LWE and GapSVP</td><td class="num">114</td><td>Worst-case-to-average-case reductions pushed below the smoothing parameter; SIS-based crypto now rests on worst-case search SVP for all lattices</td></tr>
+<tr><td>3</td><td>A converse of the dual attack, and a quantum equivalence of SIVP and LWE at small noise rates</td><td class="num">95</td><td>Any LWE distinguisher yields a short dual vector; the dual attack's heuristic cost threshold is provably the true hardness boundary</td></tr>
+<tr><td>4</td><td>Public-key encryption from GapSVP within O~(n), classically</td><td class="num">49</td><td>Classical reductions beating the previous classical (O~(n^2)) and even quantum (O~(n^1.5)) factors for basing Regev's PKE on GapSVP</td></tr>
+</table>
+
+<p>The formalization is unusual in its completeness: 132 main statements and 190 further statements, no conjectures assumed, cited results formalized with their proofs, algorithms defined as programs of an explicit quantum word RAM in about 1,000 lines of Lean. Anthropic shared the results with an independent panel, the Cryptography Incident Review Group (CIRG, 21 cryptographers including Dan Boneh, Matthew Green and Chris Peikert), on November 16, two weeks before publication.</p>
+
+<div class="card amber">
+  <div class="label">The claim, and what it does not say</div>
+  <p style="margin-bottom:0">Paper 1's headline result: a quantum, quasi-polynomial-time algorithm for certain module-lattice problems, including rounded-sample versions matching what ML-KEM and ML-DSA expose. The paper itself calls the algorithms <b>galactic</b>: the bounds are asymptotic and the algorithms are not practical for the parameter sets of ML-KEM and ML-DSA. The advantage exists only in a regime the standards do not use (fixed module rank, growing ring degree; the standards fix the degree at n = 256 and grow the rank instead).</p>
+</div>
+
+<h2><span class="no">2.</span> The MantiQ Factor pipeline applied to a live announcement</h2>
+<p>This audit is a MantiQ Factor run: a research event enters as documents, passes through independent computation and machine-checked proof, and exits as verified claims connected to engineering decisions. Nothing in the chain trusts the source narrative.</p>
+<pre class="diagram">
+  Anthropic announcement (Nov 30)          Independent assessment (CIRG, Nov 30)
+        |                                            |
+        v                                            v
+  +---------------------------------------------------------+
+  | MantiQ Factor pipeline (this project)                   |
+  |                                                         |
+  |  1. READ     541 pages of primary text, no summaries    |
+  |  2. COMPUTE  Wolfram Mathematica 15.0.1: cost bounds    |
+  |              at real ML-KEM parameters, crossover       |
+  |              points, charts (sim/lattice_mantiq.wl)     |
+  |  3. PROVE    Lean 4 kernel: the arithmetic the public   |
+  |              discussion rests on (verify/Main.lean)     |
+  |  4. REPLAY   upstream formalization: lake build of the  |
+  |              anthropics/formal-math lattices project    |
+  |  5. APPLY    SBOMator on a real embedded TLS stack:     |
+  |              what the result means for a device fleet   |
+  +---------------------------------------------------------+
+        |
+        v
+  Verified brief + CryptoBOM recommendation + client guidance
+</pre>
+
+<h2><span class="no">3.</span> Wolfram Mathematica: the concrete-parameter simulation</h2>
+<p>The papers state costs asymptotically; decisions are made at actual parameters. The script <code>sim/lattice_mantiq.wl</code> (Wolfram Mathematica 15.0.1 for Windows, run December 2, 2026) evaluates every stated bound at the three ML-KEM parameter sets. Where a constant is unspecified upstream (the printed exponent's C, the Lean bound's c), the script sets it to its most favorable value of 1 and says so; no parameters are invented.</p>
+
+<h3>3.1 Cost bounds at the real parameter sets (log2 units)</h3>
+<table>
+<tr><th>Scheme</th><th>d = m</th><th>Printed exponent (k²L + k⁴)², k = d+m</th><th>Lean bound c·r⁸·L², c = 1</th><th>Prior attacks ~ k·n</th></tr>
+<tr><td>ML-KEM-512</td><td class="num">2</td><td class="num">147,456</td><td class="num">16,384</td><td class="num">1,024</td></tr>
+<tr><td>ML-KEM-768</td><td class="num">3</td><td class="num">2,509,056</td><td class="num">419,904</td><td class="num">1,536</td></tr>
+<tr><td>ML-KEM-1024</td><td class="num">4</td><td class="num">21,233,664</td><td class="num">4,194,304</td><td class="num">2,048</td></tr>
+</table>
+<p class="foot">All three schemes: n = 256, L = log2(256) = 8, q = 3329 (FIPS 203). Smaller is a stronger attack. Sources: Paper 1 Theorem 9.1 exponent; anthropics/formal-math README Lean statement; prior-attack scale 2^Theta(kn) ignoring polylog factors.</p>
+
+<p>The reading is immediate: even granting the unknown constant its best possible value, the new algorithm's stated cost at ML-KEM-512 is 2^16384 or worse, while the attacks it would replace cost about 2^1024. CIRG's comparison budget, 2^1000 quantum operations, sits below <em>every</em> number in the table, including the prior attacks it was chosen to be generous against.</p>
+
+<figure>
+  <img src="../assets/chart_mlkem512_costs.png" alt="Bar chart of log2 costs at ML-KEM-512 parameters">
+  <figcaption>Every stated bound at ML-KEM-512 dwarfs the CIRG budget. Computed by sim/lattice_mantiq.wl, Wolfram Mathematica 15.0.1, December 2, 2026.</figcaption>
+</figure>
+
+<h3>3.2 Where the asymptotic win actually begins</h3>
+<p>The quasi-polynomial bound does eventually undercut the prior attacks: solving (k²L + k⁴)² = k·2^L gives the C = 1 crossover ring degrees below. The win is real, but it begins at ring degrees three to five orders of magnitude beyond n = 256, and the unknown constant C shifts these points further out.</p>
+
+<table>
+<tr><th>Scheme</th><th>Printed k = d+m</th><th>Crossover log2 n (C = 1)</th><th>Crossover n</th></tr>
+<tr><td>ML-KEM-512</td><td class="num">4</td><td class="num">16.000</td><td class="num">65,536</td></tr>
+<tr><td>ML-KEM-768</td><td class="num">6</td><td class="num">19.335</td><td class="num">~661,387</td></tr>
+<tr><td>ML-KEM-1024</td><td class="num">8</td><td class="num">21.847</td><td class="num">~3,773,326</td></tr>
+</table>
+
+<figure>
+  <img src="../assets/chart_crossover_k2.png" alt="Crossover chart for ML-KEM-512's rank">
+  <figcaption>The dashed line marks the exact C = 1 crossover at ML-KEM-512's rank: n = 65536. Lean 4 confirms the crossover identity exactly (Section 4). Computed by sim/lattice_mantiq.wl.</figcaption>
+</figure>
+
+<h3>3.3 The rank blowup behind "galactic"</h3>
+<p>Paper 1's Section 9.6 and Remark 23.9 give the concrete face of the word: for ML-KEM-512, some Gaussian sampling instances have integral rank greater than n^(52·5²) = 256^1300 = <b>2^10400</b>, and for a rank-1024 integral lattice a single decoder execution prepares about 2^840 quantum class-state copies. CIRG's footnote 2 states the cost conclusion independently: even 2^1000 quantum operations falls far below the attack's cost at the smallest parameter sets, under assumptions favorable to the attacker. The two statements agree, and both are reproduced in our scripts.</p>
+
+<h2><span class="no">4.</span> Lean 4: two verification layers</h2>
+
+<h3>4.1 Our own kernel-checked arithmetic</h3>
+<p>The project <code>verify/</code> is a standalone Lean 4 program (Lean 4.34.1, core libraries only, no Mathlib) in which every public-discussion number is a theorem, not a sentence:</p>
+<pre>
+theorem samplingRank_256_1300_eq_2_10400 : (256 : Nat) ^ 1300 = 2 ^ 10400 := by decide
+theorem cirg_budget_below_sampling_rank  : (2 : Nat) ^ 1000 &lt; (256 : Nat) ^ 1300 := by ...
+theorem printedExp_512 : (4 ^ 2 * 8 + 4 ^ 4) ^ 2 = 147456 := by decide
+theorem crossover_k4_L16 : (4 ^ 2 * 16 + 4 ^ 4) ^ 2 = 4 * 2 ^ 16 := by decide
+</pre>
+<p>The kernel computes the numbers; <code>#print axioms</code> shows the only axioms used are <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>, the same three standard axioms Anthropic's own build reports. The crossover at ML-KEM-512's rank is confirmed exactly: Lean proves (4²·16 + 4⁴)² = 4·2^16, matching Wolfram's FindRoot answer of L = 16.000 to machine precision. Two independent construction methods, one exact answer: this is the falsifiable-gate pattern the MantiQ Factor requires.</p>
+
+<h3>4.2 Running the upstream formalization</h3>
+<div class="card green" id="buildstatus">
+  <div class="label">Upstream build: anthropics/formal-math, lattices folder</div>
+  <p id="buildstatustext" style="margin-bottom:0"><strong>Replayed in full, result: PASS.</strong> <code>lake build</code> completed successfully on all 9045 jobs, exit 0 (3 h 43 m wall clock on the 24-core machine; the first run was interrupted and its stale <code>.ir.sig</code> files had to be cleared before the retry). The project's own axiom report (<code>scripts/PrintAxioms.lean</code>) covers 385 named theorems, including the Paper 1 headline bound <code>QL.P01.theorem_9_1</code> and the abstract Module-LWE and Module-SIS statements: every one depends only on the three standard Lean axioms, <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>. No <code>sorryAx</code> and no trusted reductions appear anywhere in the report. The 132 main statements the formalization tracks are the headline results; the build replays the full dependency tree behind them.</p>
+</div>
+<p class="foot">Method: shallow clone of anthropics/formal-math at main, `lake exe cache get` for the Mathlib prebuilt cache, `lake build` on a 24-core WSL2 machine (47 GB RAM), then `lake env lean scripts/PrintAxioms.lean`. Full log: <code>anthropic-formal-math/lattices/build.log</code> in the project folder.</p>
+
+<h2><span class="no">5.</span> What the independent panel said</h2>
+<p>CIRG's <a href="https://cirg.org/statements/1/">initial assessment</a> (November 30, 2026) is the sober counterweight to the press cycle, and every part of it that we could check numerically checked out:</p>
+<ul>
+<li>The attack "falls far short of compromising the current NIST standards"; the scale is "galactic".</li>
+<li>Continue the post-quantum migration: delaying would prolong reliance on RSA/ECC, which fall to far fewer quantum resources than this attack needs.</li>
+<li>Choose the highest security level each application can support; use hybrids; design for agility so schemes can be replaced quickly.</li>
+<li>NIST should standardize additional public-key cryptosystems based on diverse designs.</li>
+</ul>
+<p>Independent industry assessments landed the same day with the same verdict: IBM Research ("a significant advance in theoretical cryptanalysis, but no practical threat"), Cloudflare ("your encrypted data and Internet connections are still safe"), Trail of Bits ("we recommend no immediate action for those deploying ML-KEM, ML-DSA, or FN-DSA"). Trail of Bits adds one nuance worth keeping: the result also touches FN-DSA (FIPS 206, NTRU-based) conceptually, though no practical attack exists there either.</p>
+
+<h2><span class="no">6.</span> The engineering consequence: CryptoBOM, shown on a real stack</h2>
+<p>The actionable output of this event for every organization is CIRG's list: crypto inventory, hybrid support, algorithm agility. That is a bill-of-materials problem, which is ESL's home ground. To make it concrete we pointed ESL SBOMator's scanning engine at <b>eclipse/tinydtls</b>, a real embedded DTLS stack of the kind running on constrained IoT devices.</p>
+
+<h3>6.1 What the package-level SBOM sees</h3>
+<p>A syft directory scan of the tinydtls source tree (SBOMator's bundled engine, run December 2, 2026) found <b>5 components, all of them GitHub Actions pins</b> in the CI workflow. It saw none of the cryptography, because tinydtls vendors its own crypto as source code. This is the first CryptoBOM finding, and it generalizes: <b>package-level SBOMs are structurally blind to vendored source crypto</b>, which is where it lives in embedded products.</p>
+
+<h3>6.2 What an algorithm-level CryptoBOM sees</h3>
+<p>A source-level pass over the same tree, classifying algorithm families by their identifiers, produces the inventory that actually answers the PQC question:</p>
+<table>
+<tr><th>Algorithm family</th><th>Files</th><th>Matches</th><th>PQC status</th></tr>
+<tr><td>AES-128 (CCM/CCM-8 cipher suites)</td><td class="num">13</td><td class="num">110</td><td class="bad">classical, symmetric</td></tr>
+<tr><td>AES key schedule / cipher core</td><td class="num">7</td><td class="num">75</td><td class="bad">classical, symmetric</td></tr>
+<tr><td>SHA-256 / SHA-224</td><td class="num">15</td><td class="num">358</td><td class="warn">classical; hash-based PQC (SLH-DSA) unaffected by this result</td></tr>
+<tr><td>HMAC</td><td class="num">10</td><td class="num">116</td><td class="warn">classical, symmetric</td></tr>
+<tr><td>ECC secp256r1 (DTLS-ECDHE)</td><td class="num">39</td><td class="num">498</td><td class="bad">broken by large quantum computers; PQC replacement needed</td></tr>
+<tr><td>ECDSA sign/verify</td><td class="num">16</td><td class="num">296</td><td class="bad">same</td></tr>
+<tr><td>TLS PRF (PRF-SHA256)</td><td class="num">9</td><td class="num">75</td><td class="warn">classical, symmetric</td></tr>
+<tr><td>PSK key exchange</td><td class="num">13</td><td class="num">290</td><td class="warn">symmetric-key path</td></tr>
+<tr><td>Raw public keys (RPK)</td><td class="num">2</td><td class="num">9</td><td>wrapper, inherits the key type's status</td></tr>
+</table>
+<p>And the count that motivates the whole feature: <b>ML-KEM: 0. ML-DSA: 0. SLH-DSA: 0. Hybrid: 0. TLS 1.3: 0.</b> The stack is entirely classical, with no migration path in its design: algorithm choices are hardcoded, there is no negotiation layer that could accept a PQC suite, and DTLS 1.2 has no post-quantum standardized suite to adopt today. None of this is a tinydtls failure; it is the normal state of embedded crypto, which is exactly why the Anthropic event, though not exploitable, is the right moment to start the inventory.</p>
+
+<div class="card">
+  <div class="label">CryptoBOM: the proposed SBOMator module</div>
+  <p style="margin-bottom:0">For every scanned artifact, emit a crypto inventory section: cryptographic libraries and versions (package level), algorithm families in first-party and vendored source (source level), PQC status per family, TLS/DTLS version support, and an agility finding (can the algorithm be replaced without redesign?). Output plugs into the existing SBOMator report, VEX workflow, and the FDA 524B / EU CRA evidence chains. The tinydtls run above is the acceptance test in miniature: the package scan alone would have reported "no crypto found".</p>
+</div>
+
+<h2><span class="no">7.</span> What teams should actually do</h2>
+<ol>
+<li><b>Do not rotate anything</b> because of this announcement. No deployed scheme is affected; emergency key rotation based on a theoretical result is the failure mode CIRG explicitly warns against.</li>
+<li><b>Continue the PQC migration</b> on the existing schedule. RSA and ECC fall to quantum attack with far fewer resources than this new algorithm requires.</li>
+<li><b>Build the crypto inventory now</b> (CryptoBOM): you cannot answer "what happens if ML-KEM parameters change?" without knowing where your crypto lives, including vendored source.</li>
+<li><b>Prefer higher security levels</b> (ML-KEM-768/1024) where the application can afford them, and hybrids where both mathematical foundations matter.</li>
+<li><b>Design for agility</b>: algorithm selection behind an interface, negotiating suites, in firmware where re-certification cycles are long.</li>
+<li><b>Watch the follow-up</b>: CIRG itself expects the attack to be improved. The question is whether improvements close the galactic-to-practical gap; independent audits like this one are how that question gets answered each time.</li>
+</ol>
+
+<h2><span class="no">8.</span> Reproduce everything</h2>
+<p>Project folder: <code>C:\Projects\lattice-mantiq</code>. All steps verified on this machine, December 2, 2026.</p>
+<pre>
+# 1. Wolfram simulation (Wolfram Mathematica 15.0.1)
+wolframscript -f C:\Projects\lattice-mantiq\sim\lattice_mantiq.wl
+#    writes sim/results.json, sim/chart_crossover_k2.png, sim/chart_mlkem512_costs.png
+
+# 2. Lean 4 arithmetic verification (Lean 4.34.1, core only)
+cd C:\Projects\lattice-mantiq\verify
+lake build &amp;&amp; .\.lake\build\bin\verify
+
+# 3. Upstream formalization (about 1 hour on 12+ cores, 12 GB RAM, 21 GB disk)
+cd C:\Projects\lattice-mantiq\anthropic-formal-math\lattices
+lake exe cache get
+lake build
+lake env lean scripts/PrintAxioms.lean   # expect: propext, Classical.choice, Quot.sound
+
+# 4. SBOMator engine on the embedded TLS stack
+cd C:\Projects\lattice-mantiq\demo
+syft scan dir:tinydtls -o cyclonedx-json=sbom-tinydtls.json
+grype sbom:sbom-tinydtls.json
+# 5. CryptoBOM source pass
+python3 cryptobom_scan.py   # writes cryptobom-tinydtls.json
+</pre>
+
+<h2><span class="no">9.</span> What we verified, and what we did not</h2>
+<div class="card green"><div class="label">Verified by execution in this project</div>
+<ul style="margin-bottom:0">
+<li>Every number in Section 3's tables, by Wolfram Mathematica 15.0.1 (script and JSON output in the repo).</li>
+<li>The same arithmetic, independently, by Lean 4's kernel with only the three standard axioms.</li>
+<li>The exact C = 1 crossover identity at ML-KEM-512's rank, by both tools agreeing.</li>
+<li>The upstream formalization build and its axiom report (Section 4.2, status above).</li>
+<li>The SBOM blind spot and the crypto inventory of eclipse/tinydtls, by running the scanner and the source pass.</li>
+</ul>
+</div>
+<div class="card amber"><div class="label">Not verified, and honestly out of reach here</div>
+<ul style="margin-bottom:0">
+<li>The mathematical content of the 541 pages beyond what the Lean formalization checks: our arithmetic verification is about the bounds' values, not the theorems' proofs. The proofs are checked upstream by Lean's kernel and the independent nanoda kernel; replaying them here is step 3 above.</li>
+<li>The true value of Paper 1's constant C: unspecified upstream. All crossover figures scale with it; we state the C = 1 baseline everywhere.</li>
+<li>Whether future improvements close the galactic-to-practical gap: an open research question, stated as such by CIRG and by the papers.</li>
+<li>Third-party cost estimates circulating online (for example 2^20384 for ML-KEM-768): we did not verify these and do not repeat them as fact.</li>
+</ul>
+</div>
+
+<h2>Sources</h2>
+<ul class="foot" style="font-size:14px">
+<li>Anthropic, four papers + Lean formalization: github.com/anthropics/formal-math/tree/main/lattices (merged Nov 30, 2026)</li>
+<li>CIRG, "Initial Assessment of Anthropic's Findings on Lattice Cryptography": cirg.org/statements/1/ (Nov 30, 2026)</li>
+<li>Anthropic's own summary statement on X, @AnthropicAI, Nov 30, 2026</li>
+<li>IBM Research, "What Anthropic's new research means for PQC": research.ibm.com/blog/anthropic-pqc-security</li>
+<li>Cloudflare, "Post-quantum cryptography is still safe": blog.cloudflare.com/pq-is-still-safe</li>
+<li>Trail of Bits, "Answering your questions about Anthropic's lattice cryptography results": blog.trailofbits.com (Dec 1, 2026)</li>
+<li>NIST FIPS 203 (ML-KEM) and FIPS 204 (ML-DSA), August 2024</li>
+</ul>
+
+<footer>
+  <img src="../assets/esl-logo.png" alt="ESL">
+  <span>ESL - Engineering Software Lab · MantiQ Factor: research knowledge to verified systems</span>
+  <a href="https://eswlab.com/">eswlab.com</a>
+  <a href="https://zuwasi.github.io/Public-html-pages/">Public portfolio</a>
+</footer>
+</main>
+</body>
+</html>
