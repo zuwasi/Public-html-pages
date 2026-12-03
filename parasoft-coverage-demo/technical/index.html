@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Parasoft C/C++test Application Coverage on Linux: the ESL demo and training package</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4eedc; --sheet:#fbf8ee; --sheet2:#ece4cc; --ink:#1d1a16; --muted:#6b6353;
+  --line:#b9ae90; --blue:#12457a; --accent:#1d6bd0; --amber:#8a5e00; --amber-hi:#e8a317;
+  --red:#b8322a; --green:#1e7d33; --code-bg:#f6efdc; --code-cap:#d9d0b8; --top:52px;
+  --pad-x:max(4vw,48px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif}
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:40;background:var(--sheet);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 18px}
+#topbar .esl{font-weight:800;color:var(--blue)}
+#topbar .sub{color:var(--muted);font-size:13px}
+#topbar .spacer{flex:1}
+#topbar a{color:var(--accent);text-decoration:none;font-size:13px;margin-left:14px}
+#topbar img{height:32px;display:block}
+.viewport{position:fixed;inset:var(--top) 0 0 0;overflow:hidden}
+#track{display:flex;height:100%;transition:transform .45s ease;will-change:transform}
+.slide{flex:0 0 100vw;height:100%;overflow:auto;padding:26px var(--pad-x) 70px;background:var(--bg)}
+.kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:6px 0 10px}
+.kicker .mark{display:inline-block;width:10px;height:10px;position:relative;margin-right:8px;top:1px}
+.kicker .mark::before{content:"";position:absolute;left:0;top:0;width:7px;height:7px;background:var(--accent)}
+.kicker .mark::after{content:"";position:absolute;left:4px;top:4px;width:7px;height:7px;background:var(--amber-hi)}
+.kicker b{color:var(--blue);font-weight:600}
+h1{font-size:clamp(30px,3.8vw,58px);line-height:1.08;margin:0 0 10px;font-weight:800}
+h1 .hl{color:var(--accent)}
+h2{font-size:clamp(18px,1.8vw,26px);margin:18px 0 8px;color:var(--blue)}
+.sub{font-size:clamp(15px,1.5vw,21px);color:var(--muted);max-width:1200px;margin:0 0 18px}
+.card{background:var(--sheet);border:1px solid var(--line);border-top:3px solid var(--blue);
+  padding:14px 18px;border-radius:6px;min-width:0}
+.card .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.card.green{border-top-color:var(--green)} .card.red{border-top-color:var(--red)}
+.card.amber{border-top-color:var(--amber-hi)}
+.row{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap}
+.row .card{flex:1;min-width:240px}
+.bigrow{display:flex;gap:20px;flex-wrap:wrap;align-items:stretch}
+.bigrow .card{flex:1;min-width:240px}
+.stat{font-size:clamp(38px,5.4vw,84px);font-weight:800;color:var(--accent);line-height:1}
+.stat small{font-size:clamp(13px,1.2vw,17px);color:var(--muted);font-weight:600;display:block;margin-top:6px}
+.stat.red{color:var(--red)} .stat.green{color:var(--green)} .stat.amber{color:var(--amber)}
+table{border-collapse:collapse;width:100%;background:var(--sheet);border:1px solid var(--line);font-size:clamp(13px,1.2vw,17px)}
+th{background:var(--sheet2);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);font-size:.92em;letter-spacing:.04em}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+code,.mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+pre.box{background:var(--code-bg);border:1px solid var(--code-cap);border-radius:6px;
+  padding:14px 18px;font-size:clamp(12px,1.15vw,16px);line-height:1.5;overflow:auto;margin:8px 0}
+pre.box code{background:none}
+code.inline{background:var(--code-bg);border:1px solid var(--code-cap);padding:1px 5px;border-radius:3px;font-size:.92em}
+figure{margin:10px 0;text-align:center}
+figure img{max-width:min(1240px,92%);border:1px solid var(--line);border-radius:6px;background:#fff}
+figcaption{font-size:clamp(12px,1.05vw,15px);color:var(--muted);margin-top:6px}
+.chart{max-width:1240px;margin:auto;display:block}
+a{color:var(--accent)}
+ul{margin:6px 0;padding-left:1.3em}
+li{margin:5px 0;font-size:clamp(14px,1.25vw,18px)}
+.foot{position:absolute;bottom:14px;left:var(--pad-x);right:var(--pad-x);font-size:clamp(10px,.95vw,13px);color:var(--muted)}
+.slide{position:relative}
+.brandrow{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.brandchip{display:flex;align-items:center;gap:9px;background:var(--sheet);border:1px solid var(--line);
+  border-radius:999px;padding:6px 16px 6px 10px;font-size:clamp(12px,1.05vw,15px)}
+.brandchip img{height:24px}
+.brandchip.dark{background:#172d3b;color:#fff;border-color:#172d3b}
+.person-card{display:flex;gap:14px;align-items:center;background:var(--sheet);border:1px solid var(--line);
+  border-radius:8px;padding:12px 16px;max-width:560px;margin-top:14px}
+.person-card img{width:120px;height:140px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.person-card .who b{display:block;font-size:clamp(15px,1.3vw,19px)}
+.person-card .who .role{color:var(--blue);font-size:clamp(12px,1.05vw,15px);margin:2px 0 6px}
+.person-card .who p{margin:0;font-size:clamp(12px,1.05vw,15px);color:var(--ink)}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);z-index:50;width:52px;height:52px;border-radius:50%;
+  border:1px solid var(--line);background:var(--sheet);color:var(--blue);font-size:26px;cursor:pointer}
+#prev{left:14px} #next{right:14px}
+.navbtn.hidden{display:none}
+#progress{position:fixed;bottom:0;left:0;height:5px;background:linear-gradient(90deg,var(--accent),var(--amber-hi));width:0;z-index:45;transition:width .3s}
+#counter{position:fixed;bottom:14px;right:20px;z-index:30;font-size:15px;color:var(--muted);background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;font-size:14px;color:var(--muted);
+  background:var(--sheet);border:1px solid var(--line);border-radius:999px;padding:4px 16px;animation:pulse 1.6s infinite}
+#hint.gone{animation:none;opacity:0;pointer-events:none}
+@keyframes pulse{0%,100%{opacity:.95}50%{opacity:.45}}
+@media (max-width:800px){
+  #topbar .sub{display:none}
+  .person-card{max-width:100%}
+  #counter{right:auto;left:50%;transform:translateX(-50%);bottom:26px}
+  #hint{bottom:74px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <a href="#" onclick="show(0);return false" title="First slide" style="margin-left:0;font-size:18px;text-decoration:none">&#8962;</a>
+  <a href="https://eswlab.com/" target="_blank" rel="noopener" style="margin-left:0"><img src="../assets/esl-logo.png" alt="ESL logo"></a>
+  <span id="brand" class="sub"><span class="esl">ESL</span> - Engineering Software Lab</span>
+  <span class="spacer"></span>
+  <a href="https://github.com/zuwasi/parasoft-cpptest-coverage-demo" target="_blank" rel="noopener">GitHub repo</a>
+  <a href="https://github.com/zuwasi/parasoft-cpptest-coverage-demo/blob/main/docs/Parasoft-CCtest-Application-Coverage-Guide.pdf" target="_blank" rel="noopener">PDF guide</a>
+  <a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a>
+</div>
+
+<div class="viewport"><div id="track">
+
+<!-- 1 cover -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>PARASOFT C/C++TEST &middot; APPLICATION COVERAGE &middot; <b>DEMO AND TRAINING PACKAGE</b></div>
+  <h1>From CMake build to <span class="hl">line-by-line coverage</span> on Linux</h1>
+  <p class="sub">A reproducible package: instrument a plain C project with cpptestcc, exercise 33 input paths from the command line, generate the Parasoft HTML coverage report with cpptestcli, then see every line green or red in the Eclipse Coverage view.</p>
+  <div class="row">
+    <div class="card"><div class="stat">96%<small>line coverage, 310 of 322 executable lines (measured reference run)</small></div></div>
+    <div class="card"><div class="stat">33<small>input scenarios exercising different paths</small></div></div>
+    <div class="card"><div class="stat">3<small>scripts: instrument, exercise, report</small></div></div>
+  </div>
+  <div class="row">
+    <div style="flex:1.4;min-width:280px;display:flex;flex-direction:column;gap:12px">
+      <div class="brandrow" style="margin:0">
+        <span class="brandchip"><img src="../assets/esl-logo.png" alt="ESL">Engineering Software Lab: demo, guide, video, deck</span>
+        <span class="brandchip dark"><img src="../assets/parasoft-logo.png" alt="Parasoft">Parasoft C/C++test Professional 2026.1 (coverage instrumentation and reporting)</span>
+      </div>
+      <div class="card" style="border-top-color:var(--amber-hi)"><div class="label">Inside the package</div>
+        Sample app &middot; CMake coverage integration &middot; 3 scripts &middot; reference report &middot; 11-page PDF guide &middot; 2:15 demo video &middot; verified Eclipse walkthrough &middot; MIT license</div>
+    </div>
+    <div class="person-card" style="flex:1;margin-top:0">
+      <img src="../assets/daniel-liezrowice.jpg" alt="Daniel Liezrowice">
+      <div class="who"><b>Daniel Liezrowice</b><div class="role">Founder, Engineering Software Lab (ESL)</div>
+      <p>Builds verification and compliance tooling demos for embedded and safety-critical teams. LinkedIn: <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">liezrowice</a></p></div>
+    </div>
+  </div>
+  <div class="foot" style="bottom:52px">Everything on this deck was produced and verified by actually running the scripts: Ubuntu 24.04 in WSL2, gcc 13.3, CMake 3.28, Parasoft C/C++test 2026.1.3 standalone CLI, DTP network license. December 2026.</div>
+</section>
+
+<!-- 2 the story -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>THE STORY &middot; <b>02</b></div>
+  <h1>Percentages are easy. <span class="hl">Knowing which lines ran</span> is the point.</h1>
+  <p class="sub">Coverage numbers alone do not show the paths your inputs never reached. This package walks the full loop on an ordinary Linux PC: instrument during the CMake build, run real inputs, report, then open the results in the IDE where green and red markers sit next to every line of code.</p>
+  <div class="row">
+    <div class="card green"><div class="label">What you get</div>
+      <ul>
+        <li>A sample C app (<b>shipcalc</b>) with deliberately branch-rich pricing logic</li>
+        <li>Parasoft's CMake coverage extension, parameterized and pinned to line coverage</li>
+        <li>Three scripts that build, exercise and report, with exit-code checks</li>
+        <li>A ready-made reference report from the verified run</li>
+        <li>An 11-page PDF guide and a 2-minute demo video</li>
+        <li>A verified Eclipse walkthrough for the green/red source view</li>
+      </ul>
+    </div>
+    <div class="card amber"><div class="label">What it is not</div>
+      <ul>
+        <li>Not a unit-test framework demo: the app is exercised from its command line</li>
+        <li>Not a hosted SaaS: everything runs locally, only the license server is remote</li>
+        <li>Not modified source: cpptestcc instruments at compile time, sources stay untouched</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Deliverables ship in one MIT-licensed repository: github.com/zuwasi/parasoft-cpptest-coverage-demo</div>
+</section>
+
+<!-- 3 how it works -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>HOW IT WORKS &middot; <b>03</b></div>
+  <h1>One instrumented build, <span class="hl">many runs</span>, one merged session</h1>
+  <pre class="box"><code>  C sources ──&gt; cmake ──&gt; instrumented build ──────&gt; shipcalc ──&gt; ./shipcalc calc 2.5 240
+                (cpptestcc wraps                    (linked with the          ./shipcalc batch data/shipments.csv
+                 every compile)                     coverage runtime)                    │
+                                                                                          │ coverage written at exit
+                                                                                          v
+                                                            build/cpptest-coverage/shipcalc/shipcalc.clog
+                                                                                          │
+                                                                                          v
+                                        cpptestcli -config "builtin://Coverage" -input shipcalc.clog
+                                                                                          │
+                                                                 v                        v
+                                             reports/coverage/report.html      coverage.xml ──&gt; Eclipse Coverage view</code></pre>
+  <div class="row">
+    <div class="card"><div class="label">Instrument</div>Every compiler call is wrapped by <code class="inline">cpptestcc -line-coverage</code>; the coverage runtime is linked in statically. No source file changes.</div>
+    <div class="card"><div class="label">Accumulate</div>All runs append to the same coverage session, so 33 scenarios produce one merged picture. Delete the .clog to start fresh.</div>
+    <div class="card"><div class="label">Report</div><code class="inline">cpptestcli</code> consumes the .clog and writes the HTML report plus machine-readable <code class="inline">coverage.xml</code>.</div>
+  </div>
+  <div class="foot">The CMake integration is Parasoft's official extension file, copied into the project and parameterized (compiler id and coverage type are overridable).</div>
+</section>
+
+<!-- 4 the sample app -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>THE SAMPLE APP &middot; <b>04</b></div>
+  <h1>shipcalc: a shipping cost calculator <span class="hl">built to be exercised</span></h1>
+  <p class="sub">Small enough to read in ten minutes, branchy enough that coverage has something to say.</p>
+  <div class="row">
+    <div class="card" style="flex:1.2"><div class="label">Commands</div>
+      <table>
+        <tr><th>Command</th><th>What it does</th></tr>
+        <tr><td><code class="inline">calc &lt;w&gt; &lt;d&gt; [options]</code></td><td>Price one shipment; options: --express, --fragile, --insurance=&lt;v&gt;, --dims=LxWxH (volumetric weight)</td></tr>
+        <tr><td><code class="inline">batch &lt;file.csv&gt;</code></td><td>Price a CSV of shipments with per-row error reporting</td></tr>
+        <tr><td><code class="inline">rates</code></td><td>Print the rate card</td></tr>
+        <tr><td><code class="inline">help, version</code></td><td>Usage and version</td></tr>
+      </table>
+    </div>
+    <div class="card"><div class="label">Business logic (src/pricing.c)</div>
+      <ul>
+        <li>Four weight tiers, four distance zones (A to D)</li>
+        <li>Express multiplier, fragile fee</li>
+        <li>Two insurance rates with a boundary at 1000.00</li>
+        <li>Bulk pallet fee at 25 kg and up</li>
+        <li>Two-step volume discount</li>
+        <li>Strict numeric parsing with overflow checks (src/parser.c)</li>
+        <li>CSV row processing with malformed-row errors (src/batch.c)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">C99, four source files, builds with plain CMake and GCC 7 to 15 (the scripts map the installed gcc to the matching C++test compiler configuration).</div>
+</section>
+
+<!-- 5 quick start -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>RUN IT YOURSELF &middot; <b>05</b></div>
+  <h1>Three commands <span class="hl">and you are done</span></h1>
+  <pre class="box"><code>export CPPTEST_HOME=/opt/parasoft/cpptest     # your C/C++test install dir
+cp license.properties.example license.properties   # fill in your license (once)
+./scripts/run_all.sh                                # instrument, exercise, report</code></pre>
+  <div class="row">
+    <div class="card green"><div class="label">You need</div>
+      <ul>
+        <li>A Linux PC with Parasoft C/C++test Professional (standalone CLI: cpptestcli and bin/cpptestcc)</li>
+        <li>CMake 3.16+ and GNU GCC</li>
+        <li>A Parasoft license for the report step (instrumenting and running need no license)</li>
+      </ul>
+    </div>
+    <div class="card"><div class="label">What you get</div>
+      <ul>
+        <li><code class="inline">reports/coverage/report.html</code>: the Parasoft HTML coverage report</li>
+        <li><code class="inline">coverage.xml</code>: machine-readable results for tooling or DTP</li>
+        <li>The same file the Eclipse walkthrough imports</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">The license is only needed for step 3; the license.properties template supports a DTP network license or a local license.</div>
+</section>
+
+<!-- 6 scripts -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>UNDER THE HOOD &middot; <b>06</b></div>
+  <h1>Three scripts, <span class="hl">each one inspectable</span></h1>
+  <table>
+    <tr><th>Script</th><th>What it does</th></tr>
+    <tr><td><code class="inline">scripts/01_build_instrumented.sh</code></td><td>Clean CMake configure with -DCPPTEST_COVERAGE=ON, builds the coverage runtime plus the instrumented shipcalc, verifies sources were actually instrumented</td></tr>
+    <tr><td><code class="inline">scripts/02_run_coverage_scenarios.sh</code></td><td>Runs 33 scenarios (happy paths, every error branch, overflow values, batch mode) into coverage_runs.log; appends everything to one coverage session; fails if any scenario exits with the wrong status</td></tr>
+    <tr><td><code class="inline">scripts/03_generate_report.sh</code></td><td>Runs cpptestcli -config "builtin://Coverage" on the .clog and writes reports/coverage/report.html and coverage.xml</td></tr>
+    <tr><td><code class="inline">scripts/run_all.sh, clean.sh, common.sh</code></td><td>Orchestrator, cleanup, and shared helpers (locate CPPTEST_HOME, map gcc to the C++test compiler id)</td></tr>
+  </table>
+  <div class="foot">Every changed behavior is checkable: script 2 asserts exit codes, script 3 fails loudly if the report is missing.</div>
+</section>
+
+<!-- 7 measured result -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>THE MEASURED RESULT &middot; <b>07</b></div>
+  <h1>96% line coverage, <span class="hl">310 of 322 executable lines</span></h1>
+  <svg class="chart" viewBox="0 0 940 330" role="img" aria-label="Line coverage per source file">
+    <text x="20" y="30" font-size="16" fill="#6b6353">Line coverage per file (reference run, 33 scenarios)</text>
+    <g font-size="15" fill="#1d1a16">
+      <rect x="150" y="60"  width="747" height="38" fill="#1d6bd0"></rect>
+      <text x="20"  y="85">main.c</text><text x="889" y="85" text-anchor="end" fill="#fff" font-weight="600">100% [57/57]</text>
+      <rect x="150" y="115" width="747" height="38" fill="#1d6bd0"></rect>
+      <text x="20"  y="140">batch.c</text><text x="889" y="140" text-anchor="end" fill="#fff" font-weight="600">100% [42/42]</text>
+      <rect x="150" y="170" width="731" height="38" fill="#1d6bd0"></rect>
+      <text x="20"  y="195">pricing.c</text><text x="889" y="195" text-anchor="end" fill="#fff" font-weight="600">98% [97/99]</text>
+      <rect x="150" y="225" width="689" height="38" fill="#b8322a"></rect>
+      <text x="20"  y="250">parser.c</text><text x="831" y="250" text-anchor="end" fill="#fff" font-weight="600">92% [114/124]</text>
+    </g>
+    <line x1="897" y1="50" x2="897" y2="275" stroke="#8a5e00" stroke-dasharray="6 4"></line>
+    <text x="897" y="44" font-size="12" fill="#8a5e00" text-anchor="middle">100%</text>
+  </svg>
+  <div class="row">
+    <div class="card green"><div class="label">Covered</div>The full pricing ladder, both insurance rates and the pallet fee boundary, every parse error path, all batch rows including malformed ones.</div>
+    <div class="card red"><div class="label">Not covered (12 lines)</div>Defensive paths no CLI input in the set reaches, for example the default case of quote_status_text in pricing.c (lines 17 and 22). Intentionally left as training material.</div>
+  </div>
+  <div class="foot">Measured December 3, 2026 on Ubuntu 24.04 (WSL2), gcc 13.3.0, C/C++test 2026.1.3. Numbers are from the run whose log ships as coverage_runs.log; the report ships as reports/coverage/report.html.</div>
+</section>
+
+<!-- 8 html report -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>THE REPORT &middot; <b>08</b></div>
+  <h1>The HTML report <span class="hl">opens in any browser</span></h1>
+  <p class="sub">Summary with the coverage chart at the top; an expandable tree below with per-directory, per-file and per-function covered/total executable lines. Next to it: coverage.xml for downstream tooling or DTP upload.</p>
+  <figure>
+    <img src="../assets/report_summary.png" alt="Parasoft coverage report summary page" style="max-width:min(1100px,88%)">
+    <figcaption>The summary page of reports/coverage/report.html from the reference run</figcaption>
+  </figure>
+  <div class="foot">The 96% headline and the file numbers on the previous slide are the same data shown here.</div>
+</section>
+
+<!-- 9 eclipse -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>THE IDE PAYOFF &middot; <b>09</b></div>
+  <h1>Green and red lines <span class="hl">next to your code</span></h1>
+  <p class="sub">The same coverage.xml imports into the C/C++test Eclipse plugin's Coverage view: the editor marks executed lines green and never-executed lines red, with the same per-file numbers as the report.</p>
+  <figure>
+    <img src="../assets/eclipse-coverage-pricing.png" alt="Eclipse editor with green and red coverage markers and the Parasoft Coverage view" style="max-width:min(1240px,94%)">
+    <figcaption>pricing.c in Eclipse: green margin bars on executed lines, red on lines 17 and 22 (the uncovered paths); Coverage view shows 96% [310/322]</figcaption>
+  </figure>
+  <div class="foot">Verified steps (full detail in the README and PDF guide): run the scripts first; unzip the plugin from CPPTEST_HOME/integration/eclipse into Eclipse dropins; set Preferences &gt; Parasoft &gt; Engines to CPPTEST_HOME; configure the DTP license (Network, correct Edition); import the project as an Existing Makefile project; Show View &gt; Parasoft &gt; Coverage; import coverage from file.</div>
+</section>
+
+<!-- 10 train on it -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>TRAIN ON IT &middot; <b>10</b></div>
+  <h1>The uncovered 12 lines are <span class="hl">the exercise</span></h1>
+  <div class="row">
+    <div class="card"><div class="label">Exercise 1: close the gap</div>Add scenarios to scripts/02_run_coverage_scenarios.sh (or rows to data/shipments.csv) that reach the defensive paths, re-run steps 2 and 3, and watch the number move from 96%. The uncovered lines are listed per function in the report tree.</div>
+    <div class="card"><div class="label">Exercise 2: more metrics</div>Reconfigure with -DCPPTEST_COVERAGE_TYPE_FLAGS="-line-coverage;-function-coverage" (or decision, MC/DC, path) and compare what the report and the Eclipse view show for the same runs.</div>
+    <div class="card"><div class="label">Exercise 3: your own project</div>Copy three pieces: cmake/cpptest-coverage.cmake, the add_coverage hook in CMakeLists.txt, and the three scripts. Point CPPTEST_HOME at your install. That is the whole adaptation.</div>
+  </div>
+  <div class="foot">The PDF guide (11 pages) walks every step including troubleshooting; the repo ships the reference report so trainees see the target before their first run.</div>
+</section>
+
+<!-- 11 links and close -->
+<section class="slide">
+  <div class="kicker"><span class="mark"></span>LINKS AND NEXT STEPS &middot; <b>11</b></div>
+  <h1>Everything is <span class="hl">MIT licensed and public</span></h1>
+  <div class="row">
+    <div class="card"><div class="label">Repository (scripts, sample project, reference report)</div>
+      <a href="https://github.com/zuwasi/parasoft-cpptest-coverage-demo" target="_blank" rel="noopener">github.com/zuwasi/parasoft-cpptest-coverage-demo</a></div>
+    <div class="card"><div class="label">PDF guide (11 pages, printable)</div>
+      <a href="https://github.com/zuwasi/parasoft-cpptest-coverage-demo/blob/main/docs/Parasoft-CCtest-Application-Coverage-Guide.pdf" target="_blank" rel="noopener">docs/Parasoft-CCtest-Application-Coverage-Guide.pdf</a></div>
+  </div>
+  <div class="row">
+    <div class="card"><div class="label">Demo video (2:15, with the Eclipse step)</div>In the repository at docs/video/parasoft-coverage-linux-demo.mp4, with a transcript and a ready-to-use YouTube package (title, description, tags, thumbnail).</div>
+    <div class="card amber"><div class="label">Suggested training session (45 minutes)</div>
+      <ul>
+        <li>10 min: read the guide, sections 1 to 4</li>
+        <li>15 min: run the three scripts, open the report</li>
+        <li>10 min: Eclipse walkthrough, find the red lines</li>
+        <li>10 min: exercise 1, close the coverage gap</li>
+      </ul>
+    </div>
+  </div>
+  <div class="person-card">
+    <img src="../assets/daniel-liezrowice.jpg" alt="Daniel Liezrowice">
+    <div class="who"><b>Daniel Liezrowice</b><div class="role">Founder, Engineering Software Lab (ESL)</div>
+    <p>Questions, Parasoft evaluations or training sessions: sales@eswlab.com &middot; <a href="https://www.eswlab.com/" target="_blank" rel="noopener">www.eswlab.com</a> &middot; <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">LinkedIn</a></p></div>
+  </div>
+  <div class="foot">Parasoft and C/C++test are trademarks of Parasoft Corporation. This is an independent ESL demo package, not official Parasoft documentation.</div>
+</section>
+
+</div></div>
+
+<button class="navbtn hidden" id="prev" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="navbtn" id="next" type="button" aria-label="Next slide">&#8250;</button>
+<div id="progress"></div>
+<div id="counter" aria-live="polite"></div>
+<div id="hint">&#8592; Swipe or use arrow keys &#8594;</div>
+
+<script>
+const track=document.getElementById("track"),slides=[...document.querySelectorAll(".slide")],viewport=document.querySelector(".viewport"),prev=document.getElementById("prev"),next=document.getElementById("next"),counter=document.getElementById("counter"),progress=document.getElementById("progress"),hint=document.getElementById("hint");
+let index=0,touchX=0,touchY=0,mouseX=0,dragging=false;
+function show(n){const k=Math.max(0,Math.min(slides.length-1,n));if(k!==index){if(slides[index].contains(document.activeElement))document.activeElement.blur();index=k;slides[index].scrollTop=0;viewport.scrollLeft=0}slides.forEach((s,i)=>{s.inert=i!==index;s.setAttribute("aria-hidden",i===index?"false":"true")});track.style.transform=`translate3d(${-index*100}vw,0,0)`;prev.classList.toggle("hidden",index===0);next.classList.toggle("hidden",index===slides.length-1);counter.textContent=`${index+1} / ${slides.length}`;progress.style.width=`${(index+1)/slides.length*100}%`;if(index>0)hint.classList.add("gone");if(location.hash!=="#"+(index+1)){try{history.replaceState(null,"","#"+(index+1))}catch(e){}}}
+function fromHash(){const k=parseInt(location.hash.slice(1),10);return isNaN(k)?0:k-1}
+prev.addEventListener("click",()=>show(index-1));next.addEventListener("click",()=>show(index+1));
+window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==index)show(k)});
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();show(index+1)}else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(index-1)}else if(e.key==="Home"){e.preventDefault();show(0)}else if(e.key==="End"){e.preventDefault();show(slides.length-1)}});
+document.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchX=t.clientX;touchY=t.clientY},{passive:true});
+document.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))show(index+(dx<0?1:-1))},{passive:true});
+document.addEventListener("mousedown",e=>{if(e.button!==0)return;mouseX=e.clientX;dragging=true});
+document.addEventListener("mouseup",e=>{if(!dragging)return;dragging=false;const d=e.clientX-mouseX;if(Math.abs(d)>50)show(index+(d<0?1:-1))});
+document.addEventListener("dragstart",e=>e.preventDefault());
+show(fromHash());
+</script>
+</body>
+</html>
