@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#e2e5ea">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'unsafe-inline'; media-src 'self'">
+<meta name="robots" content="noindex">
+<meta name="description" content="ESL internal brief: the structure-editor and post-structure-editor agent skills, how they were built from the StoryScope paper, the with/without test, the measured Wazatator verdict, and install and QA instructions for Amp, Claude Code, and Droid.">
+<title>structure-editor skills | ESL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4eedc;--sheet:#fbf8ee;--sheet2:#ece4cc;--ink:#1d1a16;--muted:#6b6353;--line:#b9ae90;--blue:#12457a;--blue-text:#12457a;--amber:#9a5b10;--amber-text:#8a5e00;--red:#b8322a;--code-bg:#f6efdc;--code-cap:#d9d0b8;--on-dark:#1d1a16;--top:56px}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--blue-text);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.88em;background:#e7eaef;border:1px solid var(--line);border-radius:5px;padding:0 .3em;color:#1b3f73}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:40;height:var(--top);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 3vw;background:#f7f8faf5;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.homebtn{font-size:22px;line-height:1;filter:grayscale(.2)}
+.homebtn:hover{text-decoration:none;transform:scale(1.15)}
+.topbar img{height:32px;width:auto;display:block}
+#brand{font-weight:600;font-size:14px;color:var(--ink);border-left:2px solid var(--line);padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.links{display:flex;gap:18px;flex:none}
+.links a{font-size:14px;color:var(--ink);border-bottom:2px solid transparent}
+.links a:hover{border-bottom-color:var(--amber);text-decoration:none}
+.viewport{position:fixed;inset:0;overflow:hidden}
+#track{display:flex;height:100%;transition:transform .45s cubic-bezier(.2,.7,.25,1);will-change:transform}
+.slide{--shot-h:calc(100vh - 300px);flex:0 0 100vw;width:100vw;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:calc(var(--top) + 26px) max(5.5vw,96px) 70px}
+.slide.tall{--shot-h:calc(100vh - 330px)}
+.slide.wide{--shot-h:calc(100vh - 425px)}
+.slide.prompt{--shot-h:calc(100vh - 560px)}
+.slide.layers{--shot-h:calc(100vh - 640px)}
+.inner{width:100%;max-width:1360px;margin:auto}
+.eyebrow{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:clamp(12px,1vw,14px);letter-spacing:.18em;font-weight:700;text-transform:uppercase}
+.mark{position:relative;width:24px;height:22px;flex:none}
+.mark::before,.mark::after{content:"";position:absolute;width:14px;height:14px;border:3.5px solid}
+.mark::before{left:0;top:0;border-color:var(--blue)}
+.mark::after{left:8px;top:7px;border-color:var(--amber)}
+h1{font-size:clamp(30px,3.6vw,52px);line-height:1.1;letter-spacing:-.02em;margin:12px 0 8px;font-weight:800}
+.title h1{font-size:clamp(34px,4.6vw,64px)}
+h3{font-size:clamp(18px,1.6vw,23px);line-height:1.25;margin-bottom:8px;font-weight:700}
+p.subtitle{font-size:clamp(18px,1.85vw,25px);color:var(--blue-text);margin:0 0 20px;line-height:1.4}
+p,li{font-size:clamp(16px,1.55vw,21px)}
+p+p{margin-top:10px}
+ul{padding-left:26px}
+li{margin:9px 0;padding-left:4px}
+li::marker{color:var(--amber)}
+.grid2,.grid3,.grid4{display:grid;gap:22px;margin:14px 0}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mid{align-items:center}
+.stack{display:grid;gap:18px}
+.card{background:var(--sheet);border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:10px;padding:clamp(16px,1.7vw,24px);box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.card.v{border-top-color:var(--amber)}
+.card p,.card li{font-size:clamp(15px,1.35vw,19px)}
+.card ul{padding-left:22px}
+.tag{display:inline-block;color:var(--blue-text);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.card.v .tag{color:var(--amber-text)}
+.n{font-size:clamp(30px,3.4vw,50px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.l{font-size:clamp(14px,1.3vw,18px);color:var(--muted);margin-top:8px;line-height:1.45}
+.note{padding:14px 20px;border-left:5px solid var(--amber);background:#fdf6e3;color:#5c470e;font-size:clamp(15px,1.4vw,19px);margin:16px 0 0;border-radius:0 8px 8px 0;line-height:1.5}
+.note.red{border-left-color:var(--red);background:#fbeaea;color:#6e1c1c}
+.foot{margin-top:16px;font-size:clamp(13px,1.15vw,16px);color:var(--muted)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pill{display:inline-flex;border-radius:999px;padding:5px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:700}
+.pill.a{background:#fdf3dc;border-color:rgba(29,26,22,0.55);color:var(--amber-text)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0 4px}
+.step{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:18px 20px 18px 76px;min-height:118px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.step b{position:absolute;left:18px;top:18px;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#f4eedc;display:grid;place-items:center;font-size:19px}
+.step:nth-child(even) b{background:var(--amber);color:#f4eedc}
+.step strong{display:block;font-size:clamp(17px,1.5vw,21px);margin-bottom:4px}
+.step span{display:block;font-size:clamp(14px,1.25vw,17px);color:#f4eedc;line-height:1.45}
+.flow.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.flow.five .step{padding:18px}
+.flow.five .step b{position:static;margin-bottom:12px}
+.diagram{font-family:"Cascadia Mono",Consolas,monospace;font-size:clamp(12px,1.25vw,17px);line-height:1.6;background:var(--code-bg);color:var(--on-dark);border-radius:10px;padding:18px 22px;overflow-x:auto;white-space:pre;margin:16px 0 0;box-shadow:0 2px 10px rgba(15,20,30,.25)}
+.diagram .k{color:#1d1a16}.diagram .b{color:#12457a}
+.tablewrap{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:clamp(14px,1.4vw,19px)}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#fbf8ee;color:#1d1a16;font-weight:650}
+tbody tr:nth-child(even){background:#f0f2f6}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+figure.shot{width:min(100%,calc(var(--w) + 16px),calc(var(--shot-h) * var(--r) + 16px));margin:0 auto;background:var(--code-bg);border-radius:12px;overflow:hidden;box-shadow:0 4px 18px rgba(15,20,30,.28)}
+figure.shot figcaption{padding:9px 16px;background:var(--code-cap);color:#6b6353;font-size:clamp(13px,1.1vw,15px);line-height:1.4;border-top:3px solid var(--amber);border-bottom:1px solid #2a2e34}
+figure.shot figcaption code{background:#fbf8ee;border-color:#b9ae90;color:#1d1a16}
+a.zoom{display:block;position:relative;padding:8px;line-height:0;cursor:zoom-in}
+a.zoom img{display:block;width:100%;height:auto;border-radius:6px;background:#fff;-webkit-user-drag:none;user-select:none}
+a.zoom::after{content:"Click to enlarge";position:absolute;right:16px;bottom:16px;background:rgba(251,248,238,.82);color:#1d1a16;font-size:13px;font-weight:600;line-height:1;padding:7px 11px;border-radius:20px;opacity:.85}
+a.zoom:hover::after,a.zoom:focus-visible::after{opacity:1;background:var(--blue-text)}
+.wideshot{margin-top:14px}
+.shotrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.42fr);gap:28px;align-items:center;margin-top:14px}
+.shotrow.tall{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.side p.subtitle{font-size:clamp(17px,1.6vw,22px);margin-bottom:12px}
+.side p,.side li{font-size:clamp(15px,1.35vw,19px)}
+.side .note{font-size:clamp(14px,1.25vw,17px)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.chip{background:var(--sheet);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;padding:10px 14px;font-size:clamp(14px,1.2vw,17px);line-height:1.4}
+.chip:nth-child(even){border-left-color:var(--amber)}
+.rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.rule{background:var(--sheet);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:16px 18px;min-height:112px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.rule:nth-child(even){border-top-color:var(--amber)}
+.rule code{display:block;background:none;border:0;padding:0;color:var(--blue-text);font-size:clamp(14px,1.2vw,17px);font-weight:700;margin-bottom:6px}
+.rule span{display:block;font-size:clamp(16px,1.45vw,20px);line-height:1.35}
+.person-card{display:flex;gap:22px;padding:22px;border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:10px;background:var(--sheet);box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.person-card img{width:140px;height:140px;object-fit:cover;border-radius:8px;flex:none}
+.person-card strong{font-size:clamp(18px,1.8vw,23px);display:block}
+.person-card span{color:var(--blue-text);font-weight:600;font-size:clamp(14px,1.4vw,17px)}
+.person-card p{margin:10px 0;font-size:clamp(15px,1.35vw,18px)}
+.contact{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:20px;padding:16px 22px;background:var(--sheet);border:1px solid var(--line);border-top:5px solid var(--amber);border-radius:10px}
+.contact img{height:52px;width:auto;display:block}
+.contact p{font-size:clamp(15px,1.35vw,18px)}
+.navbtn{position:fixed;top:50%;transform:translateY(-50%);z-index:30;width:62px;height:62px;border-radius:50%;border:none;background:var(--blue);color:#f4eedc;font-size:34px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(29,107,208,.45);transition:background .15s,transform .15s,opacity .2s}
+.navbtn:hover{background:var(--blue-text);transform:translateY(-50%) scale(1.08)}
+.navbtn.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#prev{left:16px}#next{right:16px}
+#progress{position:fixed;bottom:0;left:0;height:6px;width:0;background:linear-gradient(90deg,var(--blue),var(--amber));z-index:30;transition:width .3s}
+#counter{position:fixed;bottom:14px;right:20px;z-index:30;font-size:15px;font-weight:600;color:var(--ink);background:#f7f8fad9;border:1px solid var(--line);border-radius:14px;padding:3px 13px;font-variant-numeric:tabular-nums}
+#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;font-size:15px;font-weight:600;color:var(--amber-text);white-space:nowrap;animation:pulse 1.6s infinite}
+#hint.gone{opacity:0;visibility:hidden}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+dialog#lightbox{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:none;margin:0;border:0;padding:0;background:#fbf8ee;color:var(--on-dark);overflow:auto}
+#lightbox::backdrop{background:rgba(251,248,238,.7)}
+#lbbar{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 16px;background:rgba(251,248,238,.92);font-size:14px}
+#lbcap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lbbtns{display:flex;gap:8px;flex:none}
+#lightbox button{font:inherit;font-weight:600;color:#f4eedc;background:var(--blue-text);border:0;border-radius:18px;padding:7px 14px;cursor:pointer}
+#lightbox #lbclose{background:#fbf8ee}
+#lbwrap{display:flex;width:max-content;min-width:100%;min-height:100%;padding:60px 16px 20px}
+#lbwrap img{display:block;margin:auto;height:auto;max-width:none;border-radius:6px;background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+#lightbox.canzoom img{cursor:zoom-in}
+#lightbox.canzoom.full img{cursor:zoom-out}
+@media(max-width:1100px){
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shotrow,.shotrow.tall{grid-template-columns:1fr}
+  .flow.five{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:761px) and (max-height:820px){
+  .slide{padding-top:calc(var(--top) + 16px);padding-bottom:58px}
+  h1{font-size:clamp(28px,3.1vw,44px);margin:8px 0 6px}
+  p.subtitle{font-size:clamp(16px,1.6vw,21px);margin-bottom:14px}
+  p,li{font-size:clamp(15px,1.35vw,18px)}
+  .card p,.card li,.side p,.side li{font-size:clamp(14px,1.2vw,17px)}
+  .n{font-size:clamp(26px,2.8vw,40px)}
+  .step{min-height:0;padding-top:14px;padding-bottom:14px}
+  .rule{min-height:0}
+}
+@media(max-width:760px){
+  :root{--top:52px}
+  .slide,.slide.tall,.slide.wide,.slide.prompt,.slide.layers{--shot-h:9999px;padding:calc(var(--top) + 18px) 18px 96px}
+  .inner{margin:0 auto}
+  .topbar{gap:10px;padding:0 12px}
+  .topbar img{height:26px}
+  #brand{font-size:12.5px;padding-left:10px}
+  .links{display:none}
+  .grid2,.grid3,.flow,.flow.five,.chips,.rule-grid{grid-template-columns:1fr}
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .step,.rule{min-height:0}
+  .person-card{flex-direction:column}
+  .contact{gap:14px}
+  a.zoom::after{content:"Tap to enlarge"}
+  .navbtn{width:46px;height:46px;font-size:26px;top:auto;bottom:16px;transform:none}
+  .navbtn:hover{transform:scale(1.05)}
+  #prev{left:12px}#next{right:12px}
+  #counter{right:auto;left:50%;transform:translateX(-50%);bottom:26px}
+  #hint{bottom:74px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}</style>
+<style>
+.step span{color:#4a443a}
+.slide{padding-top:calc(var(--top) + 12px);padding-bottom:50px}
+h1{margin:8px 0 6px}
+p.subtitle{margin-bottom:12px}
+.brandrow{display:flex;gap:14px;margin:0 0 14px;flex-wrap:wrap;align-items:center}
+.brandchip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 14px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.brandchip img{height:27px;width:auto;display:block}
+.brandchip.sg{background:#0a0a0a;border-color:#0a0a0a}
+.brandchip.sg img{height:22px}
+.brandchip span{font-size:clamp(13px,1.2vw,16px);font-weight:600;color:var(--ink)}
+.brandchip.sg span{color:#fff}
+.cardlogo{float:right;height:26px;width:auto;margin:0 0 6px 10px}
+.fchart{margin:8px 0 0}
+.fchart svg{width:auto;max-width:100%;height:auto;max-height:518px;margin:0 auto;display:block}
+p,li{line-height:1.42}
+.diagram{line-height:1.42;font-size:clamp(11px,1.08vw,14.5px);padding:12px 18px;margin:10px 0 0}
+table{font-size:clamp(13px,1.22vw,16px)}
+th,td{padding:8px 12px}
+.card{padding:12px 16px}
+.card p,.card li{font-size:clamp(13px,1.18vw,16px);line-height:1.4}
+.grid2,.grid3,.grid4{gap:16px;margin:10px 0}
+.note{padding:10px 16px;margin:10px 0 0;font-size:clamp(13px,1.2vw,16px);line-height:1.42}
+.n{font-size:clamp(24px,2.6vw,38px)}
+.shotrow{margin-top:10px;gap:22px}
+.foot{margin-top:12px;font-size:clamp(12px,1.05vw,14px)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a class="homebtn" href="#1" title="Back to slide 1" aria-label="Back to slide 1">&#127968;</a>
+    <a href="https://eswlab.com/" target="_blank" rel="noopener"><img src="../assets/esl-logo.png" alt="ESL - Engineering Software Lab"></a>
+    <span id="brand">structure-editor skills &middot; AI structural tells in fiction and posts</span>
+  </div>
+  <nav class="links" aria-label="Related links">
+    <a href="https://github.com/zuwasi/structure-editor-skills" target="_blank" rel="noopener">GitHub repo</a>
+    <a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a>
+    <a href="https://eswlab.com/contact-us/" target="_blank" rel="noopener">Contact ESL</a>
+  </nav>
+</header>
+<main class="viewport" aria-label="structure-editor skills presentation">
+<div id="track">
+
+<section class="slide title"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Agent skills brief &middot; 01</div>
+  <h1>structure-editor: finding AI's structural fingerprints in writing</h1>
+  <p class="subtitle">Two skills that review fiction drafts and LinkedIn posts for the discourse-level tells that survive any style edit: they report every finding with exact line evidence, propose one fix per finding, and never rewrite the text</p>
+  <div class="brandrow">
+    <div class="brandchip"><img src="../assets/esl-logo.png" alt="ESL"><span>ESL &middot; Engineering Software Lab &middot; internal brief</span></div>
+    <div class="brandchip"><span>Built with Amp agents &middot; evaluated with Wazatator</span></div>
+  </div>
+  <div class="grid2 mid">
+    <div class="stack">
+      <div class="card"><div class="n">2 skills, 10 patterns</div><div class="l">structure-editor for fiction (5 patterns from a published study), post-structure-editor for LinkedIn posts (5 patterns adapted for short nonfiction)</div></div>
+      <div class="card v"><div class="n">100% eval pass</div><div class="l">Wazatator suite: 3 of 3 tasks passed, aggregate score 1.00, one trial per task, measured 4 December 2026</div></div>
+    </div>
+    <div class="person-card">
+      <img src="../assets/daniel-liezrowice.jpg" width="140" height="140" alt="Daniel Liezrowice">
+      <div>
+        <strong>Daniel Liezrowice</strong>
+        <span>CTO, ESL - Engineering Software Lab</span>
+        <p>Embedded software consultancy, Parasoft and Perforce partner in Israel for over 20 years. This brief covers the structure-editor skill family: the paper behind it, the build, the test, and the measured Wazatator verdict.</p>
+        <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">linkedin.com/in/liezrowice</a>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Engineering Software Lab Ltd. &middot; 4 December 2026 &middot; Every number in this deck is either quoted from the StoryScope paper (arXiv:2604.03136) or measured in this build; sources are named on each slide</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>How it started &middot; 02</div>
+  <h1>A paper asked: can you spot AI fiction without reading the style?</h1>
+  <p class="subtitle">StoryScope (Russell, Rajendhran, Iyyer, Wieting; arXiv:2604.03136) induced 304 discourse-level narrative features and measured where AI writing diverges from human writing</p>
+  <div class="grid3">
+    <div class="card"><div class="tag">The corpus</div><div class="n">61,608</div><div class="l">stories, each about 5,000 words: 10,272 writing prompts, each written by a human author and by five LLMs (Claude, GPT, Gemini, DeepSeek, Kimi)</div></div>
+    <div class="card"><div class="tag">The features</div><div class="n">304</div><div class="l">interpretable narrative features across 10 dimensions: plot, agents, temporal structure, revelation, setting and more; no word-choice features</div></div>
+    <div class="card v"><div class="tag">The headline result</div><div class="n">93.2%</div><div class="l">macro-F1 for human vs AI detection using narrative features alone; 96.0% when style features are added, so structure alone keeps 97% of the joint performance</div></div>
+  </div>
+  <div class="diagram">┌──────────────┐   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
+│ 61,608       │ → │ structured   │ → │ cross-source │ → │ 304 narrative│
+│ stories      │   │ templates    │   │ comparison   │   │ features     │
+└──────────────┘   └──────────────┘   └──────────────┘   └──────────────┘
+                                                            ↓ XGBoost + SHAP
+                                            human vs AI: 93.2% · 6-way attribution: 68.4%</div>
+  <div class="foot">Source: arXiv:2604.03136 (loaded and read in full), code and data at github.com/jenna-russell/storyscope. Human stories excluded from the public release for copyright; 51,336 AI narratives are public.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>The core finding &middot; 03</div>
+  <h1>Style tells are fleeting. Structure tells are durable.</h1>
+  <p class="subtitle">Fine-tuning a model to mimic human style drops style-based detection from 97% to 3%; narrative features stay at 93.2% because changing them requires rewriting the story, not polishing sentences</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>AI-elevated structural choice</th><th class="num">AI stories</th><th class="num">Human stories</th><th>What it looks like</th></tr></thead>
+    <tbody>
+      <tr><td>Emotions rendered only as body metaphors</td><td class="num">81%</td><td class="num">38%</td><td>chest tightens, throat closes, stomach drops: every beat</td></tr>
+      <tr><td>No subplots, one causal chain</td><td class="num">79%</td><td class="num">57%</td><td>every scene serves the single throughline</td></tr>
+      <tr><td>Narrator states the theme or moral</td><td class="num">77%</td><td class="num">52%</td><td>an ending paragraph that explains what it all meant</td></tr>
+      <tr><td>Resolution driven by the protagonist's choice</td><td class="num">69%</td><td class="num">46%</td><td>every thread closes because the hero decided</td></tr>
+      <tr><td>Diffuse references instead of named ones</td><td class="num">72%</td><td class="num">50%</td><td>"the old stories" instead of a title on the page</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">The same paper found AI stories cluster in one region of narrative space while human stories spread out (mean rarity percentile 0.71 vs 0.49). Removing tells gets you out of the AI cluster; being original is a separate, harder goal.</div>
+  <div class="foot">All numbers: StoryScope core-feature table (Table 15) and Section 1 of arXiv:2604.03136, which cites Chakrabarty et al. 2026 for the style-humanization result.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>What it did initially &middot; 04</div>
+  <h1>Version 1: the five patterns, each with a rewrite rule</h1>
+  <p class="subtitle">The first skill, <code>structure-editor</code>, packaged the paper's top AI-elevated features as a checklist an agent can run on any draft</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Pattern</th><th>Spot it by</th><th>One rewrite rule</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Theme explained out loud</td><td>narratorial reflection, essay-like dialogue, an ending that names the lesson</td><td>cut the statement, keep the event that dramatizes it</td></tr>
+      <tr><td>2</td><td>Emotions only through the body</td><td>list the emotional beats: nearly all somatic metaphors</td><td>one in three becomes a plain label, behavior, or dialogue</td></tr>
+      <tr><td>3</td><td>No subplots</td><td>every scene serves one throughline; side characters have no stake</td><td>one subplot that intersects once and diverges otherwise</td></tr>
+      <tr><td>4</td><td>Everything resolved by the protagonist</td><td>ask who causes the ending: always "the protagonist chose"</td><td>one thread resolves by chance, others, or not at all</td></tr>
+      <tr><td>5</td><td>Vague references</td><td>"the old stories", "a city like that": allusion without proper nouns</td><td>name it, or cut the gesture</td></tr>
+    </tbody>
+  </table></div>
+  <div class="foot">Full definitions, spotting procedures, and three secondary tells (external-description character intros, chronological flatness, thin dialogue) ship in skills/structure-editor/SKILL.md.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>First test &middot; 05</div>
+  <h1>With and without: the same draft, two kinds of feedback</h1>
+  <p class="subtitle">A 420-word test story was deliberately written to contain all five tells, then reviewed twice: once as a generic editorial pass, once with the skill protocol</p>
+  <div class="grid2">
+    <div class="card"><div class="tag">Generic pass (no skill)</div>
+      <p>"The ending feels a little tidy. Consider adding more obstacles so Mira's victory feels earned, and give Tomas a bit more presence."</p>
+      <p>"Soften the on-the-nose moments so the theme lands more subtly."</p>
+      <p class="l">No line references. No reason to think these are systematic AI tells rather than one reader's taste. Fixes are all phrased as taste, so the author edits words, not structure.</p>
+    </div>
+    <div class="card v"><div class="tag">With the skill</div>
+      <p><b>Pattern 2: Emotions shown only through the body</b> - FOUND (lines 1, 4, 8, 9, 13). Evidence: "chest tightened, a familiar fist" (4); "throat closed around the words" (8). 81% of AI stories vs 38% human. Fix: line 8, replace the throat metaphor with dialogue or a plain label.</p>
+      <p class="l">5 of 5 patterns found with exact line numbers, each fix marked local (lines 6, 8, 10) or structural (new subplot, ending rework of lines 12-13).</p>
+    </div>
+  </div>
+  <div class="note">Disclosure: both reviews were written in the same thread, so this is a format and depth comparison, not a blind test. The full side-by-side text ships in the repository's demo materials.</div>
+  <div class="foot">Test artifacts: draft.txt, without.txt, with.txt, side_by_side.txt (4 December 2026).</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Extension &middot; 06</div>
+  <h1>The fiction patterns misfire on posts, so the post skill got its own five</h1>
+  <p class="subtitle"><code>post-structure-editor</code> keeps the method (line evidence, one fix, no rewrite) and swaps in patterns that fit short nonfiction</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Pattern</th><th>Basis</th><th>Fix rule</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Hook-lesson formula: first line, turn, and closer reconstruct the whole post</td><td>heuristic</td><td>break one of the three parts</td></tr>
+      <tr><td>2</td><td>Unnamed authority: "a Fortune 500 client", "recent research shows"</td><td><b>paper-backed</b>: diffuse references 72% vs 50%</td><td>name it or cut it</td></tr>
+      <tr><td>3</td><td>Perfect narrative closure: every anecdote ends vindicated</td><td>heuristic</td><td>end one anecdote unresolved</td></tr>
+      <tr><td>4</td><td>Uniform rhythm: every bullet the same shape</td><td>heuristic</td><td>merge and vary two units</td></tr>
+      <tr><td>5</td><td>Engagement-bait closer: "Agree?" fits any post on any topic</td><td>heuristic</td><td>delete it or ask the real question</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">The skill states its own provenance up front: only Pattern 2 traces to published research; the other four are practitioner heuristics. It never claims a post is AI-generated. Native LinkedIn conventions (one sentence per line) are explicitly excluded from flagging.</div>
+  <div class="foot">The fiction skill's stated-theme and single-track checks would flag almost every LinkedIn post, because stating a lesson is the genre convention. That mismatch is why the second skill exists.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Wazatator verdict &middot; 07</div>
+  <h1>3 of 3 eval tasks passed, aggregate score 1.00</h1>
+  <p class="subtitle">Wazatator (ESL's fork of Microsoft Waza) ran the post skill end to end on Claude Code with fixture posts and a deterministic grader</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Task</th><th>Fixture contains</th><th class="num">Expected</th><th>Got</th></tr></thead>
+    <tbody>
+      <tr><td>Review AI-typical post</td><td>all 5 tells planted</td><td class="num">4-5 FOUND</td><td>4 FOUND, 1 NOT FOUND (uniform rhythm correctly spared: one sentence per line is native LinkedIn format)</td></tr>
+      <tr><td>Review clean post</td><td>no tells (negative control)</td><td class="num">max 1 FOUND</td><td>4 NOT FOUND, 1 POSSIBLE (single instance): it refused to invent findings</td></tr>
+      <tr><td>Review mixed post</td><td>2 tells planted</td><td class="num">1-3 FOUND</td><td>3 FOUND, 1 POSSIBLE, 1 NOT FOUND</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid3">
+    <div class="card"><div class="n">3 / 3</div><div class="l">tasks passed; the grader enforced line evidence, fix-per-finding, verdict windows, and no wholesale rewrite</div></div>
+    <div class="card"><div class="n">~$0.21</div><div class="l">cost per full eval run (Claude Code, claude-opus-5-5, 1 trial per task)</div></div>
+    <div class="card v"><div class="n">1 trial</div><div class="l">per task: this is a smoke test, not a consistency measurement; raise trials_per_task for stronger evidence</div></div>
+  </div>
+  <div class="foot">Measured 4 December 2026 on Windows 11, Wazatator 0.3.0, Claude Code 2.1.326. Results: eval/results/latest.json in the repository. The mixed-post closer call ("Has anyone else seen this?") is the known borderline case.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Final state &middot; 08</div>
+  <h1>What shipped: a public MIT repository, ready to install</h1>
+  <p class="subtitle">github.com/zuwasi/structure-editor-skills: both skills, the full Wazatator eval suite, and installers for all three agent tools</p>
+  <div class="grid2">
+    <div class="card"><div class="tag">In the repository</div>
+      <ul>
+        <li><code>skills/structure-editor/SKILL.md</code>: fiction review, 5 paper-backed patterns + 3 secondary tells</li>
+        <li><code>skills/post-structure-editor/SKILL.md</code>: post review, 5 patterns with provenance labels</li>
+        <li><code>eval/</code>: Wazatator suite, 3 fixtures, Python protocol grader, verdict windows</li>
+        <li><code>install/install.ps1</code> and <code>install.sh</code>: one command installs into Amp, Claude Code, and Droid</li>
+      </ul>
+    </div>
+    <div class="card v"><div class="tag">Achievements, measured</div>
+      <ul>
+        <li>2 skills live in 3 agent tools (Amp, Claude Code 2.x, Droid 0.236.0)</li>
+        <li>Wazatator eval: 3/3 tasks, aggregate 1.00 (single trial per task)</li>
+        <li>Demo test: 5 of 5 planted tells found with line evidence; clean post got no invented findings</li>
+        <li>License: MIT; every pattern's source stated inside the skill itself</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Repository: https://github.com/zuwasi/structure-editor-skills (public, MIT). Companion deck and demo video: unlisted pages under zuwasi.github.io/Public-html-pages/structure-editor-skills/.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Installation &middot; 09</div>
+  <h1>One command installs both skills into all three tools</h1>
+  <p class="subtitle">The installer copies each SKILL.md into the skills directories that Amp, Claude Code, and Droid already scan</p>
+  <div class="grid2">
+    <div class="card"><div class="tag">Windows PowerShell</div>
+      <div class="diagram">git clone https://github.com/zuwasi/structure-editor-skills.git
+cd structure-editor-skills
+powershell -ExecutionPolicy Bypass `
+  -File install\install.ps1</div>
+    </div>
+    <div class="card"><div class="tag">macOS / Linux</div>
+      <div class="diagram">git clone https://github.com/zuwasi/structure-editor-skills.git
+cd structure-editor-skills
+bash install/install.sh</div>
+    </div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tool</th><th>Install target</th><th>Reload</th></tr></thead>
+    <tbody>
+      <tr><td>Amp</td><td><code>~/.agents/skills/&lt;name&gt;/SKILL.md</code></td><td>restart the thread tool or run reload</td></tr>
+      <tr><td>Claude Code</td><td><code>~/.claude/skills/&lt;name&gt;/SKILL.md</code></td><td>restart the REPL</td></tr>
+      <tr><td>Droid</td><td><code>~/.factory/skills/&lt;name&gt;/SKILL.md</code></td><td>start a new session</td></tr>
+    </tbody>
+  </table></div>
+  <div class="foot">No dependencies beyond the agent tools themselves. The eval grader needs Python 3 with pillow; Wazatator 0.3+ only if you run the QA suite.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>QA testing &middot; 10</div>
+  <h1>QA: the Wazatator suite checks behavior, not intentions</h1>
+  <p class="subtitle">Three fixture posts (all tells, no tells, two tells) and a deterministic Python grader that enforces the report protocol on every run</p>
+  <div class="grid2">
+    <div class="card"><div class="tag">Run the suite</div>
+      <div class="diagram">cd eval
+wazatator run eval.yaml `
+  --output results/latest.json</div>
+      <p class="l" style="margin-top:10px">One run covers all three tasks through Claude Code and writes per-task results, transcripts, and token cost.</p>
+    </div>
+    <div class="card"><div class="tag">What the grader enforces</div>
+      <ul>
+        <li>all five pattern sections present in the report</li>
+        <li>at least 3 line-number references with quotes</li>
+        <li>a Fix suggestion per finding</li>
+        <li>verdict counts inside the fixture's expected window</li>
+        <li>no wholesale rewrite: verbatim reproduction above 80% of the post fails the task</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">Trigger accuracy (does the skill activate on "review my post" and stay silent on "fix this bug"?) is specified in skills/post-structure-editor/trigger_tests.yaml and can be scored with Wazatator's trigger grader.</div>
+  <div class="foot">Regression gating for CI: wazatator gate compares new results to a baseline and fails on regressions.</div>
+</div></section>
+
+
+<section class="slide"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Usage &middot; 11</div>
+  <h1>How to call it in every agent you use</h1>
+  <p class="subtitle">Explicit naming always works; description-based auto-trigger is the fallback in all three tools</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tool</th><th>Explicit call</th><th>Auto-trigger example</th></tr></thead>
+    <tbody>
+      <tr><td>Amp (thread)</td><td>run structure-editor on C:\path\draft.txt</td><td>"check my draft for AI patterns"</td></tr>
+      <tr><td>Claude Code (REPL)</td><td>/structure-editor C:\path\draft.txt</td><td>"review my story draft"</td></tr>
+      <tr><td>Droid (terminal)</td><td>droid exec "Use the post-structure-editor skill to review post.txt"</td><td>"check this post before I publish"</td></tr>
+      <tr><td>Wazatator (QA)</td><td>eval task prompt: "Use the post-structure-editor skill to review..."</td><td>not applicable (deterministic harness)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">Input: any .txt or .md file, or pasted text (the skill numbers paragraphs). Word files: extract to text first. On drafts under 2,000 words the skills weaken the subplot and time-jump checks and say so, because the study validated on stories averaging about 5,000 words.</div>
+  <div class="foot">The two skills are deliberately separate: fiction patterns would misfire on posts (stating a lesson is the genre convention there) and post patterns are too shallow for a 5,000-word draft.</div>
+</div></section>
+
+
+<section class="slide title"><div class="inner">
+  <div class="eyebrow"><span class="mark"></span>Where to get it &middot; 12</div>
+  <h1>Everything is one clone away</h1>
+  <p class="subtitle">Install, run the QA suite, and see the verdict reproduce itself on your machine</p>
+  <div class="grid3">
+    <div class="card"><div class="tag">Repository (MIT)</div><p><a href="https://github.com/zuwasi/structure-editor-skills" target="_blank" rel="noopener">github.com/zuwasi/structure-editor-skills</a></p><p class="l">Both skills, eval suite, installers, README with full instructions</p></div>
+    <div class="card"><div class="tag">Demo video (2 min)</div><p><a href="demo.mp4" target="_blank" rel="noopener">Watch the demo video</a></p><p class="l">Same unlisted page space as this deck: the link is the access</p></div>
+    <div class="card v"><div class="tag">The paper behind it</div><p><a href="https://arxiv.org/abs/2604.03136" target="_blank" rel="noopener">arXiv:2604.03136</a></p><p class="l">StoryScope: Investigating idiosyncrasies in AI fiction; code at github.com/jenna-russell/storyscope</p></div>
+  </div>
+  <div class="person-card">
+    <img src="../assets/daniel-liezrowice.jpg" width="140" height="140" alt="Daniel Liezrowice">
+    <div>
+      <strong>Daniel Liezrowice</strong>
+      <span>CTO, ESL - Engineering Software Lab</span>
+      <p>Questions about the skills, the eval, or adapting the pattern sets to your own writing workflow: reach me directly.</p>
+      <a href="https://www.linkedin.com/in/liezrowice/" target="_blank" rel="noopener">linkedin.com/in/liezrowice</a>
+    </div>
+  </div>
+  <div class="contact">
+    <img src="../assets/esl-logo.png" alt="ESL - Engineering Software Lab">
+    <p><a href="https://eswlab.com/" target="_blank" rel="noopener">eswlab.com</a> &middot; <a href="https://eswlab.com/contact-us/" target="_blank" rel="noopener">Contact ESL</a> &middot; Thank you for watching.</p>
+  </div>
+  <div class="foot">This deck and the demo video are unlisted: they are not in the site catalog and are reachable only by direct link. GitHub Pages serves anyone who has the URL; there is no authentication on it.</div>
+</div></section>
+
+</div>
+</main>
+
+<button class="navbtn hidden" id="prev" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="navbtn" id="next" type="button" aria-label="Next slide">&#8250;</button>
+<div id="progress"></div>
+<div id="counter" aria-live="polite"></div>
+<div id="hint">&#8592; Swipe or use arrow keys &#8594;</div>
+<dialog id="lightbox" aria-label="Enlarged screenshot"><div id="lbbar"><span id="lbcap"></span><span class="lbbtns"><button type="button" id="lbsize" hidden>Actual size</button><button type="button" id="lbclose" autofocus>Close &#10005;</button></span></div><div id="lbwrap"></div></dialog>
+
+<script>
+const track=document.getElementById("track"),slides=[...document.querySelectorAll(".slide")],viewport=document.querySelector(".viewport"),prev=document.getElementById("prev"),next=document.getElementById("next"),counter=document.getElementById("counter"),progress=document.getElementById("progress"),hint=document.getElementById("hint"),lb=document.getElementById("lightbox"),lbwrap=document.getElementById("lbwrap"),lbcap=document.getElementById("lbcap"),lbsize=document.getElementById("lbsize");
+let index=0,touchX=0,touchY=0,touchSkip=false,mouseX=0,dragging=false,mouseSkip=false,suppressClick=false,lbImg=null,lbFull=false,lbFrom=null;
+function show(n){const k=Math.max(0,Math.min(slides.length-1,n));if(k!==index){if(slides[index].contains(document.activeElement))document.activeElement.blur();index=k;slides[index].scrollTop=0;viewport.scrollLeft=0}slides.forEach((s,i)=>{s.inert=i!==index;s.setAttribute("aria-hidden",i===index?"false":"true")});track.style.transform=`translate3d(${-index*100}vw,0,0)`;prev.classList.toggle("hidden",index===0);next.classList.toggle("hidden",index===slides.length-1);counter.textContent=`${index+1} / ${slides.length}`;progress.style.width=`${(index+1)/slides.length*100}%`;if(index>0)hint.classList.add("gone");if(location.hash!=="#"+(index+1)){try{history.replaceState(null,"","#"+(index+1))}catch(e){}}}
+function fromHash(){const k=parseInt(location.hash.slice(1),10);return isNaN(k)?0:k-1}
+const skip=t=>lb.open||Boolean(t.closest&&t.closest(".tablewrap"));
+prev.addEventListener("click",()=>show(index-1));next.addEventListener("click",()=>show(index+1));
+window.addEventListener("hashchange",()=>{const k=fromHash();if(k!==index)show(k)});
+document.addEventListener("keydown",e=>{if(lb.open)return;if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();show(index+1)}else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(index-1)}else if(e.key==="Home"){e.preventDefault();show(0)}else if(e.key==="End"){e.preventDefault();show(slides.length-1)}});
+document.addEventListener("touchstart",e=>{const t=e.changedTouches[0];touchX=t.clientX;touchY=t.clientY;touchSkip=skip(e.target)},{passive:true});
+document.addEventListener("touchend",e=>{if(touchSkip)return;const t=e.changedTouches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))show(index+(dx<0?1:-1))},{passive:true});
+document.addEventListener("mousedown",e=>{if(e.button!==0)return;mouseX=e.clientX;mouseSkip=skip(e.target);dragging=true});
+document.addEventListener("mouseup",e=>{if(!dragging)return;dragging=false;const d=e.clientX-mouseX;if(!mouseSkip&&Math.abs(d)>50){suppressClick=true;setTimeout(()=>{suppressClick=false},0);show(index+(d<0?1:-1))}});
+document.addEventListener("dragstart",e=>e.preventDefault());
+function lbScale(){return Math.min(2,(innerWidth-32)/lbImg.naturalWidth,(innerHeight-88)/lbImg.naturalHeight)}
+function lbLayout(){if(!lbImg||!lbImg.naturalWidth)return;const fit=lbScale();lbImg.style.width=Math.round(lbImg.naturalWidth*(lbFull?1:fit))+"px";lb.classList.toggle("full",lbFull);lb.classList.toggle("canzoom",fit<1);lbsize.hidden=fit>=1;lbsize.textContent=lbFull?"Fit to screen":"Actual size"}
+function lbOpen(a){lbFrom=a;const thumb=a.querySelector("img"),cap=a.closest("figure")?.querySelector("figcaption");lbImg=new Image();lbImg.alt=thumb.alt;lbImg.draggable=false;lbImg.addEventListener("load",()=>{lbFull=innerWidth<=760&&lbScale()<1;lbLayout()},{once:true});lbImg.src=a.getAttribute("href");lbwrap.replaceChildren(lbImg);lbcap.textContent=cap?cap.textContent:thumb.alt;lbsize.hidden=true;lb.showModal();lb.scrollTop=0;lb.scrollLeft=0}
+document.querySelectorAll("a.zoom").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(!suppressClick)lbOpen(a)}));
+lbsize.addEventListener("click",()=>{lbFull=!lbFull;lbLayout()});
+document.getElementById("lbclose").addEventListener("click",()=>lb.close());
+lbwrap.addEventListener("click",e=>{if(e.target===lbwrap)lb.close();else if(e.target===lbImg&&lbScale()<1){lbFull=!lbFull;lbLayout()}});
+lb.addEventListener("close",()=>{lbwrap.replaceChildren();lbImg=null;lb.classList.remove("full","canzoom");if(lbFrom)lbFrom.focus({preventScroll:true})});
+window.addEventListener("resize",lbLayout);
+show(fromHash());</script>
+</body>
+</html>
