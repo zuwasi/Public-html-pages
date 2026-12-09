@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>You Don't Need to Write Assembly From Scratch — You Do Need to Review It | ESL Assemblomator</title>
+<meta name="description" content="A working answer to the '4 red flags when reading assembly' checklist: ESL Assemblomator scans a hand-written x86-64 hot loop with 10 planted defects — 5 Critical, 5 High — and the corrected file scans clean.">
+<style>
+  :root {
+    --ink: #edf6ff; --muted: #9fb2c9; --amber: #ffb21a; --orange: #ff7a1a;
+    --cyan: #00d9ff; --lime: #96e83f; --violet: #9b74ff; --red: #ff5252;
+    --paper: #060b17; --panel: #0d1728; --line: #263b57;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--paper); color:var(--ink); font-family:'Segoe UI',Arial,sans-serif; line-height:1.65; }
+  .bar { height:8px; background:linear-gradient(90deg,var(--cyan),var(--violet),var(--amber),var(--orange)); }
+  main { max-width:980px; margin:0 auto; padding:56px 28px 120px; }
+  .kicker { color:var(--amber); text-transform:uppercase; letter-spacing:4px; font-size:15px; font-weight:600; }
+  h1 { font-size:clamp(34px,5vw,56px); line-height:1.1; margin:14px 0 22px; letter-spacing:-1px; }
+  h2 { font-size:clamp(24px,3.4vw,34px); margin:56px 0 16px; color:var(--cyan); }
+  h3 { font-size:21px; margin:30px 0 10px; color:var(--amber); }
+  p, li { font-size:18px; color:var(--muted); margin-bottom:14px; }
+  p strong, li strong { color:var(--ink); }
+  a { color:var(--cyan); }
+  .lead { font-size:21px; color:var(--ink); }
+  .pill { display:inline-block; font-weight:700; font-size:14px; padding:4px 14px; border-radius:999px; margin-right:8px; }
+  .crit { color:#ffd7d7; background:rgba(255,82,82,.18); border:1px solid rgba(255,82,82,.55); }
+  .high { color:#ffe9c2; background:rgba(255,178,26,.16); border:1px solid rgba(255,178,26,.5); }
+  .ok { color:#d8ffcf; background:rgba(150,232,63,.14); border:1px solid rgba(150,232,63,.5); }
+  table { width:100%; border-collapse:collapse; font-size:15.5px; margin:20px 0; }
+  th { text-align:left; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-size:12.5px;
+       padding:10px 12px; border-bottom:2px solid var(--line); }
+  td { padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.id { color:var(--cyan); font-family:Consolas,monospace; white-space:nowrap; }
+  td.rule { color:var(--ink); }
+  pre { background:#04091a; border:1px solid var(--line); border-radius:12px; padding:18px 22px;
+        font-family:Consolas,'Cascadia Mono',monospace; font-size:14.5px; line-height:1.55;
+        color:#cfe6ff; overflow-x:auto; margin:18px 0; }
+  pre .c { color:var(--muted); } pre .k { color:var(--cyan); } pre .p { color:var(--lime); } pre .w { color:var(--red); }
+  code { font-family:Consolas,monospace; color:var(--amber); background:rgba(255,178,26,.08); padding:1px 6px; border-radius:5px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:26px 30px; margin:26px 0; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; }
+  video { width:100%; border-radius:14px; border:1px solid var(--line); margin:20px 0; background:#000; }
+  .meta { font-size:13.5px; color:var(--muted); }
+  .foot { margin-top:70px; padding-top:26px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .flag { display:flex; gap:16px; align-items:flex-start; margin-bottom:14px; }
+  .flag .n { min-width:44px; height:44px; border-radius:12px; background:rgba(0,217,255,.1); border:1px solid var(--line);
+             color:var(--cyan); font-weight:700; font-size:22px; display:flex; align-items:center; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<main>
+
+<div class="kicker">ESL Assemblomator &middot; worked demo</div>
+<h1>You don't need to write assembly from scratch &mdash; you do need to review it</h1>
+<p class="lead">A recent LinkedIn post made the rounds: <em>&ldquo;You don't need to write x86-64 assembly
+from scratch. You just need to know the 4 red flags when reading it&rdquo;</em> &mdash; scan for calls,
+watch for stack spills, check SIMD suffixes, audit jumps vs <code>cmov</code>. Good instincts,
+and we largely agree with them &mdash; for what they are: a performance auditor's checklist for
+<strong>compiler output</strong>. This article is our working answer for the other half of the
+world: <strong>hand-written assembly</strong>, where the defect is not a missed vectorization but a
+wrong return instruction in an interrupt handler.</p>
+
+<p><span class="pill crit">5 Critical</span><span class="pill high">5 High</span>
+<span class="pill ok">corrected file: 0 findings</span> &mdash; all caught by one offline scan that
+runs in about a second. Demo video, deck, source files and raw scan results are linked below.</p>
+
+<h2>The four flags, and what they audit</h2>
+<div class="flag"><div class="n">1</div><div><p><strong>Unexpected CALLs in a hot loop.</strong> For compiler output: a
+non-inlined call kills register allocation and vectorization. For hand-written code, the more
+safety-relevant variant is <em>a CALL inside an interrupt handler</em> &mdash; legal, but a latency
+and re-entrancy smell.</p></div></div>
+<div class="flag"><div class="n">2</div><div><p><strong>Stack spills <code>[rsp+&hellip;]</code>.</strong> A performance signal in
+codegen; in hand-written assembly the stack questions are sharper &mdash; is every PUSH matched, is
+the frame pointer restored, does the function fall through into the next one?</p></div></div>
+<div class="flag"><div class="n">3</div><div><p><strong>SIMD suffix <code>sd</code> vs <code>pd</code>.</strong> Scalar instead of
+packed means autovectorization failed. This one stays a codegen audit &mdash; a correctness analyzer
+that guesses vectorization intent would cry wolf.</p></div></div>
+<div class="flag"><div class="n">4</div><div><p><strong>Jumps vs <code>cmov</code>.</strong> Branch or conditional move &mdash;
+a scheduling question, not a correctness one.</p></div></div>
+
+<h2>What ESL Assemblomator checks instead</h2>
+<p>ESL Assemblomator is a desktop static analyzer for assembly language, part of the ESL AI LogicLab
+product line. It runs fully offline (no API key, no network), analyzes AVR ATtiny/ATmega, ARM
+Cortex-M, PIC, MSP430, RISC-V and x86 sources, and reports findings with rule IDs, severities,
+recommended fixes and regulator-ready HTML/PDF reports. The rule catalog ships encrypted
+(AES-256-GCM) and is machine-licensed; it currently holds <strong>313 candidate rules, 66 of them
+active checkers</strong>, with 247 planned research rules it deliberately does not claim as coverage.</p>
+
+<h2>The demo: 10 defects, planted on purpose</h2>
+<p>We wrote a hand-written x86-64 file &mdash; a pricing hot loop and a timer tick handler, GNU as,
+Intel syntax &mdash; and planted ten real defects of the kind that pass a quick eyeball:</p>
+
+<pre><span class="p">timer_isr:</span>
+    push rax
+    mov  rax, ticks[rip]
+    inc  rax
+    mov  ticks[rip], rax
+    pop  rax
+    <span class="w">ret</span>            <span class="c"># DEFECT: RET in an ISR - must be IRETQ</span>
+
+<span class="p">price_update:</span>
+    push rbp
+    mov  rbp, rsp
+    mov  rbx, 0xDEADBEEF   <span class="c"># DEFECT: hardcoded address -> wild pointer</span>
+    <span class="w">rep</span> movsq      <span class="c"># DEFECT: direction flag never set</span>
+    <span class="w">div</span> rcx        <span class="c"># DEFECT: RDX never zeroed</span>
+    <span class="w">loop</span> walk      <span class="c"># DEFECT: ECX never initialized</span></pre>
+
+<p>The scan is one CLI call &mdash; the same engine the GUI uses:</p>
+<pre><span class="p">PS&gt;</span> python tools\run_corpus_qa.py demo\ x86-64 out\</pre>
+
+<h2>What it found: all ten, in one pass</h2>
+<table>
+  <tr><th>Rule</th><th>Severity</th><th>Finding</th></tr>
+  <tr><td class="id">ASM-X86-004</td><td><span class="pill crit">Critical</span></td><td class="rule">RET in <code>timer_isr</code> instead of IRETQ &mdash; FLAGS corrupted on return</td></tr>
+  <tr><td class="id">ASM-X86-012</td><td><span class="pill crit">Critical</span></td><td class="rule"><code>price_update</code> falls through into the next function (missing RET)</td></tr>
+  <tr><td class="id">ASM-X86-011</td><td><span class="pill crit">Critical</span></td><td class="rule">PUSH/POP imbalance &mdash; <code>pop rdi</code> with nothing pushed</td></tr>
+  <tr><td class="id">ASM-X86-003</td><td><span class="pill crit">Critical</span></td><td class="rule">Standard prologue but no <code>POP RBP</code> &mdash; the caller's frame is destroyed</td></tr>
+  <tr><td class="id">ASM-X86-007</td><td><span class="pill crit">Critical</span></td><td class="rule"><code>DIV RCX</code> without zeroing RDX &mdash; wrong result or #DE fault</td></tr>
+  <tr><td class="id">ASM-X86-016</td><td><span class="pill high">High</span></td><td class="rule"><code>SHL RAX, 64</code> &mdash; the count masks to 0: <strong>the instruction does nothing</strong></td></tr>
+  <tr><td class="id">ASM-X86-014</td><td><span class="pill high">High</span></td><td class="rule"><code>LOOP</code> with ECX never initialized &mdash; unpredictable trip count</td></tr>
+  <tr><td class="id">ASM-X86-015</td><td><span class="pill high">High</span></td><td class="rule">Store through hardcoded <code>0xDEADBEEF</code> &mdash; wild pointer</td></tr>
+  <tr><td class="id">ASM-X86-006</td><td><span class="pill high">High</span></td><td class="rule"><code>REP MOVSQ</code> without CLD/STD &mdash; copy direction unknown</td></tr>
+  <tr><td class="id">ASM-X86-010</td><td><span class="pill high">High</span></td><td class="rule">Callee-saved <code>RBX</code> clobbered without save/restore</td></tr>
+</table>
+
+<h3>The finding worth pausing on: the shift that does nothing</h3>
+<p><code>SHL RAX, 64</code> looks like a register clear. It isn't. The x86 shift family masks the
+count to the operand width &mdash; mod 64 for 64-bit operands in long mode, mod 32 otherwise &mdash;
+so shifting by exactly 64 leaves the register <em>unchanged</em>, and shifting by 33 shifts by 1.
+Code that intends to clear or move bits this way silently keeps stale bits. That is the newest
+checker in the catalog (<strong>ASM-X86-016</strong>), and it reports the effective masked count in
+the finding text. The wild-pointer rule (ASM-X86-015, CWE-822) tracks immediates loaded into
+registers and flags loads/stores that dereference them; intentional MMIO on bare metal can be
+suppressed with an explicit, auditable comment: <code>; assemblomator-suppress ASM-X86-015</code>.</p>
+
+<h2>The corrected file scans clean</h2>
+<p>The same code with all ten defects fixed &mdash; <code>IRETQ</code> plus an explicit
+<code>PUSHFQ/POPFQ</code> pair in the handler, a symbol address instead of the hardcoded immediate,
+<code>CLD</code> before the string op, <code>XOR EDX, EDX</code> before the divide, an initialized
+loop counter, an <code>XOR</code> clear instead of the no-op shift, a matched
+<code>PUSH RBX/POP RBX</code>, and an explicit <code>CALL</code> instead of fall-through &mdash;
+scans <strong>zero findings</strong>, with analysis marked complete and no suppressions.</p>
+
+<video controls preload="metadata" poster="slides/s1.png">
+  <source src="video/assemblomator-four-flags-demo.mp4" type="video/mp4">
+</video>
+<p class="meta">Narrated walkthrough (3:02): the four flags, the demo, the findings, the clean re-scan.
+British narration, subtitles burned in.</p>
+
+<h2>What we adopt from the post &mdash; and what we leave alone</h2>
+<div class="grid2">
+  <div class="panel">
+    <h3 style="margin-top:0;">Adopting: CALL inside an ISR</h3>
+    <p>Flag #1, translated to hand-written code. A CALL from a handler is legal but consumes
+    stack depth and opens re-entrancy questions. The catalog already plans exactly this:
+    <strong>ASM-CALL-016, &ldquo;Call in delay loop inside ISR&rdquo;</strong>, alongside
+    ASM-ATOMIC-003 (&ldquo;Critical section spans call&rdquo;) and ASM-ATOMIC-018
+    (&ldquo;Nested interrupt without reentrancy guard&rdquo;). It stays planned until it can be
+    implemented with a precision-first heuristic &mdash; planned rules are never claimed as coverage.</p>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0;">Leaving: <code>sd</code> vs <code>pd</code>, cmov vs branch</h3>
+    <p>These judge what the compiler <em>should have done</em>. Static analysis of hand-written
+    assembly works only when the rule encodes an unambiguous defect; guessing intent from a
+    scalar float op would trade precision for noise. Different tool, different contract.</p>
+  </div>
+</div>
+
+<h2>Reproduce it</h2>
+<p>Everything is public and reproducible:</p>
+<ul>
+  <li><strong>Demo sources:</strong> <a href="demo/pricing_hot_loop.s">pricing_hot_loop.s</a> (10 defects) and
+      <a href="demo/pricing_hot_loop_fixed.s">pricing_hot_loop_fixed.s</a> (clean)</li>
+  <li><strong>Raw results:</strong> <a href="results/scan.json">scan.json</a>,
+      <a href="results/scan_summary.md">scan_summary.md</a>,
+      <a href="results/analysis_report.html">analysis_report.html</a> (the full HTML report the tool writes)</li>
+  <li><strong>Slide deck:</strong> <a href="../deck/">9-slide deck</a></li>
+  <li><strong>Video:</strong> <a href="video/assemblomator-four-flags-demo.mp4">MP4 download</a> (also on YouTube, link in the article's social post)</li>
+  <li><strong>Product:</strong> <a href="https://eswlab.com/products/esl-ailogiclabs/assemblomator/">eswlab.com &middot; Assemblomator</a></li>
+</ul>
+
+<div class="foot">
+  <p>ESL Assemblomator &mdash; static code analysis for assembly language. Part of the ESL AI LogicLab
+  line, alongside SBOMator and FixCreator. This demo was produced with an AI agent (Amp) that wrote
+  the demo files, ran the analyzer, and authored this page; the analyzer and its findings are
+  deterministic tool output.</p>
+</div>
+
+</main>
+</body>
+</html>

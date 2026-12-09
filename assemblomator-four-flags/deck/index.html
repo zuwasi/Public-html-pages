@@ -1,0 +1,252 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESL Assemblomator — 10 assembly defects, caught automatically (demo deck)</title>
+<meta name="description" content="Slide deck: ESL Assemblomator scans a hand-written x86-64 hot loop with 10 planted defects — a working answer to the '4 red flags when reading assembly' checklist.">
+<style>
+    :root {
+      --ink: #edf6ff; --muted: #9fb2c9; --amber: #ffb21a; --orange: #ff7a1a;
+      --cyan: #00d9ff; --lime: #96e83f; --violet: #9b74ff; --red: #ff5252;
+      --paper: #060b17; --panel: #0d1728; --panel2: #101d33; --line: #263b57;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1920px; height: 1080px; overflow: hidden;
+      background: var(--paper); color: var(--ink);
+      font-family: 'Segoe UI', Arial, sans-serif; }
+    .slide { width: 1920px; height: 1080px; padding: 70px 110px; position: relative;
+      display: flex; flex-direction: column; }
+    .brandbar { position: absolute; top: 0; left: 0; right: 0; height: 8px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--amber), var(--orange)); }
+    .brand { font-size: 26px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase;
+      display: flex; justify-content: space-between; margin-bottom: 34px; }
+    .brand b { color: var(--cyan); font-weight: 600; }
+    .kicker { font-size: 30px; letter-spacing: 6px; text-transform: uppercase;
+      color: var(--amber); margin-bottom: 18px; font-weight: 600; }
+    h1 { font-size: 96px; line-height: 1.06; font-weight: 700; letter-spacing: -2px; }
+    h2 { font-size: 66px; line-height: 1.08; font-weight: 700; letter-spacing: -1px; margin-bottom: 44px; }
+    .accent { color: var(--cyan); } .warm { color: var(--amber); } .hot { color: var(--orange); }
+    .sub { font-size: 36px; color: var(--muted); line-height: 1.45; margin-top: 28px; }
+    .foot { position: absolute; bottom: 44px; left: 110px; right: 110px;
+      display: flex; justify-content: space-between; font-size: 24px; color: var(--muted); }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 10px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+      padding: 34px 38px; }
+    .card h3 { font-size: 34px; color: var(--cyan); margin-bottom: 14px; font-weight: 600; }
+    .card p { font-size: 29px; color: var(--muted); line-height: 1.4; }
+    .card .n { font-size: 58px; font-weight: 700; color: var(--amber); margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 31px; }
+    th { text-align: left; color: var(--muted); font-weight: 600; font-size: 26px;
+      text-transform: uppercase; letter-spacing: 2px; padding: 14px 22px;
+      border-bottom: 2px solid var(--line); }
+    td { padding: 17px 22px; border-bottom: 1px solid var(--line); }
+    td.id { color: var(--cyan); font-family: Consolas, monospace; white-space: nowrap; }
+    td.rule { color: var(--ink); }
+    .sev { font-weight: 700; padding: 6px 18px; border-radius: 999px; font-size: 25px; display: inline-block; }
+    .crit { color: #ffd7d7; background: rgba(255, 82, 82, .18); border: 1px solid rgba(255,82,82,.55); }
+    .high { color: #ffe9c2; background: rgba(255, 178, 26, .16); border: 1px solid rgba(255,178,26,.5); }
+    code, pre { font-family: Consolas, 'Cascadia Mono', monospace; }
+    pre.term { background: #04091a; border: 1px solid var(--line); border-radius: 14px;
+      padding: 30px 38px; font-size: 27px; line-height: 1.5; color: #cfe6ff; }
+    .term .p { color: var(--lime); } .term .c { color: var(--muted); } .term .k { color: var(--cyan); }
+    .bignum { font-size: 200px; font-weight: 800; letter-spacing: -6px; }
+    .cols { display: flex; gap: 60px; align-items: stretch; }
+
+  html, body { width:auto; height:auto; overflow:visible; background:var(--paper); }
+  .wrap { max-width:1980px; margin:0 auto; padding:60px 40px 120px; }
+  .head { max-width:1920px; margin:0 auto 20px; }
+  .head h1 { font-size:64px; }
+  .head p { font-size:30px; color:var(--muted); margin-top:16px; line-height:1.5; }
+  section { zoom: 0.5; }
+  @media (max-width: 1100px) { section { zoom: 0.30; } }
+</style></head><body>
+<div class="wrap">
+<div class="head">
+<h1>Catching assembly defects <span class="accent">before they ship.</span></h1>
+<p>Companion deck to the demo video and the LinkedIn article: ESL Assemblomator scans a
+hand-written x86-64 hot loop with 10 planted defects &mdash; 5 Critical, 5 High &mdash; and the
+corrected file scans clean. Built as a working answer to the &ldquo;4 red flags when reading
+assembly&rdquo; checklist.</p>
+</div>
+<section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S1 &middot; Title</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<div style="margin:auto 0; padding-top:60px;">
+  <div class="kicker">Demo &middot; answering the &ldquo;4 red flags&rdquo; post</div>
+  <h1>Catching assembly defects<br><span class="accent">before they ship.</span></h1>
+  <p class="sub">A hand-written x86-64 hot loop with 10 planted defects &mdash; scanned by
+  <b style="color:var(--ink)">ESL Assemblomator</b>, offline, in seconds.</p>
+  <p style="margin-top:46px;"><span class="sev crit">5 Critical</span>&nbsp;&nbsp;
+  <span class="sev high">5 High</span>&nbsp;&nbsp;
+  <span style="color:var(--lime); font-size:30px;">&#10003; corrected file scans clean</span></p>
+</div>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S2 &middot; The post's four red flags</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<h2>The post: <span class="warm">4 red flags</span> when reading compiler output</h2>
+<div class="cards">
+  <div class="card"><div class="n">1</div><h3>Unexpected CALLs in a hot loop</h3>
+    <p>One non-inlined call kills register allocation and vectorization across the loop.</p></div>
+  <div class="card"><div class="n">2</div><h3>Stack spills <code>[rsp+&hellip;]</code></h3>
+    <p>Heavy loads/stores mean you ran out of architectural registers.</p></div>
+  <div class="card"><div class="n">3</div><h3>SIMD suffix <code>sd</code> vs <code>pd</code></h3>
+    <p>Scalar ops instead of packed: autovectorization failed, often aliasing.</p></div>
+  <div class="card"><div class="n">4</div><h3>Jumps vs <code>cmov</code></h3>
+    <p>Did the hot condition compile to a branch or a conditional move?</p></div>
+</div>
+<p class="sub">Good instincts &mdash; for auditing <b style="color:var(--ink)">what the compiler did</b> to C++.</p>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S3 &middot; Hand-written assembly needs correctness</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<h2>Hand-written assembly needs <span class="accent">correctness</span>, not codegen taste</h2>
+<div class="cols">
+  <div style="flex:1.1;">
+    <div class="cards" style="grid-template-columns:1fr;">
+      <div class="card"><h3>Where hand-written asm lives</h3>
+        <p>Boot code, ISRs, HALs, inner loops &mdash; medical, automotive, avionics, industrial.</p></div>
+      <div class="card"><h3>What review must answer</h3>
+        <p>Is the ISR correct? Is the stack balanced? Does this divide corrupt the result?</p></div>
+      <div class="card"><h3>What reports must prove</h3>
+        <p>Rule IDs, severity, recommended fixes, regulator-ready HTML and PDF.</p></div>
+    </div>
+  </div>
+  <div style="flex:1;">
+    <div class="card" style="height:100%;">
+      <h3>ESL Assemblomator</h3>
+      <p style="margin-bottom:26px;">Static analysis for assembly language &mdash; fully offline, no API key.</p>
+      <p style="line-height:2.0;">
+        <span class="warm">&#9642;</span> 7 architecture families: AVR, ARM, PIC,<br>
+        &nbsp;&nbsp;&nbsp;MSP430, RISC-V, x86<br>
+        <span class="warm">&#9642;</span> <b style="color:var(--ink)">313</b> candidate rules in an<br>
+        &nbsp;&nbsp;&nbsp;AES-256-GCM encrypted catalog<br>
+        <span class="warm">&#9642;</span> <b style="color:var(--ink)">66</b> active checkers<br>
+        <span class="warm">&#9642;</span> machine-bound licensing, fails closed
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S4 &middot; The demo: 10 planted defects</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<h2>The demo: <span class="warm">10 defects</span>, planted on purpose</h2>
+<div class="cols">
+  <div style="flex:1;">
+    <pre class="term"><span class="c"># pricing_hot_loop.s &mdash; hand-written, Intel syntax</span>
+<span class="p">timer_isr:</span>
+    push rax
+    mov  rax, ticks[rip]
+    inc  rax
+    mov  ticks[rip], rax
+    pop  rax
+    <span class="k">ret</span>            <span class="c"># &larr; in an ISR?!</span>
+
+<span class="p">price_update:</span>
+    push rbp
+    mov  rbp, rsp
+    mov  rbx, 0xDEADBEEF   <span class="c"># &larr; wild pointer</span>
+    <span class="k">rep</span> movsq      <span class="c"># &larr; direction flag?</span>
+    <span class="k">div</span> rcx        <span class="c"># &larr; what is in RDX?</span>
+    <span class="k">loop</span> walk      <span class="c"># &larr; was ECX set?</span></pre>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; gap:26px;">
+    <div class="card"><h3>Planted defects include</h3>
+      <p>RET in an ISR &middot; wild-pointer store &middot; REP without CLD &middot; DIV with dirty RDX &middot;
+      LOOP with uninitialized ECX &middot; no-op <code>SHL RAX, 64</code> &middot; PUSH/POP imbalance &middot;
+      fall-through &middot; missing POP RBP &middot; clobbered RBX.</p></div>
+    <div class="card"><h3>The scan</h3>
+      <pre style="font-size:26px; color:#cfe6ff;">run_corpus_qa.py demo/ x86-64 out/</pre>
+      <p style="margin-top:16px;">Headless CLI &mdash; same engine the GUI uses. Complete analysis, no suppressions.</p></div>
+  </div>
+</div>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S5 &middot; 5 Critical findings</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<h2><span class="hot">5 Critical</span> findings &mdash; each one a crash waiting for a schedule</h2>
+<table>
+  <tr><th>Rule</th><th>Severity</th><th>Finding</th></tr>
+  <tr><td class="id">ASM-X86-004</td><td><span class="sev crit">Critical</span></td><td class="rule">RET in <b>timer_isr</b> instead of IRETQ &mdash; FLAGS corrupted on return</td></tr>
+  <tr><td class="id">ASM-X86-012</td><td><span class="sev crit">Critical</span></td><td class="rule"><b>price_update</b> falls through into the next function (missing RET)</td></tr>
+  <tr><td class="id">ASM-X86-011</td><td><span class="sev crit">Critical</span></td><td class="rule">PUSH/POP imbalance &mdash; <code>pop rdi</code> with nothing pushed</td></tr>
+  <tr><td class="id">ASM-X86-003</td><td><span class="sev crit">Critical</span></td><td class="rule">Standard prologue but no <code>POP RBP</code> &mdash; caller's frame destroyed</td></tr>
+  <tr><td class="id">ASM-X86-007</td><td><span class="sev crit">Critical</span></td><td class="rule"><code>DIV RCX</code> without zeroing RDX &mdash; wrong result or #DE fault</td></tr>
+</table>
+<p class="sub">Every finding: severity, category, code context, recommended fix, CWE where applicable.</p>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S6 &middot; 5 High findings</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<h2><span class="warm">5 High</span> findings &mdash; the silent ones</h2>
+<table>
+  <tr><th>Rule</th><th>Severity</th><th>Finding</th></tr>
+  <tr><td class="id">ASM-X86-016</td><td><span class="sev high">High</span></td><td class="rule"><code>SHL RAX, 64</code> &mdash; count masks to 0, <b>the instruction does nothing</b></td></tr>
+  <tr><td class="id">ASM-X86-014</td><td><span class="sev high">High</span></td><td class="rule"><code>LOOP</code> with ECX never initialized &mdash; unpredictable trip count</td></tr>
+  <tr><td class="id">ASM-X86-015</td><td><span class="sev high">High</span></td><td class="rule">Store through hardcoded <code>0xDEADBEEF</code> &mdash; wild pointer</td></tr>
+  <tr><td class="id">ASM-X86-006</td><td><span class="sev high">High</span></td><td class="rule"><code>REP MOVSQ</code> without CLD/STD &mdash; copy direction unknown</td></tr>
+  <tr><td class="id">ASM-X86-010</td><td><span class="sev high">High</span></td><td class="rule">Callee-saved <code>RBX</code> clobbered without save/restore</td></tr>
+</table>
+<p class="sub">ASM-X86-016 is the newest checker: x86 masks shift counts to the operand width
+&mdash; mod 64 in 64-bit mode, mod 32 otherwise. Intended clears silently keep stale bits.</p>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S7 &middot; Before / after</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<h2>Fix the defects, <span class="accent">the scan goes clean</span></h2>
+<div class="cols" style="align-items:center;">
+  <div style="flex:1; text-align:center;">
+    <div class="bignum hot">10</div>
+    <p style="font-size:34px; color:var(--muted);">findings in the original<br>5 Critical &middot; 5 High</p>
+  </div>
+  <div style="font-size:110px; color:var(--muted);">&rarr;</div>
+  <div style="flex:1; text-align:center;">
+    <div class="bignum" style="color:var(--lime);">0</div>
+    <p style="font-size:34px; color:var(--muted);">findings in the corrected file<br>analysis complete &middot; no suppressions</p>
+  </div>
+</div>
+<pre class="term" style="margin-top:30px;"><span class="p">PS&gt;</span> run_corpus_qa.py demo/ x86-64 out/
+<span class="c"># pricing_hot_loop.s       10 findings  (5 critical, 5 high)</span>
+<span class="c"># pricing_hot_loop_fixed.s  0 findings  &mdash; clean</span></pre>
+<p class="sub">Inline suppression: <code>; assemblomator-suppress ASM-X86-015 &ldquo;intentional MMIO&rdquo;</code> &mdash; audited, visible, never silent.</p>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S8 &middot; What we adopt, what we leave</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<h2>What we take from the post &mdash; and what we <span class="accent">leave to codegen audits</span></h2>
+<div class="cards">
+  <div class="card"><h3>Adopting: CALL inside an ISR</h3>
+    <p>Flag #1, applied to hand-written code: a CALL in a handler is legal but a latency and
+    re-entrancy smell. Planned rule <span style="color:var(--cyan)">ASM-CALL-016</span>
+    &ldquo;Call in delay loop inside ISR&rdquo; targets exactly that.</p></div>
+  <div class="card"><h3>Leaving: <code>sd</code> vs <code>pd</code>, cmov vs branch</h3>
+    <p>These judge vectorization intent and codegen quality. A correctness analyzer that
+    guesses intent would cry wolf &mdash; the catalog stays precision-first: planned rules are
+    never claimed as coverage.</p></div>
+</div>
+<p class="sub">The tool ships what it claims: <b style="color:var(--ink)">66 active checkers</b> across
+AVR, ARM, PIC, MSP430, RISC-V, and x86 &mdash; and 247 documented planned rules it does <i>not</i> claim.</p>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S9 &middot; End card</div><div class="slide"><div class="brandbar"></div>
+<div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
+
+<div style="margin:auto 0; text-align:center; padding-top:30px;">
+  <div class="kicker" style="text-align:center;">Four red flags by eye is good.</div>
+  <h1 style="font-size:110px;">Ten defects caught<br><span class="accent">automatically is better.</span></h1>
+  <p class="sub" style="margin-top:40px;"><b style="color:var(--ink)">ESL Assemblomator</b> &mdash; static analysis for assembly language<br>
+  part of the ESL AI LogicLab product line</p>
+  <p style="margin-top:44px; font-size:30px; color:var(--muted);">
+    Demo &amp; article: zuwasi.github.io/Public-html-pages/ &nbsp;&middot;&nbsp;
+    eswlab.com/products/esl-ailogiclabs/assemblomator/</p>
+</div>
+
+<div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
+</div></section>
+</div></body></html>

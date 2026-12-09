@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>assemblomator-demo - Analysis Report</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5; color: #333; line-height: 1.6;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white; padding: 30px 40px; display: flex; justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 4px; }
+        .header .subtitle { color: #89b4fa; font-size: 14px; }
+        .header .branding { text-align: right; font-size: 12px; color: #a6adc8; }
+        .header .branding .product { font-size: 16px; color: #89b4fa; font-weight: bold; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px 40px; }
+        .meta-info {
+            background: white; border-radius: 8px; padding: 20px;
+            margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+        }
+        .meta-item { font-size: 13px; }
+        .meta-item .label { color: #666; font-weight: 600; }
+        .summary-cards {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: white; border-radius: 8px; padding: 16px; text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-top: 4px solid;
+        }
+        .summary-card .count { font-size: 32px; font-weight: bold; }
+        .summary-card .label { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+        .findings-table {
+            width: 100%; border-collapse: collapse; background: white;
+            border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .findings-table th {
+            background: #1a1a2e; color: white; padding: 12px 16px;
+            text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .findings-table td { padding: 10px 16px; border-bottom: 1px solid #eee; font-size: 13px; }
+        .findings-table tr:hover { background: #f0f4ff; }
+        .severity-badge {
+            color: white; padding: 3px 10px; border-radius: 12px;
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+        }
+        .finding-detail {
+            background: white; border-radius: 8px; padding: 20px;
+            margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid #1a1a2e;
+        }
+        .finding-detail h3 { margin-bottom: 12px; font-size: 15px; }
+        .detail-table { margin: 8px 0; }
+        .detail-table td { padding: 4px 12px 4px 0; font-size: 13px; }
+        .code-snippet {
+            background: #1e1e2e; color: #cdd6f4; padding: 12px 16px;
+            border-radius: 6px; font-family: 'Consolas', monospace;
+            font-size: 13px; overflow-x: auto; margin: 8px 0;
+        }
+        .fix-box {
+            background: #f0fff4; border: 1px solid #a6e3a1; border-radius: 6px;
+            padding: 12px 16px; margin-top: 12px;
+        }
+        .fix-box h4 { color: #28a745; margin-bottom: 8px; }
+        .fix-box pre {
+            background: #1e1e2e; color: #a6e3a1; padding: 12px;
+            border-radius: 4px; font-size: 12px; white-space: pre-wrap;
+        }
+        .company-info {
+            background: white; border-radius: 8px; padding: 20px;
+            margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .company-info h2 { color: #1a1a2e; margin-bottom: 12px; font-size: 18px; }
+        .incomplete-analysis {
+            background: #fff3cd; border: 2px solid #dc3545; color: #842029;
+            border-radius: 8px; padding: 16px; margin-bottom: 20px;
+        }
+        .incomplete-analysis ul { margin: 8px 0 0 24px; }
+        .footer {
+            text-align: center; padding: 20px; color: #999; font-size: 12px;
+            border-top: 1px solid #ddd; margin-top: 30px;
+        }
+        h2 { color: #1a1a2e; margin: 24px 0 12px; font-size: 20px; }
+        @media print {
+            .header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .summary-card { border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>assemblomator-demo - Analysis Report</h1>
+            <div class="subtitle">Static Code Analysis Report — Assembly Language</div>
+        </div>
+        <div class="branding">
+            <div class="product">ESL Assemblomator</div>
+            <div>AILogicLab Division</div>
+            <div>Generated: 2026-12-09 14:24:39</div>
+        </div>
+    </div>
+    <div class="container">
+        
+        
+
+        <div class="meta-info">
+            <div class="meta-item"><span class="label">Project:</span><br>assemblomator-demo</div>
+            <div class="meta-item"><span class="label">Architecture:</span><br>x86-64</div>
+            <div class="meta-item"><span class="label">Files Scanned:</span><br>2</div>
+            <div class="meta-item"><span class="label">Scan Duration:</span><br>0.0s</div>
+            <div class="meta-item"><span class="label">Scan Date:</span><br>2026-12-09 14:24</div>
+        </div>
+
+        <div class="summary-cards">
+            <div class="summary-card" style="border-color:#dc3545;">
+                <div class="count" style="color:#dc3545;">5</div>
+                <div class="label">Critical</div>
+            </div>
+            <div class="summary-card" style="border-color:#fd7e14;">
+                <div class="count" style="color:#fd7e14;">5</div>
+                <div class="label">High</div>
+            </div>
+            <div class="summary-card" style="border-color:#ffc107;">
+                <div class="count" style="color:#ffc107;">0</div>
+                <div class="label">Medium</div>
+            </div>
+            <div class="summary-card" style="border-color:#28a745;">
+                <div class="count" style="color:#28a745;">0</div>
+                <div class="label">Low</div>
+            </div>
+            <div class="summary-card" style="border-color:#17a2b8;">
+                <div class="count" style="color:#17a2b8;">0</div>
+                <div class="label">Info</div>
+            </div>
+        </div>
+
+        <h2>Findings Summary</h2>
+        <table class="findings-table">
+            <thead>
+                <tr>
+                    <th>#</th><th>Severity</th><th>Rule ID</th><th>Title</th>
+                    <th>Category</th><th>File</th><th>Line</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+            <tr>
+                <td style="text-align:center;">1</td>
+                <td><span class="severity-badge" style="background-color:#dc3545;">Critical</span></td>
+                <td><code>ASM-X86-003</code></td>
+                <td>Missing &#x27;pop ebp/rbp&#x27; in function &#x27;price_update&#x27;</td>
+                <td>Stack Safety</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">19</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">2</td>
+                <td><span class="severity-badge" style="background-color:#dc3545;">Critical</span></td>
+                <td><code>ASM-X86-004</code></td>
+                <td>RET used in interrupt handler &#x27;timer_isr&#x27; instead of IRET</td>
+                <td>Interrupt Safety</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">16</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">3</td>
+                <td><span class="severity-badge" style="background-color:#fd7e14;">High</span></td>
+                <td><code>ASM-X86-006</code></td>
+                <td>REP string operation without explicit direction flag</td>
+                <td>Initialization</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">26</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">4</td>
+                <td><span class="severity-badge" style="background-color:#dc3545;">Critical</span></td>
+                <td><code>ASM-X86-007</code></td>
+                <td>DIV/IDIV without zeroing EDX/RDX</td>
+                <td>Initialization</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">28</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">5</td>
+                <td><span class="severity-badge" style="background-color:#fd7e14;">High</span></td>
+                <td><code>ASM-X86-010</code></td>
+                <td>Callee-saved register &#x27;rbx&#x27; clobbered without save/restore in &#x27;price_update&#x27;</td>
+                <td>Register Usage</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">19</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">6</td>
+                <td><span class="severity-badge" style="background-color:#dc3545;">Critical</span></td>
+                <td><code>ASM-X86-011</code></td>
+                <td>PUSH/POP imbalance in function &#x27;walk&#x27;</td>
+                <td>Stack Safety</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">33</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">7</td>
+                <td><span class="severity-badge" style="background-color:#dc3545;">Critical</span></td>
+                <td><code>ASM-X86-012</code></td>
+                <td>Fall-through into next function (missing RET/JMP) after &#x27;price_update&#x27;</td>
+                <td>Stack Safety</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">36</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">8</td>
+                <td><span class="severity-badge" style="background-color:#fd7e14;">High</span></td>
+                <td><code>ASM-X86-014</code></td>
+                <td>LOOP/LOOPZ/LOOPNZ uses ECX implicitly (may be uninitialized)</td>
+                <td>Initialization</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">30</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">9</td>
+                <td><span class="severity-badge" style="background-color:#fd7e14;">High</span></td>
+                <td><code>ASM-X86-015</code></td>
+                <td>Memory access through a register holding a hardcoded immediate address</td>
+                <td>Memory Safety</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">24</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;">10</td>
+                <td><span class="severity-badge" style="background-color:#fd7e14;">High</span></td>
+                <td><code>ASM-X86-016</code></td>
+                <td>Shift count masked by operand width (may be a no-op)</td>
+                <td>Instruction Safety</td>
+                <td><code>pricing_hot_loop.s</code></td>
+                <td style="text-align:center;">34</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h2>Detailed Findings</h2>
+        
+            <div class="finding-detail" id="finding-1">
+                <h3><span class="severity-badge" style="background-color:#dc3545;">Critical</span>
+                    Finding #1: ASM-X86-003 — Missing &#x27;pop ebp/rbp&#x27; in function &#x27;price_update&#x27;</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Stack Safety</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>19</td></tr>
+                </table>
+                <p><strong>Description:</strong> Function &#x27;price_update&#x27; has a standard prologue (push ebp; mov ebp, esp) but is missing &#x27;pop ebp/rbp&#x27; before ret. This corrupts the caller&#x27;s frame pointer, causing crashes or wrong return addresses.</p>
+                <pre class="code-snippet">price_update:</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Add epilogue before ret:
+
+    mov esp, ebp
+    pop ebp
+    ret</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-2">
+                <h3><span class="severity-badge" style="background-color:#dc3545;">Critical</span>
+                    Finding #2: ASM-X86-004 — RET used in interrupt handler &#x27;timer_isr&#x27; instead of IRET</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Interrupt Safety</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>16</td></tr>
+                </table>
+                <p><strong>Description:</strong> At line 16, a plain RET is used inside interrupt handler &#x27;timer_isr&#x27;. Interrupt handlers must use IRET/IRETD/IRETQ to properly restore EFLAGS and return to the interrupted context. Using RET leaves EFLAGS corrupted and the stack misaligned.</p>
+                <pre class="code-snippet">    ret                        # DEFECT: RET in ISR, must be IRETQ</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Use IRET instead of RET in interrupt handlers:
+
+    ; end of ISR
+    iretd        ; 32-bit: iretd, 64-bit: iretq</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-3">
+                <h3><span class="severity-badge" style="background-color:#fd7e14;">High</span>
+                    Finding #3: ASM-X86-006 — REP string operation without explicit direction flag</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Initialization</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>26</td></tr>
+                </table>
+                <p><strong>Description:</strong> At line 26, a REP string instruction is used without a preceding CLD or STD. The direction flag (DF) may be in an unknown state, causing the operation to copy/fill in the wrong direction, corrupting memory.</p>
+                <pre class="code-snippet">    rep movsq                  # DEFECT: REP string op without CLD/STD</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Set the direction flag before REP string operations:
+
+    cld                 ; clear DF (forward direction)
+    rep movsb           ; now safe</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-4">
+                <h3><span class="severity-badge" style="background-color:#dc3545;">Critical</span>
+                    Finding #4: ASM-X86-007 — DIV/IDIV without zeroing EDX/RDX</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Initialization</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>28</td></tr>
+                </table>
+                <p><strong>Description:</strong> At line 28, a DIV/IDIV instruction is used without first zeroing or sign-extending EDX/RDX. The x86 DIV instruction divides EDX:EAX by the operand. If EDX contains leftover data, the result is wrong or triggers a #DE (divide error) exception.</p>
+                <pre class="code-snippet">    div rcx                    # DEFECT: DIV without zeroing RDX first</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Zero EDX before unsigned DIV, or use CDQ for signed IDIV:
+
+    xor edx, edx   ; zero upper half for unsigned DIV
+    div ebx
+
+    ; or for signed:
+    cdq             ; sign-extend EAX into EDX:EAX
+    idiv ebx</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-5">
+                <h3><span class="severity-badge" style="background-color:#fd7e14;">High</span>
+                    Finding #5: ASM-X86-010 — Callee-saved register &#x27;rbx&#x27; clobbered without save/restore in &#x27;price_update&#x27;</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Register Usage</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>19</td></tr>
+                </table>
+                <p><strong>Description:</strong> Function &#x27;price_update&#x27; modifies callee-saved register &#x27;rbx&#x27; without pushing it first. The calling convention requires callee-saved registers to be preserved across calls. The caller will see corrupted register values on return.</p>
+                <pre class="code-snippet">price_update:</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Save and restore &#x27;rbx&#x27; in the function:
+
+    push rbx
+    ; ... function body ...
+    pop  rbx
+    ret</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-6">
+                <h3><span class="severity-badge" style="background-color:#dc3545;">Critical</span>
+                    Finding #6: ASM-X86-011 — PUSH/POP imbalance in function &#x27;walk&#x27;</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Stack Safety</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>33</td></tr>
+                </table>
+                <p><strong>Description:</strong> Function &#x27;walk&#x27; has 0 PUSH instruction(s) but 1 POP instruction(s) (excluding prologue/epilogue push/pop ebp). This stack imbalance will corrupt the return address or cause a stack overflow/underflow.</p>
+                <pre class="code-snippet">walk:</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Ensure every PUSH has a matching POP before RET:
+
+    ; 0 push(es) vs 1 pop(s) — add/remove to balance</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-7">
+                <h3><span class="severity-badge" style="background-color:#dc3545;">Critical</span>
+                    Finding #7: ASM-X86-012 — Fall-through into next function (missing RET/JMP) after &#x27;price_update&#x27;</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Stack Safety</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>36</td></tr>
+                </table>
+                <p><strong>Description:</strong> At line 36, the last instruction of function &#x27;price_update&#x27; is not a RET, JMP, or HLT. Execution will fall through into the next function, corrupting the stack and causing unpredictable behavior.</p>
+                <pre class="code-snippet">    pop rdi                    # DEFECT: popped rdi, nothing pushed (imbalance)</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Add a RET or JMP at the end of the function:
+
+    ; end of price_update
+    ret</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-8">
+                <h3><span class="severity-badge" style="background-color:#fd7e14;">High</span>
+                    Finding #8: ASM-X86-014 — LOOP/LOOPZ/LOOPNZ uses ECX implicitly (may be uninitialized)</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Initialization</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>30</td></tr>
+                </table>
+                <p><strong>Description:</strong> At line 30, a LOOP-family instruction is used but ECX/RCX/CX was not visibly set within the preceding 10 instructions. The LOOP instruction implicitly decrements ECX and branches if non-zero. Using an uninitialized ECX causes an unpredictable loop count.</p>
+                <pre class="code-snippet">    loop walk                  # DEFECT: LOOP with ECX never initialized</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Initialize ECX before using LOOP:
+
+    mov ecx, 10      ; loop count
+my_loop:
+    ; ... loop body ...
+    loop my_loop</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-9">
+                <h3><span class="severity-badge" style="background-color:#fd7e14;">High</span>
+                    Finding #9: ASM-X86-015 — Memory access through a register holding a hardcoded immediate address</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Memory Safety</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>24</td></tr>
+                </table>
+                <p><strong>Description:</strong> At line 24, memory is accessed through rbx while it holds the hardcoded immediate 0xdeadbeef. Dereferencing a numeric address baked into the code is the classic wild-pointer pattern: the address is not validated, is not relocatable, and crashes or corrupts memory when the mapping does not exist. On bare metal this can be intentional memory-mapped I/O; in hosted code it is almost always a bug (for example an integer-to-pointer cast).</p>
+                <pre class="code-snippet">    mov qword ptr [rbx], 1     # store through the wild pointer</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Load the address from a symbol, linker-provided constant, or validated input instead of an immediate:
+
+    mov rdi, OFFSET my_buffer   ; MASM/Intel
+    lea rdi, [my_buffer]        ; NASM/Intel
+    lea rdi, .Lmy_data(%rip)    ; AT&amp;T, position independent
+
+If this line intentionally touches a fixed MMIO register, suppress it with: ; assemblomator-suppress ASM-X86-015</pre>
+                </div>
+            </div>
+            <div class="finding-detail" id="finding-10">
+                <h3><span class="severity-badge" style="background-color:#fd7e14;">High</span>
+                    Finding #10: ASM-X86-016 — Shift count masked by operand width (may be a no-op)</h3>
+                <table class="detail-table">
+                    <tr><td><strong>Category:</strong></td><td>Instruction Safety</td></tr>
+                    <tr><td><strong>File:</strong></td><td><code>C:\Users\DanielLiezrowice-ESL\.amp\in\assemblomator-demo\pricing_hot_loop.s</code></td></tr>
+                    <tr><td><strong>Line:</strong></td><td>34</td></tr>
+                </table>
+                <p><strong>Description:</strong> At line 34, a shift by 64 is applied to a 64-bit operand. The x86 shift family masks the count to the operand width (mod 64), so the effective shift is 0 — the instruction does nothing. Code that intends to clear or move bits this way silently keeps stale bits or shifts the wrong amount.</p>
+                <pre class="code-snippet">    shl rax, 64                # DEFECT: shift by 64 masks to 0 (no-op)</pre>
+                
+                <div class="fix-box">
+                    <h4>✅ Recommended Fix</h4>
+                    <pre>Use a shift count that fits the operand width, or replace a wider-than-width clear with the right construct:
+
+    shl eax, 16      ; shift by a count &lt; 32
+    mov eax, 0       ; clear the whole register
+    mov rax, 0       ; clear a 64-bit register
+
+If a count of exactly 32 or 64 was intentional (for example a bit offset computed by hand), rewrite it so the intent is visible.</pre>
+                </div>
+            </div>
+
+        <div class="footer">
+            <p><strong>ESL Assemblomator v1.0.2</strong> — Static Code Analysis for Assembly Language</p>
+            <p>Made by ESL's AILogicLab Division | <a href="https://ailogiclab.com/">ailogiclab.com</a></p>
+            <p>This report was generated automatically. © 2026 ESL. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>
