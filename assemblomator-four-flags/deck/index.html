@@ -49,6 +49,10 @@
     .term .p { color: var(--lime); } .term .c { color: var(--muted); } .term .k { color: var(--cyan); }
     .bignum { font-size: 200px; font-weight: 800; letter-spacing: -6px; }
     .cols { display: flex; gap: 60px; align-items: stretch; }
+    .shotframe { background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+      padding: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    .shotframe img { display: block; width: 100%; border-radius: 8px; }
+    .shotcap { font-size: 22px; color: var(--muted); margin-top: 12px; text-align: center; }
 
   html, body { width:auto; height:auto; overflow:visible; background:var(--paper); }
   .wrap { max-width:1980px; margin:0 auto; padding:60px 40px 120px; }
@@ -69,14 +73,20 @@ assembly&rdquo; checklist.</p>
 <section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S1 &middot; Title</div><div class="slide"><div class="brandbar"></div>
 <div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
 
-<div style="margin:auto 0; padding-top:60px;">
-  <div class="kicker">Demo &middot; answering the &ldquo;4 red flags&rdquo; post</div>
-  <h1>Catching assembly defects<br><span class="accent">before they ship.</span></h1>
-  <p class="sub">A hand-written x86-64 hot loop with 10 planted defects &mdash; scanned by
-  <b style="color:var(--ink)">ESL Assemblomator</b>, offline, in seconds.</p>
-  <p style="margin-top:46px;"><span class="sev crit">5 Critical</span>&nbsp;&nbsp;
-  <span class="sev high">5 High</span>&nbsp;&nbsp;
-  <span style="color:var(--lime); font-size:30px;">&#10003; corrected file scans clean</span></p>
+<div class="cols" style="align-items:center; flex:1;">
+  <div style="flex:1.05;">
+    <div class="kicker">Demo &middot; answering the &ldquo;4 red flags&rdquo; post</div>
+    <h1 style="font-size:84px;">Catching assembly defects<br><span class="accent">before they ship.</span></h1>
+    <p class="sub" style="font-size:32px;">A hand-written x86-64 hot loop with 10 planted defects &mdash; scanned by
+    <b style="color:var(--ink)">ESL Assemblomator</b>, offline, in seconds.</p>
+    <p style="margin-top:40px;"><span class="sev crit">5 Critical</span>&nbsp;&nbsp;
+    <span class="sev high">5 High</span>&nbsp;&nbsp;
+    <span style="color:var(--lime); font-size:30px;">&#10003; corrected file scans clean</span></p>
+  </div>
+  <div style="flex:1;">
+    <div class="shotframe"><img src="../slides/shot_scan.png" alt="ESL Assemblomator scan">
+      <div class="shotcap">The actual scan &mdash; ESL Assemblomator desktop app</div></div>
+  </div>
 </div>
 
 <div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
@@ -158,8 +168,10 @@ assembly&rdquo; checklist.</p>
       LOOP with uninitialized ECX &middot; no-op <code>SHL RAX, 64</code> &middot; PUSH/POP imbalance &middot;
       fall-through &middot; missing POP RBP &middot; clobbered RBX.</p></div>
     <div class="card"><h3>The scan</h3>
+      <p>Open the project in the <b style="color:var(--ink)">ESL Assemblomator desktop app</b>,
+      press <b style="color:var(--ink)">Run Analysis</b> &mdash; the same engine also runs headless:
       <pre style="font-size:26px; color:#cfe6ff;">run_corpus_qa.py demo/ x86-64 out/</pre>
-      <p style="margin-top:16px;">Headless CLI &mdash; same engine the GUI uses. Complete analysis, no suppressions.</p></div>
+      <p style="margin-top:16px;">Complete analysis, no suppressions.</p></div>
   </div>
 </div>
 
@@ -168,31 +180,47 @@ assembly&rdquo; checklist.</p>
 <div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
 
 <h2><span class="hot">5 Critical</span> findings &mdash; each one a crash waiting for a schedule</h2>
-<table>
-  <tr><th>Rule</th><th>Severity</th><th>Finding</th></tr>
-  <tr><td class="id">ASM-X86-004</td><td><span class="sev crit">Critical</span></td><td class="rule">RET in <b>timer_isr</b> instead of IRETQ &mdash; FLAGS corrupted on return</td></tr>
-  <tr><td class="id">ASM-X86-012</td><td><span class="sev crit">Critical</span></td><td class="rule"><b>price_update</b> falls through into the next function (missing RET)</td></tr>
-  <tr><td class="id">ASM-X86-011</td><td><span class="sev crit">Critical</span></td><td class="rule">PUSH/POP imbalance &mdash; <code>pop rdi</code> with nothing pushed</td></tr>
-  <tr><td class="id">ASM-X86-003</td><td><span class="sev crit">Critical</span></td><td class="rule">Standard prologue but no <code>POP RBP</code> &mdash; caller's frame destroyed</td></tr>
-  <tr><td class="id">ASM-X86-007</td><td><span class="sev crit">Critical</span></td><td class="rule"><code>DIV RCX</code> without zeroing RDX &mdash; wrong result or #DE fault</td></tr>
-</table>
-<p class="sub">Every finding: severity, category, code context, recommended fix, CWE where applicable.</p>
+<div class="cols">
+  <div style="flex:1.1;">
+    <table style="font-size:27px;">
+      <tr><th>Rule</th><th>Severity</th><th>Finding</th></tr>
+      <tr><td class="id">ASM-X86-004</td><td><span class="sev crit">Critical</span></td><td class="rule">RET in <b>timer_isr</b> instead of IRETQ &mdash; FLAGS corrupted on return</td></tr>
+      <tr><td class="id">ASM-X86-012</td><td><span class="sev crit">Critical</span></td><td class="rule"><b>price_update</b> falls through into the next function (missing RET)</td></tr>
+      <tr><td class="id">ASM-X86-011</td><td><span class="sev crit">Critical</span></td><td class="rule">PUSH/POP imbalance &mdash; <code>pop rdi</code> with nothing pushed</td></tr>
+      <tr><td class="id">ASM-X86-003</td><td><span class="sev crit">Critical</span></td><td class="rule">Standard prologue but no <code>POP RBP</code> &mdash; caller's frame destroyed</td></tr>
+      <tr><td class="id">ASM-X86-007</td><td><span class="sev crit">Critical</span></td><td class="rule"><code>DIV RCX</code> without zeroing RDX &mdash; wrong result or #DE fault</td></tr>
+    </table>
+    <p class="sub" style="font-size:27px; margin-top:20px;">Every finding: severity, category, code context, recommended fix.</p>
+  </div>
+  <div style="flex:1; display:flex; align-items:center;">
+    <div class="shotframe"><img src="../slides/shot_counters.png" alt="Severity counters">
+      <div class="shotcap">Live scan result: 5 Critical, 5 High &mdash; one click, about a second</div></div>
+  </div>
+</div>
 
 <div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
 </div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S6 &middot; 5 High findings</div><div class="slide"><div class="brandbar"></div>
 <div class="brand"><span><b>ESL</b> Assemblomator</span><span>Static analysis for assembly</span></div>
 
 <h2><span class="warm">5 High</span> findings &mdash; the silent ones</h2>
-<table>
-  <tr><th>Rule</th><th>Severity</th><th>Finding</th></tr>
-  <tr><td class="id">ASM-X86-016</td><td><span class="sev high">High</span></td><td class="rule"><code>SHL RAX, 64</code> &mdash; count masks to 0, <b>the instruction does nothing</b></td></tr>
-  <tr><td class="id">ASM-X86-014</td><td><span class="sev high">High</span></td><td class="rule"><code>LOOP</code> with ECX never initialized &mdash; unpredictable trip count</td></tr>
-  <tr><td class="id">ASM-X86-015</td><td><span class="sev high">High</span></td><td class="rule">Store through hardcoded <code>0xDEADBEEF</code> &mdash; wild pointer</td></tr>
-  <tr><td class="id">ASM-X86-006</td><td><span class="sev high">High</span></td><td class="rule"><code>REP MOVSQ</code> without CLD/STD &mdash; copy direction unknown</td></tr>
-  <tr><td class="id">ASM-X86-010</td><td><span class="sev high">High</span></td><td class="rule">Callee-saved <code>RBX</code> clobbered without save/restore</td></tr>
-</table>
-<p class="sub">ASM-X86-016 is the newest checker: x86 masks shift counts to the operand width
-&mdash; mod 64 in 64-bit mode, mod 32 otherwise. Intended clears silently keep stale bits.</p>
+<div class="cols">
+  <div style="flex:1.1;">
+    <table style="font-size:27px;">
+      <tr><th>Rule</th><th>Severity</th><th>Finding</th></tr>
+      <tr><td class="id">ASM-X86-016</td><td><span class="sev high">High</span></td><td class="rule"><code>SHL RAX, 64</code> &mdash; count masks to 0, <b>the instruction does nothing</b></td></tr>
+      <tr><td class="id">ASM-X86-014</td><td><span class="sev high">High</span></td><td class="rule"><code>LOOP</code> with ECX never initialized &mdash; unpredictable trip count</td></tr>
+      <tr><td class="id">ASM-X86-015</td><td><span class="sev high">High</span></td><td class="rule">Store through hardcoded <code>0xDEADBEEF</code> &mdash; wild pointer</td></tr>
+      <tr><td class="id">ASM-X86-006</td><td><span class="sev high">High</span></td><td class="rule"><code>REP MOVSQ</code> without CLD/STD &mdash; copy direction unknown</td></tr>
+      <tr><td class="id">ASM-X86-010</td><td><span class="sev high">High</span></td><td class="rule">Callee-saved <code>RBX</code> clobbered without save/restore</td></tr>
+    </table>
+    <p class="sub" style="font-size:27px;">ASM-X86-016 is the newest checker: x86 masks shift counts to the operand
+    width &mdash; mod 64 in 64-bit mode, mod 32 otherwise.</p>
+  </div>
+  <div style="flex:1; display:flex; align-items:center;">
+    <div class="shotframe"><img src="../slides/shot_rows.png" alt="Violations list">
+      <div class="shotcap">The violations list &mdash; rule IDs, lines, and plain-language titles</div></div>
+  </div>
+</div>
 
 <div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
 </div></section><section style="width:1920px; margin:40px auto; border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 22px 60px rgba(0,0,0,.35);"><div style="padding:18px 36px; font-size:24px; color:var(--muted); background:var(--panel); border-bottom:1px solid var(--line);">S7 &middot; Before / after</div><div class="slide"><div class="brandbar"></div>
@@ -200,19 +228,16 @@ assembly&rdquo; checklist.</p>
 
 <h2>Fix the defects, <span class="accent">the scan goes clean</span></h2>
 <div class="cols" style="align-items:center;">
-  <div style="flex:1; text-align:center;">
+  <div style="flex:0.9; text-align:center;">
     <div class="bignum hot">10</div>
-    <p style="font-size:34px; color:var(--muted);">findings in the original<br>5 Critical &middot; 5 High</p>
+    <p style="font-size:32px; color:var(--muted);">findings in the original<br>5 Critical &middot; 5 High</p>
   </div>
-  <div style="font-size:110px; color:var(--muted);">&rarr;</div>
-  <div style="flex:1; text-align:center;">
-    <div class="bignum" style="color:var(--lime);">0</div>
-    <p style="font-size:34px; color:var(--muted);">findings in the corrected file<br>analysis complete &middot; no suppressions</p>
+  <div style="font-size:100px; color:var(--muted);">&rarr;</div>
+  <div style="flex:1.4;">
+    <div class="shotframe"><img src="../slides/shot_fixed.png" alt="Clean scan">
+      <div class="shotcap">The corrected file &mdash; same scan, zero findings, no suppressions</div></div>
   </div>
 </div>
-<pre class="term" style="margin-top:30px;"><span class="p">PS&gt;</span> run_corpus_qa.py demo/ x86-64 out/
-<span class="c"># pricing_hot_loop.s       10 findings  (5 critical, 5 high)</span>
-<span class="c"># pricing_hot_loop_fixed.s  0 findings  &mdash; clean</span></pre>
 <p class="sub">Inline suppression: <code>; assemblomator-suppress ASM-X86-015 &ldquo;intentional MMIO&rdquo;</code> &mdash; audited, visible, never silent.</p>
 
 <div class="foot"><span>ESL AI LogicLab &middot; eswlab.com</span><span>demo &middot; x86-64 pricing loop</span></div>
