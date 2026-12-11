@@ -5,47 +5,54 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>You Don't Need to Write Assembly From Scratch — You Do Need to Review It | ESL Assemblomator</title>
 <meta name="description" content="A working answer to the '4 red flags when reading assembly' checklist: ESL Assemblomator scans a hand-written x86-64 hot loop with 10 planted defects — 5 Critical, 5 High — and the corrected file scans clean.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #edf6ff; --muted: #9fb2c9; --amber: #ffb21a; --orange: #ff7a1a;
-    --cyan: #00d9ff; --lime: #96e83f; --violet: #9b74ff; --red: #ff5252;
-    --paper: #060b17; --panel: #0d1728; --line: #263b57;
+    --esl-blue: #4f9efc; --esl-orange: #ffb20a; --patblue: #1b3385; --teal: #25c5c9;
+    --paper: #f7f9fd; --panel: #ffffff; --line: #dbe4f0; --ink: #101828; --muted: #666666;
+    --link: #1b6fd0; --accent-amber: #b25e00;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:var(--paper); color:var(--ink); font-family:'Segoe UI',Arial,sans-serif; line-height:1.65; }
-  .bar { height:8px; background:linear-gradient(90deg,var(--cyan),var(--violet),var(--amber),var(--orange)); }
-  main { max-width:980px; margin:0 auto; padding:56px 28px 120px; }
-  .kicker { color:var(--amber); text-transform:uppercase; letter-spacing:4px; font-size:15px; font-weight:600; }
-  h1 { font-size:clamp(34px,5vw,56px); line-height:1.1; margin:14px 0 22px; letter-spacing:-1px; }
-  h2 { font-size:clamp(24px,3.4vw,34px); margin:56px 0 16px; color:var(--cyan); }
-  h3 { font-size:21px; margin:30px 0 10px; color:var(--amber); }
-  p, li { font-size:18px; color:var(--muted); margin-bottom:14px; }
+  body { background:var(--paper); color:var(--ink); font-family:'Open Sans','Segoe UI',Arial,sans-serif; line-height:1.7; }
+  .bar { height:6px; background:linear-gradient(90deg,var(--esl-blue),var(--patblue) 55%,var(--esl-orange)); }
+  main { max-width:960px; margin:0 auto; padding:52px 28px 60px; }
+  .kicker { color:var(--accent-amber); text-transform:uppercase; letter-spacing:4px; font-size:14px; font-weight:700; font-family:'Roboto',Arial,sans-serif; }
+  h1 { font-family:'Roboto',Arial,sans-serif; font-weight:900; font-size:clamp(32px,4.8vw,50px); line-height:1.15; margin:14px 0 22px; color:var(--ink); }
+  h2 { font-family:'Roboto',Arial,sans-serif; font-weight:700; font-size:clamp(23px,3.2vw,31px); margin:52px 0 16px; color:var(--patblue); }
+  h3 { font-family:'Roboto',Arial,sans-serif; font-weight:700; font-size:20px; margin:28px 0 10px; color:var(--accent-amber); }
+  p, li { font-size:17.5px; color:var(--muted); margin-bottom:14px; }
   p strong, li strong { color:var(--ink); }
-  a { color:var(--cyan); }
-  .lead { font-size:21px; color:var(--ink); }
-  .pill { display:inline-block; font-weight:700; font-size:14px; padding:4px 14px; border-radius:999px; margin-right:8px; }
-  .crit { color:#ffd7d7; background:rgba(255,82,82,.18); border:1px solid rgba(255,82,82,.55); }
-  .high { color:#ffe9c2; background:rgba(255,178,26,.16); border:1px solid rgba(255,178,26,.5); }
-  .ok { color:#d8ffcf; background:rgba(150,232,63,.14); border:1px solid rgba(150,232,63,.5); }
+  a { color:var(--link); text-decoration:none; border-bottom:1px solid rgba(27,111,208,.35); }
+  a:hover { border-bottom-color:var(--link); }
+  .lead { font-size:20px; color:var(--ink); }
+  .pill { display:inline-block; font-weight:700; font-size:13.5px; padding:4px 14px; border-radius:999px; margin-right:8px; }
+  .crit { color:#b42318; background:rgba(207,46,46,.09); border:1px solid rgba(207,46,46,.45); }
+  .high { color:var(--accent-amber); background:rgba(255,178,10,.16); border:1px solid rgba(226,155,0,.55); }
+  .ok { color:#1a7f37; background:rgba(34,176,65,.1); border:1px solid rgba(34,176,65,.5); }
   table { width:100%; border-collapse:collapse; font-size:15.5px; margin:20px 0; }
   th { text-align:left; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-size:12.5px;
-       padding:10px 12px; border-bottom:2px solid var(--line); }
+       padding:10px 12px; border-bottom:2px solid var(--patblue); }
   td { padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
-  td.id { color:var(--cyan); font-family:Consolas,monospace; white-space:nowrap; }
+  td.id { color:var(--link); font-family:Consolas,monospace; white-space:nowrap; }
   td.rule { color:var(--ink); }
-  pre { background:#04091a; border:1px solid var(--line); border-radius:12px; padding:18px 22px;
+  pre { background:#0b1526; border:1px solid #22345a; border-radius:12px; padding:18px 22px;
         font-family:Consolas,'Cascadia Mono',monospace; font-size:14.5px; line-height:1.55;
-        color:#cfe6ff; overflow-x:auto; margin:18px 0; }
-  pre .c { color:var(--muted); } pre .k { color:var(--cyan); } pre .p { color:var(--lime); } pre .w { color:var(--red); }
-  code { font-family:Consolas,monospace; color:var(--amber); background:rgba(255,178,26,.08); padding:1px 6px; border-radius:5px; }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:26px 30px; margin:26px 0; }
+        color:#cfe0f5; overflow-x:auto; margin:18px 0; }
+  pre .c { color:#8fa6c4; } pre .k { color:#7cb8ff; } pre .p { color:#ffd27d; } pre .w { color:#ff8f8f; }
+  code { font-family:Consolas,monospace; color:var(--accent-amber); background:rgba(255,178,10,.12); padding:1px 6px; border-radius:5px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:24px 28px; margin:26px 0;
+           box-shadow:0 1px 3px rgba(16,24,40,.06); }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; }
-  video { width:100%; border-radius:14px; border:1px solid var(--line); margin:20px 0; background:#000; }
+  video { width:100%; border-radius:12px; border:1px solid var(--line); margin:20px 0; background:#000; display:block; }
   .meta { font-size:13.5px; color:var(--muted); }
-  .foot { margin-top:70px; padding-top:26px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .foot { margin-top:70px; background:#000; border-radius:14px; padding:28px 30px; font-size:14px; color:#9fb2c9; }
+  .foot img { height:54px; display:block; margin-bottom:16px; }
+  .foot p { color:#9fb2c9; margin-bottom:0; }
   .flag { display:flex; gap:16px; align-items:flex-start; margin-bottom:14px; }
-  .flag .n { min-width:44px; height:44px; border-radius:12px; background:rgba(0,217,255,.1); border:1px solid var(--line);
-             color:var(--cyan); font-weight:700; font-size:22px; display:flex; align-items:center; justify-content:center; }
+  .flag .n { min-width:44px; height:44px; border-radius:12px; background:#ecf0fb; border:1px solid var(--line);
+             color:var(--patblue); font-weight:700; font-size:22px; display:flex; align-items:center; justify-content:center; }
 </style>
 </head>
 <body>
@@ -144,8 +151,8 @@ loop counter, an <code>XOR</code> clear instead of the no-op shift, a matched
 <code>PUSH RBX/POP RBX</code>, and an explicit <code>CALL</code> instead of fall-through &mdash;
 scans <strong>zero findings</strong>, with analysis marked complete and no suppressions.</p>
 
-<video controls preload="metadata" poster="slides/s1.png">
-  <source src="video/assemblomator-four-flags-demo.mp4" type="video/mp4">
+<video controls preload="metadata" poster="../slides/s1.png">
+  <source src="../video/assemblomator-four-flags-demo.mp4" type="video/mp4">
 </video>
 <p class="meta">Narrated walkthrough (3:02): the four flags, the demo, the findings, the clean re-scan.
 British narration, subtitles burned in.</p>
@@ -172,17 +179,18 @@ British narration, subtitles burned in.</p>
 <h2>Reproduce it</h2>
 <p>Everything is public and reproducible:</p>
 <ul>
-  <li><strong>Demo sources:</strong> <a href="demo/pricing_hot_loop.s">pricing_hot_loop.s</a> (10 defects) and
-      <a href="demo/pricing_hot_loop_fixed.s">pricing_hot_loop_fixed.s</a> (clean)</li>
-  <li><strong>Raw results:</strong> <a href="results/scan.json">scan.json</a>,
-      <a href="results/scan_summary.md">scan_summary.md</a>,
-      <a href="results/analysis_report.html">analysis_report.html</a> (the full HTML report the tool writes)</li>
+  <li><strong>Demo sources:</strong> <a href="../demo/pricing_hot_loop.s">pricing_hot_loop.s</a> (10 defects) and
+      <a href="../demo/pricing_hot_loop_fixed.s">pricing_hot_loop_fixed.s</a> (clean)</li>
+  <li><strong>Raw results:</strong> <a href="../results/scan.json">scan.json</a>,
+      <a href="../results/scan_summary.md">scan_summary.md</a>,
+      <a href="../results/analysis_report.html">analysis_report.html</a> (the full HTML report the tool writes)</li>
   <li><strong>Slide deck:</strong> <a href="../deck/">9-slide deck</a></li>
-  <li><strong>Video:</strong> <a href="video/assemblomator-four-flags-demo.mp4">MP4 download</a> (also on YouTube, link in the article's social post)</li>
+  <li><strong>Video:</strong> <a href="../video/assemblomator-four-flags-demo.mp4">MP4 download</a> (also on YouTube, link in the article's social post)</li>
   <li><strong>Product:</strong> <a href="https://eswlab.com/products/esl-ailogiclabs/assemblomator/">eswlab.com &middot; Assemblomator</a></li>
 </ul>
 
 <div class="foot">
+  <img src="../../ESL_Logo.png" alt="ESL — Engineering Software Lab">
   <p>ESL Assemblomator &mdash; static code analysis for assembly language. Part of the ESL AI LogicLab
   line, alongside SBOMator and FixCreator. This demo was produced with an AI agent (Amp) that wrote
   the demo files, ran the analyzer, and authored this page; the analyzer and its findings are
