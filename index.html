@@ -1276,6 +1276,16 @@
   var noresults = document.getElementById('noresults');
   var activeCat = 'all';
 
+  // Shareable state: ?q=<term>&cat=<section id> restores the search, and
+  // apply() keeps the URL in sync so a copied link shows the same results.
+  var params = new URLSearchParams(location.search);
+  var initQ = params.get('q') || '';
+  var initCat = params.get('cat');
+  for (var p = 0; p < chips.length; p++) {
+    if (chips[p].getAttribute('data-cat') === initCat) activeCat = initCat;
+  }
+  q.value = initQ;
+
   function apply() {
     var term = q.value.trim().toLowerCase();
     var shown = 0;
@@ -1302,6 +1312,14 @@
       : '';
     for (var k = 0; k < chips.length; k++) {
       chips[k].classList.toggle('is-active', chips[k].getAttribute('data-cat') === activeCat);
+    }
+    if (window.history && history.replaceState) {
+      var usp = new URLSearchParams();
+      var raw = q.value.trim();
+      if (raw) usp.set('q', raw);
+      if (activeCat !== 'all') usp.set('cat', activeCat);
+      var qs = usp.toString();
+      history.replaceState(null, '', location.pathname + location.hash + (qs ? '?' + qs : ''));
     }
   }
 
