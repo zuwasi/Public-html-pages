@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Requirements Traceability Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f4eedc; --panel:#fbf8ee; --panel2:#ece4cc; --line:#b9ae90;
+    --text:#1d1a16; --dim:#6b6353;
+    --blue:#12457a; --accent:#1d6bd0; --green:#1e7d33; --red:#b8322a;
+    --orange:#e8a317; --amber:#8a5e00;
+  }
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:'Inter',system-ui,sans-serif}
+  #deck{height:100vh;width:100vw;position:relative}
+  .slide{position:absolute;inset:0;width:100vw;height:100vh;padding:14vh 6vw 7vh;
+    display:flex;flex-direction:column;justify-content:center;
+    transform:translateX(100vw);transition:transform .45s cubic-bezier(.4,0,.2,1);
+    will-change:transform}
+  .slide.active{transform:translateX(0)}
+  .slide.prev{transform:translateX(-100vw)}
+  h1{font-size:clamp(34px,5.2vw,64px);font-weight:800;line-height:1.12;letter-spacing:-.5px}
+  h2{font-size:clamp(26px,3.6vw,44px);font-weight:700;line-height:1.15;letter-spacing:-.3px;margin-bottom:3.5vh}
+  .kicker{font-size:clamp(12px,1.3vw,15px);font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin-bottom:2vh}
+  p.lead{font-size:clamp(16px,2vw,24px);color:var(--dim);line-height:1.5;max-width:62ch}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:3vw;margin-top:2vh}
+  .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8vw;margin-top:2vh}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2.6vh 1.6vw;
+    box-shadow:0 1px 4px rgba(29,26,22,.08)}
+  .card h3{font-size:clamp(14px,1.5vw,19px);font-weight:700;margin-bottom:1.2vh;color:var(--blue)}
+  .card p,.card li{font-size:clamp(12.5px,1.25vw,16px);color:var(--dim);line-height:1.55}
+  .card ul{list-style:none}
+  .card li{padding:.9vh 0;border-bottom:1px solid var(--line)}
+  .card li:last-child{border-bottom:none}
+  .card li b{color:var(--text);font-weight:600}
+  code,.cmd{font-family:Consolas,'Cascadia Mono',monospace}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#1b3f73;font-size:.86em}
+  .cmd{display:block;background:#f6efdc;border:1px solid #d9d0b8;border-radius:8px;
+    padding:1.4vh 1.2vw;margin:1vh 0;font-size:clamp(11.5px,1.15vw,15px);color:#12457a;white-space:pre-wrap;word-break:break-all}
+  .map{margin-top:1vh}
+  .maprow{display:flex;align-items:flex-start;justify-content:center}
+  .maprow2{margin-top:.4vh}
+  .mapnode{width:12.5vw;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:1.2vh .6vw;text-align:center;box-shadow:0 1px 4px rgba(29,26,22,.08)}
+  .mapnode img{width:6.8vw;height:6.8vw;border-radius:12px;display:block;margin:0 auto .8vh;background:#ffffff;object-fit:cover}
+  .mapnode span{display:block;font-size:clamp(10.5px,1.05vw,14px);color:var(--dim);line-height:1.35}
+  .mapnode small{font-size:.72em;color:var(--dim)}
+  .mapnode.small{width:auto;padding:.8vh .5vw}
+  .harrow{width:3.5vw;text-align:center;color:var(--accent);font-size:clamp(18px,2.4vw,32px);
+    font-weight:700;align-self:center}
+  .slot{width:12.5vw;display:flex;justify-content:center}
+  .vlink{color:var(--accent);font-size:clamp(14px,1.8vw,24px);font-weight:700;line-height:1}
+  .vlink small{display:block;font-size:clamp(9px,.85vw,12px);color:var(--dim);font-weight:600;margin-top:.2vh}
+  .maprow2 .mapnode{background:var(--panel);border:1px solid var(--line)}
+  .tag{display:inline-block;font-size:clamp(10px,1vw,13px);font-weight:700;letter-spacing:.5px;
+    padding:.35em .8em;border-radius:20px;margin-right:.5em}
+  .tag.g{background:rgba(30,125,51,.12);color:var(--green)}
+  .tag.r{background:rgba(184,50,42,.12);color:var(--red)}
+  .tag.a{background:rgba(232,163,23,.22);color:var(--amber)}
+  .tag.b{background:rgba(18,69,122,.10);color:var(--blue)}
+  .tag.p{background:rgba(232,163,23,.22);color:var(--amber)}
+  .big{font-size:clamp(40px,6vw,80px);font-weight:800;line-height:1}
+  table{border-collapse:collapse;width:100%;margin-top:1.5vh}
+  th,td{padding:1.1vh 1vw;text-align:left;font-size:clamp(11.5px,1.2vw,15px);border-bottom:1px solid var(--line)}
+  th{color:var(--amber);font-weight:700;text-transform:uppercase;font-size:clamp(10px,.9vw,12px);letter-spacing:1px}
+  td b{color:var(--text)}
+  td{color:var(--dim)}
+  tr.gap td{background:rgba(184,50,42,.09)}
+  tr.fail td{background:rgba(184,50,42,.05)}
+  .note{background:rgba(232,163,23,.16);border:1px solid rgba(138,94,0,.35);border-radius:10px;
+    padding:1.4vh 1.2vw;font-size:clamp(11.5px,1.2vw,15px);color:var(--amber);margin-top:2vh}
+  .ok-note{background:rgba(30,125,51,.10);border:1px solid rgba(30,125,51,.35);border-radius:10px;
+    padding:1.4vh 1.2vw;font-size:clamp(11.5px,1.2vw,15px);color:var(--green);margin-top:2vh}
+  .kpi{display:inline-block;margin-right:3vw;text-align:left}
+  .kpi .v{font-size:clamp(30px,4.5vw,56px);font-weight:800}
+  .kpi .l{font-size:clamp(10px,1vw,13px);color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;margin-top:.5vh}
+  .brandbar{position:absolute;top:3vh;right:3vw;display:flex;align-items:center;gap:1vw;z-index:5}
+  .brandbar img{height:4.2vh;min-height:26px;width:auto;display:block}
+  .brandbar .sep{width:1px;height:3.4vh;background:var(--line)}
+  .nav{position:fixed;bottom:3vh;width:44px;height:44px;border-radius:50%;
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    font-size:20px;cursor:pointer;z-index:10;opacity:.85}
+  .nav:hover{opacity:1}
+  .nav.hidden{display:none}
+  #prev{left:2vw}#next{right:2vw}
+  #fsbtn{position:fixed;bottom:3vh;left:50%;transform:translateX(-50%);width:44px;height:44px;
+    border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);
+    cursor:pointer;z-index:10;opacity:.85;display:flex;align-items:center;justify-content:center}
+  #bar{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--orange));
+    z-index:20;transition:width .4s}
+  #counter{position:fixed;bottom:3.6vh;left:50%;transform:translateX(-50%) translateY(34px);
+    font-size:12px;color:var(--dim);letter-spacing:1px}
+  #hint{position:fixed;top:2vh;left:50%;transform:translateX(-50%);font-size:12px;color:var(--dim);
+    letter-spacing:.5px;z-index:10;transition:opacity .6s}
+  #hint.gone{opacity:0}
+</style>
+<link rel="stylesheet" href="assets/notebook.css">
+</head>
+<body>
+<div class="nb-head"><div class="nb-meta"><span>Engineering Software Lab (ESL) &middot; Requirements Traceability Demo</span><span>StrictDoc &rarr; C/C++test &rarr; DTP</span></div><div class="nb-rule"></div><div class="nb-logos"><img src="assets/esl-logo.png" alt="ESL"><span class="nbsep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"><span class="nbsep"></span><img src="assets/strictdoc-logo.svg" alt="StrictDoc"><span class="nbsdoc">StrictDoc</span><span class="nbtag">Open-source requirements &middot; Apache 2.0</span></div></div>
+<div id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">Live Demo · Requirements Traceability</div>
+  <h1>From Requirement<br>to Verified Test</h1>
+  <p class="lead" style="margin-top:2.5vh">A complete traceability flow for an embedded target-tracking firmware:
+  requirements authored in StrictDoc, linked to Parasoft C/C++test unit tests,
+  and visualized end to end in Parasoft DTP.</p>
+  <div class="nb-biglogos"><img src="assets/esl-logo.png" alt="ESL"><span class="nbsep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"><span class="nbsep"></span><img src="assets/strictdoc-logo.svg" alt="StrictDoc"><span class="nbsdoc">StrictDoc</span></div>
+  <div style="margin-top:4vh">
+    <span class="tag b">StrictDoc</span><span class="tag b">C/C++test</span><span class="tag b">DTP 2026.2</span>
+  </div>
+</section>
+
+<!-- 2 WHY -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">Why traceability</div>
+  <h2>Safety-critical software must prove<br>every requirement is tested</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>The audit question</h3>
+      <p>Show that requirement <b>REQ-002 Sensor Quality Flag</b> is verified by a passing test.
+      Manual evidence gathering in documents takes days and goes stale the moment code changes.</p>
+    </div>
+    <div class="card">
+      <h3>The automated answer</h3>
+      <p>Requirements live in one source of truth. Tests carry a one-line link to the requirement.
+      Results flow to DTP, which answers the question <b>live, on every run</b>.</p>
+    </div>
+  </div>
+  <div class="ok-note">DO-178C / ISO 26262 style verification evidence, generated by the pipeline instead of written by hand.</div>
+</section>
+
+<!-- 3 FLOW MAP -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">The traceability flow</div>
+  <h2>Eight steps, three tools, one story</h2>
+  <div class="map">
+    <div class="maprow">
+      <div class="mapnode"><img src="assets/icon-sdoc.png" alt=""><span><b>StrictDoc</b><br><small>author REQ-001..010</small></span></div>
+      <div class="harrow">&#8594;</div>
+      <div class="mapnode"><img src="assets/icon-csv.png" alt=""><span><b>Export CSV</b><br><small>req-id, name, url</small></span></div>
+      <div class="harrow">&#8594;</div>
+      <div class="mapnode"><img src="assets/icon-dtp.png" alt=""><span><b>DTP</b><br><small>external system ingest</small></span></div>
+    </div>
+    <div class="maprow maprow2">
+      <div class="slot"><div class="vlink">&#8595;<small>HTML docs</small></div></div>
+      <div class="slot"><div class="vlink">&#8595;<small>@req links</small></div></div>
+      <div class="slot"><div class="vlink">&#8595;<small>widgets + report</small></div></div>
+    </div>
+    <div class="maprow">
+      <div class="mapnode"><img src="assets/icon-ide.png" alt=""><span><b>C/C++test</b><br><small>Requirements view</small></span></div>
+      <div class="harrow">&#8594;</div>
+      <div class="mapnode"><img src="assets/icon-parasoft.png" alt=""><span><b>Unit tests</b><br><small>// @req REQ-xxx</small></span></div>
+      <div class="harrow">&#8594;</div>
+      <div class="mapnode"><img src="assets/icon-trace.png" alt=""><span><b>Traceability</b><br><small>pass / fail / gap</small></span></div>
+    </div>
+  </div>
+  <div class="ok-note" style="margin-top:3vh">Everything in this flow runs automatically, on every build &mdash; no evidence is written by hand.</div>
+</section>
+
+<!-- 4 THE REQUIREMENTS -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">The requirement set</div>
+  <h2>Ten requirements, one deliberate gap</h2>
+  <table>
+    <tr><th>ID</th><th>Requirement</th><th>Test link</th><th>Status</th></tr>
+    <tr class="fail"><td><b>REQ-001</b></td><td>Sensor Range Rejection</td><td>3 tests</td><td><span class="tag r">1 FAIL</span><span class="tag g">2 PASS</span></td></tr>
+    <tr class="fail"><td><b>REQ-002</b></td><td>Sensor Quality Flag</td><td>1 test</td><td><span class="tag r">FAIL</span></td></tr>
+    <tr class="fail"><td><b>REQ-003</b></td><td>Collision Time Finiteness</td><td>1 test</td><td><span class="tag r">FAIL</span></td></tr>
+    <tr><td><b>REQ-004</b></td><td>Track Prediction</td><td>1 test</td><td><span class="tag g">PASS</span></td></tr>
+    <tr><td><b>REQ-005</b></td><td>Threat Classification</td><td>1 test</td><td><span class="tag g">PASS</span></td></tr>
+    <tr><td><b>REQ-006</b></td><td>Mission State Transitions</td><td>1 test</td><td><span class="tag g">PASS</span></td></tr>
+    <tr><td><b>REQ-007</b></td><td>Undefined Event Handling</td><td>1 test</td><td><span class="tag g">PASS</span></td></tr>
+    <tr><td><b>REQ-008</b></td><td>Anomaly Rate Detection</td><td>1 test</td><td><span class="tag g">PASS</span></td></tr>
+    <tr><td><b>REQ-009</b></td><td>Health Aggregation</td><td>1 test</td><td><span class="tag g">PASS</span></td></tr>
+    <tr class="gap"><td><b>REQ-010</b></td><td>Safe Shutdown</td><td>&mdash;</td><td><span class="tag r">NOT COVERED</span></td></tr>
+  </table>
+</section>
+
+<!-- 5 STRICTDOC -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">Step 1 · Author</div>
+  <h2>Requirements live in StrictDoc</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>One source of truth</h3>
+      <p>Plain-text grammar, versioned in Git, readable by humans and tools.
+      Each requirement has a stable UID, a title, and a testable statement.</p>
+      <div class="cmd">[REQUIREMENT]
+UID: REQ-002
+TITLE: Sensor Quality Flag
+STATEMENT:
+The system shall set the quality flag
+on a sensor reading only when the
+reading passes validation.</div>
+    </div>
+    <div class="card">
+      <h3>Publish</h3>
+      <p>StrictDoc exports a browsable HTML document and a CSV file. The CSV is what DTP ingests;
+      the HTML gives auditors a clickable requirements document.</p>
+      <div class="cmd">strictdoc export docs --output-dir output/html
+--project-title "Demo Requirements"
+--formats html</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 BRIDGE -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">Step 2 · Bridge</div>
+  <h2>DTP ingests the CSV as an external system</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>External System: Demo Requirements</h3>
+      <p>Project association: <b>DemoProject</b> &#8596; <code>requirements.csv</code>.
+      Columns: <code>req-id</code>, <code>req-name</code>, <code>req-url</code>.
+      The URL links each requirement back to its section in the StrictDoc HTML.</p>
+    </div>
+    <div class="card">
+      <h3>Why this matters</h3>
+      <p>The requirement list in DTP is no longer hand-maintained. It is a build artifact,
+      regenerated from source on every change, with stable UIDs that tests reference.</p>
+      <div class="cmd">http://localhost:8085/requirements.csv</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 @REQ -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">Step 3 · Link</div>
+  <h2>One comment line links a test to a requirement</h2>
+  <div class="card" style="margin-top:1vh">
+    <div class="cmd">/* CPPTEST_TEST_CASE_BEGIN test_negative_value_rejected */
+/* @req REQ-001 */
+void test_negative_value_rejected(void)
+{
+    /* rejects a reading below the valid range */
+    TEST_ASSERT_EQUAL(0, app_validate_sensor(-5, 50));
+}
+/* CPPTEST_TEST_CASE_END test_negative_value_rejected */</div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h3>Inside the markers</h3>
+      <p>The <code>@req</code> tag sits between C/C++test's test case markers,
+      so it travels with the test result into DTP.</p>
+    </div>
+    <div class="card">
+      <h3>Visible in the IDE</h3>
+      <p>The C/C++test Requirements view shows each imported requirement,
+      its tests, and marks REQ-010 with an icon: <b>no test covers it</b>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 RUN -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">Step 4 · Run and publish</div>
+  <h2>One script runs the tests and reports to DTP</h2>
+  <div class="cmd">cpptestcli -data workspace -config "builtin://Run Unit Tests"
+-settings local.settings.properties -bdf hello.bdf</div>
+  <div class="cols">
+    <div class="card">
+      <h3>Association reporting on</h3>
+      <p><code>report.associations=true</code> and <code>report.location.tags=true</code>
+      in the settings file send the requirement links with the results.</p>
+    </div>
+    <div class="card">
+      <h3>Straight into the build</h3>
+      <p>Results publish to DTP project <b>DemoProject</b>, build <b>DemoProject-2026-12-17</b>
+      &mdash; the same build the rest of the pipeline reports into.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 DTP LIVE -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">Step 5 · See it</div>
+  <h2>Traceability in DTP</h2>
+  <div class="cols3">
+    <div class="card">
+      <h3><span class="tag b">LIVE</span> Requirements widgets</h3>
+      <p>Requirement list with test counts and status per requirement.
+      REQ-010 shows as a requirement with <b>zero tests</b>.</p>
+    </div>
+    <div class="card">
+      <h3><span class="tag b">LIVE</span> Test Explorer drill-down</h3>
+      <p>Open REQ-001: three tests, one red.
+      Click through to the failing test and its stack trace.</p>
+    </div>
+    <div class="card">
+      <h3><span class="tag b">LIVE</span> Traceability report</h3>
+      <p>The generated document maps every requirement to its verifying tests &mdash;
+      the audit artifact, produced automatically.</p>
+    </div>
+  </div>
+  <div class="note">Live demo on this machine: https://localhost:8443 &mdash; project DemoProject, filter DemoProject.</div>
+</section>
+
+<!-- 10 GAP STORY -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">The story the data tells</div>
+  <h2>Three findings before you write a line of code</h2>
+  <div class="cols3">
+    <div class="card">
+      <h3><span class="big" style="color:var(--red)">1</span></h3>
+      <p><b>REQ-010 Safe Shutdown has no test.</b> The coverage gap is visible the moment
+      the requirement enters DTP &mdash; before it becomes a field failure.</p>
+    </div>
+    <div class="card">
+      <h3><span class="big" style="color:var(--red)">2</span></h3>
+      <p><b>REQ-002 and REQ-003 fail.</b> The quality flag is set on invalid readings and
+      time-to-collision divides by zero. Exactly the seeded defects from the earlier demo.</p>
+    </div>
+    <div class="card">
+      <h3><span class="big" style="color:var(--red)">3</span></h3>
+      <p><b>REQ-001 is partially verified.</b> One of its three tests fails:
+      a negative sensor value is accepted when it must be rejected.</p>
+    </div>
+  </div>
+  <div class="ok-note">Fix the code, rerun the same command, and the widgets flip green &mdash; evidence refreshes itself.</div>
+</section>
+
+<!-- 11 CLOSE -->
+<section class="slide">
+  <div class="brandbar"><img src="assets/esl-logo.png" alt="ESL"><span class="sep"></span><img src="assets/parasoft-logo.png" alt="Parasoft"></div>
+  <div class="kicker">What this proves</div>
+  <h2>Traceability that maintains itself</h2>
+  <div style="margin-top:2vh">
+    <span class="kpi"><span class="v" style="color:var(--blue)">10</span><div class="l">requirements</div></span>
+    <span class="kpi"><span class="v" style="color:var(--blue)">11</span><div class="l">linked tests</div></span>
+    <span class="kpi"><span class="v" style="color:var(--red)">3</span><div class="l">findings surfaced</div></span>
+    <span class="kpi"><span class="v" style="color:var(--green)">1</span><div class="l">command to refresh</div></span>
+  </div>
+  <p class="lead" style="margin-top:4vh">Requirements in StrictDoc. Links in code. Evidence in DTP.
+  The audit trail is a byproduct of running the tests you were going to run anyway.</p>
+  <div style="margin-top:3vh">
+    <span class="tag g">Parasoft C/C++test</span><span class="tag g">Parasoft DTP</span><span class="tag g">StrictDoc</span>
+  </div>
+</section>
+
+</div>
+
+<button class="nav" id="prev">&lsaquo;</button>
+<button class="nav" id="next">&rsaquo;</button>
+<button id="fsbtn" title="Fullscreen (F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<div id="bar"></div>
+<div id="counter">1 / 11</div>
+<div id="hint">&larr; Swipe or space to navigate &rarr; &nbsp;&middot;&nbsp; press F for fullscreen</div>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const bar=document.getElementById('bar'),counter=document.getElementById('counter');
+  const prevBtn=document.getElementById('prev'),nextBtn=document.getElementById('next');
+  const hint=document.getElementById('hint');
+  let i=0,total=slides.length;
+  function render(){
+    slides.forEach((s,k)=>{
+      s.classList.toggle('active',k===i);
+      s.classList.toggle('prev',k<i);
+    });
+    bar.style.width=((i+1)/total*100)+'%';
+    counter.textContent=(i+1)+' / '+total;
+    prevBtn.classList.toggle('hidden',i===0);
+    nextBtn.classList.toggle('hidden',i===total-1);
+    hint.classList.add('gone');
+  }
+  function go(d){const n=Math.min(total-1,Math.max(0,i+d));if(n!==i){i=n;render();}}
+  prevBtn.addEventListener('click',()=>go(-1));
+  nextBtn.addEventListener('click',()=>go(1));
+  const fsbtn=document.getElementById('fsbtn');
+  function toggleFS(){
+    if(document.fullscreenElement){document.exitFullscreen();}
+    else{document.documentElement.requestFullscreen().catch(()=>{});}
+  }
+  fsbtn.addEventListener('click',toggleFS);
+  document.addEventListener('dblclick',e=>{if(!e.target.closest('.nav')&&!e.target.closest('#fsbtn'))toggleFS();});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1);}
+    else if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
+    else if(e.key==='f'||e.key==='F'){e.preventDefault();toggleFS();}
+    else if(e.key==='Home'){i=0;render();}
+    else if(e.key==='End'){i=total-1;render();}
+  });
+  let tx=null;
+  document.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;},{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>50)go(dx<0?1:-1);tx=null;
+  },{passive:true});
+  let dragging=false,dx0=0;
+  document.addEventListener('mousedown',e=>{if(e.target.closest('.nav'))return;dragging=true;dx0=e.clientX;});
+  document.addEventListener('mouseup',e=>{
+    if(!dragging)return;dragging=false;
+    const dx=e.clientX-dx0;if(Math.abs(dx)>60)go(dx<0?1:-1);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

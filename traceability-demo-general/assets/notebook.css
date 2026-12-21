@@ -1,0 +1,42 @@
+/* ===== ESL notebook redesign overlay (sbomator-cra look) =====
+   Appended last in <head> so it wins the cascade.
+   Black rule on top, ruled notebook-paper background, punch holes,
+   monospace metadata line, big logo band, typewriter headings. */
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
+:root{ --ink:#14120e; --paper:#f3efe2; --rule:#e0d9c2; --stampred:#b3261e; }
+html,body{
+  background:
+    radial-gradient(circle 8px at 44px 14vh, #d9d3be 7.2px, rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 50vh, #d9d3be 7.2px, rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 86vh, #d9d3be 7.2px, rgba(0,0,0,0) 8px),
+    repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 35px, var(--rule) 35px 36.5px),
+    var(--paper) !important;
+}
+#bar,#hint,#counter,.nav,#fsbtn{ display:none !important; }
+.brandbar{ display:none !important; }
+.nb-head{ position:fixed; top:0; left:0; right:0; z-index:60; pointer-events:none; }
+.nb-meta{ display:flex; justify-content:space-between; align-items:baseline;
+  padding:16px 56px 10px; font-family:'Courier Prime',Consolas,monospace;
+  font-size:15px; font-weight:700; letter-spacing:2.5px; color:var(--ink);
+  text-transform:uppercase; }
+.nb-rule{ height:3px; background:var(--ink); margin:0 56px; }
+.nb-logos{ display:flex; align-items:center; gap:26px; padding:14px 56px 0; }
+.nb-logos img{ height:66px; width:auto; display:block; }
+.nb-logos .nbsep{ width:2px; height:46px; background:var(--ink); opacity:.5; }
+.nb-logos .nbtag{ font-family:'Courier Prime',Consolas,monospace; font-size:14px;
+  font-weight:700; letter-spacing:2px; color:var(--stampred);
+  text-transform:uppercase; margin-left:auto; }
+h1,h2{ font-family:'Courier Prime','Cascadia Mono',monospace !important;
+  letter-spacing:0 !important; }
+.kicker{ color:var(--stampred) !important;
+  font-family:'Courier Prime',Consolas,monospace !important; }
+.nb-biglogos{ display:flex; align-items:center; gap:2vw; margin:4vh 0 1vh; }
+.nb-biglogos img{ height:96px; width:auto; display:block; }
+.nb-biglogos .nbsep{ width:3px; height:72px; background:var(--ink); opacity:.5; }
+.nb-logos .nbsdoc{ font-family:'Courier Prime',Consolas,monospace; font-size:30px;
+  font-weight:700; color:var(--ink); margin-left:-16px; letter-spacing:1px; }
+.nb-biglogos img{ height:110px; }
+.nb-biglogos .nbsdoc{ font-family:'Courier Prime',Consolas,monospace; font-size:44px;
+  font-weight:700; color:var(--ink); margin-left:-24px; }
+.map{ zoom:1.08; }
+.slide:first-of-type{ align-items:center !important; }
