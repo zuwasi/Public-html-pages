@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SCD ThreadX 6.5.2 RISC-V Heisenbug Pinpoint Dashboard</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #131a2e; --panel2: #19223b; --border: #2a3554;
+    --text: #e6ecf8; --muted: #93a3c4; --red: #ef4444; --green: #22c55e; --amber: #f59e0b; --cyan: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 20px 28px; }
+  h1 { margin:0 0 6px; font-size: 24px; letter-spacing: -0.3px; }
+  .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 18px; }
+  .grid-3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+  .grid-2 { display:grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.6px; }
+  .run-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; display:flex; justify-content:space-between; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+  .pill-red { background:#ef444422; color:#fca5a5; border:1px solid #ef444455; }
+  .pill-green { background:#22c55e22; color:#86efac; border:1px solid #22c55e55; }
+  .pill-cyan { background:#38bdf822; color:#7dd3fc; border:1px solid #38bdf855; }
+  pre { margin:0; background:#090d1a; border:1px solid #1e2943; border-radius:6px; padding:10px; font-family:'Cascadia Code',Consolas,monospace; font-size:11.5px; line-height:1.45; overflow:auto; max-height:210px; color:#cbd5e1; }
+  .step-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  .step-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px; }
+  .badge { font-size:10.5px; padding:2px 7px; border-radius:4px; font-weight:700; margin-right:6px; }
+  .step-title { font-weight:700; font-size:14.5px; }
+  .step-meta { font-family:Consolas,monospace; font-size:12px; color:var(--cyan); }
+  .step-explain { margin: 4px 0 8px; font-size:13px; color:#d5dff2; line-height:1.45; }
+  .code-box { background:#090d1a; border:1px solid #22304d; border-radius:6px; padding:6px 0; font-family:'Cascadia Code',Consolas,monospace; font-size:12px; overflow-x:auto; }
+  .code-line { padding:1px 10px; white-space:pre; display:flex; align-items:center; }
+  .code-line .ln { color:#64748b; width:34px; display:inline-block; user-select:none; }
+  .hl-line { background: #ef444428; border-left: 3px solid #ef4444; padding-left:7px; }
+  .line-badge { margin-left:auto; background:#ef4444; color:#fff; font-size:10px; padding:1px 6px; border-radius:4px; font-weight:700; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { text-align:left; padding:5px 7px; border-bottom:1px solid #1e2943; font-family:Consolas,monospace; }
+  th { color:var(--muted); font-family:'Segoe UI',sans-serif; font-size:11.5px; text-transform:uppercase; }
+  .ev-user { background:#38bdf814; }
+  .ev-hot { background:#ef444428; color:#fecaca; font-weight:600; }
+  .kpi-row { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:14px; }
+  .kpi { background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
+  .kpi .k { font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .kpi .v { font-size:16px; font-weight:700; margin-top:3px; font-family:Consolas,monospace; color:#f8fafc; }
+  @media (max-width: 960px) {
+    body { padding: 14px; }
+    .kpi-row, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <h1>ThreadX 6.5.2 RISC-V32 Heisenbug Runtime Pinpoint Dashboard</h1>
+  <div class="sub">Target: PolarFire Mi-V compatible RV32IMAC soft-float on QEMU virt &middot; Tools: Eclipse ThreadX Event Trace (<code>TX_ENABLE_EVENT_TRACE</code>) + Stack Check + GCC <code>-finstrument-functions</code> Call Graph &amp; Stack-Escape Guard + <code>addr2line</code> + Perfetto JSON</div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="k">Detected Fault</div><div class="v" style="color:#fca5a5;">DANGLING_STACK_FRAME_ESCAPE</div></div>
+    <div class="kpi"><div class="k">Root-Cause Owner</div><div class="v">sensor_acq &rarr; acq_collect_and_dispatch()</div></div>
+    <div class="kpi"><div class="k">Delayed Victim</div><div class="v">telemetry_tx @ src/telemetry_tx.c:37</div></div>
+    <div class="kpi"><div class="k">Corrupted Callback</div><div class="v" style="color:#fbbf24;">0xA55A17C4 (seq 23)</div></div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="run-title"><span>1. #ifdef bug (No Tools)</span><span class="pill pill-red">ERRATIC CRASH</span></div>
+      <pre>﻿[UART0] : Uart Init Done, this is Test output!
+SCD PolarFire/RISC-V32 Telemetry Firmware (ThreadX 6.5.2)
+Build profile: #ifdef bug
+[EXCEPTION] HARDWARE TRAP DETECTED
+mcause: 0x00000002
+mepc: 0x80004538
+mtval: 0x0000002F
+ra: 0x80000EEC
+sp: 0x80005570
+thread:
+telemetry_tx
+acq_cycles_before_crash: 24
+tx_frames_before_crash: 23</pre>
+    </div>
+    <div class="card">
+      <div class="run-title"><span>2. #ifdef fixed_by_printf</span><span class="pill pill-green">BUG VANISHED</span></div>
+      <pre>﻿[UART0] : Uart Init Done, this is Test output!
+SCD PolarFire/RISC-V32 Telemetry Firmware (ThreadX 6.5.2)
+Build profile: #ifdef fixed_by_printf
+[DBG] acq_sensor_cycle_start a=0 b=0
+[DBG] acq_pipeline_ingest_complete a=0 b=0
+[DBG] acq_sensor_cycle_start a=1 b=1
+[DBG] acq_pipeline_ingest_complete a=1 b=0
+[DBG] acq_sensor_cycle_start a=2 b=2
+... (94 debug printf lines omitted) ...
+[DBG] acq_pipeline_ingest_complete a=99 b=0
+RESULT: PASSED
+Acq cycles completed: 100
+Telemetry frames committed: 100
+NVM sector flushes: 61
+</pre>
+    </div>
+    <div class="card">
+      <div class="run-title"><span>3. #ifdef found_by_tool</span><span class="pill pill-cyan">ROOT CAUSE CAUGHT</span></div>
+      <pre>REASON: DANGLING_STACK_FRAME_ESCAPE
+OWNER_THREAD: sensor_acq
+ALLOC/EXIT_FN: acq_collect_and_dispatch (src/sensor_acq.c:18)
+SUBMIT_SITE: imu_pipeline_ingest (src/imu_pipeline.c:38)
+ESCAPED_PTR: 0x8000DAE8 (SP -&gt; 0x8000DAC0)
+VICTIM_THREAD: telemetry_tx @ src/telemetry_tx.c:37
+CORRUPT_FPTR: 0xA55A17C4
+TRACE_EVENTS: 438 ThreadX + 128 call-ring</pre>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Complete Source Code Path (Highlighted &amp; Explained)</h2>
+      
+        <div class="step-card" style="border-left: 4px solid #f59e0b;">
+          <div class="step-hdr">
+            <div>
+              <span class="badge" style="background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b55;">ORIGIN</span>
+              <span class="step-title">1. Stack Frame Allocation</span>
+            </div>
+            <div class="step-meta">src/sensor_acq.c:18 &middot; sensor_acq (Prio 10)</div>
+          </div>
+          <p class="step-explain">acq_collect_and_dispatch() allocates acq_frame_t frame on sensor_acq&#x27;s thread stack (address 0x8000DAE8) and sets frame.commit_fn = acq_frame_ack_cb.</p>
+          <div class="code-box"><div class='code-line'><span class='ln'> 15</span><code></code></div>
+<div class='code-line'><span class='ln'> 16</span><code>__attribute__((noinline))</code></div>
+<div class='code-line'><span class='ln'> 17</span><code>static int32_t acq_collect_and_dispatch(uint32_t cycle, uint8_t chan)</code></div>
+<div class='code-line'><span class='ln'> 18</span><code>{</code></div>
+<div class='code-line hl-line'><span class='ln'> 19</span><code>    acq_frame_t frame;</code><span class='line-badge'>Stack-local frame</span></div>
+<div class='code-line'><span class='ln'> 20</span><code>    int32_t     rc;</code></div>
+<div class='code-line'><span class='ln'> 21</span><code></code></div>
+<div class='code-line'><span class='ln'> 22</span><code>    frame.magic        = FRAME_MAGIC_VALID;</code></div>
+<div class='code-line'><span class='ln'> 23</span><code>    frame.seq          = cycle;</code></div>
+<div class='code-line'><span class='ln'> 24</span><code>    frame.timestamp_lo = (uint32_t)platform_mtime_read();</code></div>
+<div class='code-line'><span class='ln'> 25</span><code>    frame.channel_id   = chan;</code></div>
+<div class='code-line'><span class='ln'> 26</span><code>    frame.flags        = 0x01U;</code></div>
+<div class='code-line'><span class='ln'> 27</span><code>    frame.sample_count = IMU_BATCH_WORDS;</code></div>
+<div class='code-line hl-line'><span class='ln'> 28</span><code>    frame.commit_fn    = acq_frame_ack_cb;</code><span class='line-badge'>Callback attached</span></div>
+<div class='code-line'><span class='ln'> 29</span><code></code></div>
+<div class='code-line'><span class='ln'> 30</span><code>    for (uint16_t i = 0U; i &lt; IMU_BATCH_WORDS; i++)</code></div>
+<div class='code-line'><span class='ln'> 31</span><code>    {</code></div>
+<div class='code-line'><span class='ln'> 32</span><code>        frame.samples[i] = (int32_t)((cycle * 13U) + (chan * 7U) + i);</code></div>
+<div class='code-line'><span class='ln'> 33</span><code>    }</code></div>
+<div class='code-line'><span class='ln'> 34</span><code>    frame.checksum = 0;</code></div>
+<div class='code-line'><span class='ln'> 35</span><code></code></div>
+<div class='code-line hl-line'><span class='ln'> 36</span><code>    rc = imu_pipeline_ingest(&amp;frame, chan);</code><span class='line-badge'>Passed to pipeline</span></div>
+<div class='code-line'><span class='ln'> 37</span><code>#ifdef fixed_by_printf</code></div>
+<div class='code-line'><span class='ln'> 38</span><code>    platform_debug_printf(&quot;[DBG] acq_pipeline_ingest_complete&quot;, cycle, (uint32_t)rc);</code></div>
+<div class='code-line'><span class='ln'> 39</span><code>#endif</code></div>
+<div class='code-line'><span class='ln'> 40</span><code>    return rc;</code></div></div>
+        </div>
+        <div class="step-card" style="border-left: 4px solid #f97316;">
+          <div class="step-hdr">
+            <div>
+              <span class="badge" style="background:#f9731622;color:#f97316;border:1px solid #f9731655;">ESCAPE</span>
+              <span class="step-title">2. Zero-Copy Decision &amp; Reference Enqueue</span>
+            </div>
+            <div class="step-meta">src/imu_pipeline.c:38 &middot; sensor_acq (Prio 10)</div>
+          </div>
+          <p class="step-explain">For channel 3 (CAL_MODE_DIRECT_ZERO_COPY in cal_lut.c), imu_pipeline_ingest() skips copying and calls ring_bus_submit_ref(frame), storing the stack address in g_ring_bus.</p>
+          <div class="code-box"><div class='code-line'><span class='ln'> 28</span><code>        acc ^= (calibrated + (int32_t)i);</code></div>
+<div class='code-line'><span class='ln'> 29</span><code>    }</code></div>
+<div class='code-line'><span class='ln'> 30</span><code>    frame-&gt;checksum = acc;</code></div>
+<div class='code-line'><span class='ln'> 31</span><code></code></div>
+<div class='code-line hl-line'><span class='ln'> 32</span><code>#ifdef fixed_root_cause</code><span class='line-badge'>Zero-copy branch</span></div>
+<div class='code-line'><span class='ln'> 33</span><code>    (void)channel_id;</code></div>
+<div class='code-line hl-line'><span class='ln'> 34</span><code>    return ring_bus_submit_copy(frame);</code><span class='line-badge'>Escapes via ring_bus_submit_ref</span></div>
+<div class='code-line'><span class='ln'> 35</span><code>#else</code></div>
+<div class='code-line'><span class='ln'> 36</span><code>    if (cal_lut_uses_zero_copy(channel_id) != 0U)</code></div>
+<div class='code-line'><span class='ln'> 37</span><code>    {</code></div>
+<div class='code-line'><span class='ln'> 38</span><code>        return ring_bus_submit_ref(frame);</code></div></div>
+        </div>
+        <div class="step-card" style="border-left: 4px solid #8b5cf6;">
+          <div class="step-hdr">
+            <div>
+              <span class="badge" style="background:#8b5cf622;color:#8b5cf6;border:1px solid #8b5cf655;">TIMING TRIGGER</span>
+              <span class="step-title">3. Preemption Blocked by NVM Flash Mutex Hold</span>
+            </div>
+            <div class="step-meta">src/nvm_logger.c:31 &middot; nvm_logger (Prio 4) blocks telemetry_tx (Prio 6)</div>
+          </div>
+          <p class="step-explain">Normally telemetry_tx (Prio 6) preempts sensor_acq (Prio 10) inside tx_semaphore_put(). Erratically (~every 13 ms), nvm_logger sleeps 2 ticks for SPI flash tPP while holding g_spi_bus_mutex, blocking telemetry_tx so ThreadX resumes sensor_acq.</p>
+          <div class="code-box"><div class='code-line'><span class='ln'> 22</span><code>    tx_thread_sleep(22U);</code></div>
+<div class='code-line'><span class='ln'> 23</span><code></code></div>
+<div class='code-line'><span class='ln'> 24</span><code>    for (;;)</code></div>
+<div class='code-line'><span class='ln'> 25</span><code>    {</code></div>
+<div class='code-line hl-line'><span class='ln'> 26</span><code>        tx_mutex_get(&amp;g_spi_bus_mutex, TX_WAIT_FOREVER);</code><span class='line-badge'>Locks shared SPI bus</span></div>
+<div class='code-line'><span class='ln'> 27</span><code>        RT_USER_EVENT(4200U, g_sys_stats.total_nvm_flushes, 1U, 0U, 0U);</code></div>
+<div class='code-line'><span class='ln'> 28</span><code></code></div>
+<div class='code-line'><span class='ln'> 29</span><code>        nvm_prepare_sector_crc(g_sys_stats.total_nvm_flushes);</code></div>
+<div class='code-line'><span class='ln'> 30</span><code>#ifdef fixed_root_cause</code></div>
+<div class='code-line hl-line'><span class='ln'> 31</span><code>        tx_mutex_put(&amp;g_spi_bus_mutex);</code><span class='line-badge'>Sleeps 2 ticks while holding mutex</span></div>
+<div class='code-line'><span class='ln'> 32</span><code>        /* Release shared SPI bus before polling/sleeping for flash tPP */</code></div>
+<div class='code-line'><span class='ln'> 33</span><code>        tx_thread_sleep(2U);</code></div>
+<div class='code-line'><span class='ln'> 34</span><code>        g_sys_stats.total_nvm_flushes++;</code></div>
+<div class='code-line'><span class='ln'> 35</span><code>        RT_USER_EVENT(4201U, g_sys_stats.total_nvm_flushes, 0U, 0U, 0U);</code></div></div>
+        </div>
+        <div class="step-card" style="border-left: 4px solid #ef4444;">
+          <div class="step-hdr">
+            <div>
+              <span class="badge" style="background:#ef444422;color:#ef4444;border:1px solid #ef444455;">CORRUPTION</span>
+              <span class="step-title">4. Stack Frame Unwinds &amp; Sibling Call Overwrites Slot</span>
+            </div>
+            <div class="step-meta">src/sensor_acq.c:57 &middot; sensor_acq (Prio 10)</div>
+          </div>
+          <p class="step-explain">-finstrument-functions caught acq_collect_and_dispatch() exiting (SP unwound to 0x8000DAC0) while 0x8000DAE8 remained queued, then imu_compute_attitude_step() overwrote frame.commit_fn with 0xA55A17C4.</p>
+          <div class="code-box"><div class='code-line'><span class='ln'> 52</span><code>#ifdef fixed_by_printf</code></div>
+<div class='code-line'><span class='ln'> 53</span><code>        platform_debug_printf(&quot;[DBG] acq_sensor_cycle_start&quot;, cycle, (uint32_t)chan);</code></div>
+<div class='code-line'><span class='ln'> 54</span><code>#endif</code></div>
+<div class='code-line'><span class='ln'> 55</span><code>        RT_USER_EVENT(4096U, cycle, (ULONG)chan, 0U, 0U);</code></div>
+<div class='code-line hl-line'><span class='ln'> 56</span><code>        (void)acq_collect_and_dispatch(cycle, chan);</code><span class='line-badge'>Returns &amp; frees frame</span></div>
+<div class='code-line hl-line'><span class='ln'> 57</span><code>        (void)imu_compute_attitude_step(cycle);</code><span class='line-badge'>Overwrites freed stack slot</span></div>
+<div class='code-line'><span class='ln'> 58</span><code>        g_sys_stats.total_acq_cycles++;</code></div>
+<div class='code-line'><span class='ln'> 59</span><code></code></div>
+<div class='code-line'><span class='ln'> 60</span><code>        tx_thread_sleep(1U);</code></div>
+<div class='code-line'><span class='ln'> 61</span><code>    }</code></div></div>
+        </div>
+        <div class="step-card" style="border-left: 4px solid #dc2626;">
+          <div class="step-hdr">
+            <div>
+              <span class="badge" style="background:#dc262622;color:#dc2626;border:1px solid #dc262655;">FAULT PINPOINTED</span>
+              <span class="step-title">5. Delayed Victim Crash in Telemetry Thread</span>
+            </div>
+            <div class="step-meta">src/telemetry_tx.c:37 &middot; telemetry_tx (Prio 6)</div>
+          </div>
+          <p class="step-explain">When nvm_logger releases g_spi_bus_mutex, telemetry_tx pops the dangling pointer and attempts frame-&gt;commit_fn(frame) with corrupted address 0xA55A17C4 -&gt; RISC-V Illegal Instruction trap in #ifdef bug, intercepted cleanly by RT_CHECK_FPTR in #ifdef found_by_tool.</p>
+          <div class="code-box"><div class='code-line'><span class='ln'> 32</span><code>            if (frame != NULL)</code></div>
+<div class='code-line'><span class='ln'> 33</span><code>            {</code></div>
+<div class='code-line'><span class='ln'> 34</span><code>                RT_USER_EVENT(4300U, slot.seq, (ULONG)slot.is_external, (ULONG)frame, (ULONG)frame-&gt;commit_fn);</code></div>
+<div class='code-line'><span class='ln'> 35</span><code>                telemetry_encode_wire_bytes(frame);</code></div>
+<div class='code-line hl-line'><span class='ln'> 36</span><code>                RT_CHECK_FPTR(frame-&gt;commit_fn, frame, NULL);</code><span class='line-badge'>Pointer guard intercepts</span></div>
+<div class='code-line'><span class='ln'> 37</span><code>                if (frame-&gt;commit_fn != NULL)</code></div>
+<div class='code-line'><span class='ln'> 38</span><code>                {</code></div>
+<div class='code-line hl-line'><span class='ln'> 39</span><code>                    frame-&gt;commit_fn(frame);</code><span class='line-badge'>Wild indirect call in #ifdef bug</span></div>
+<div class='code-line'><span class='ln'> 40</span><code>                }</code></div>
+<div class='code-line'><span class='ln'> 41</span><code>                if (slot.is_external != 0U)</code></div>
+<div class='code-line'><span class='ln'> 42</span><code>                {</code></div>
+<div class='code-line'><span class='ln'> 43</span><code>                    RT_DONE_HANDOFF(frame);</code></div></div>
+        </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <h2>ThreadX Event Trace Timeline (Last 24 Events)</h2>
+        <div>
+          <table>
+            <thead><tr><th>Time</th><th>Thread</th><th>Event</th><th>Object / Args</th></tr></thead>
+            <tbody><tr class=''><td>+    0.0 us</td><td>sensor_acq</td><td>TX_THREAD_SLEEP</td><td>i1=0x1 i2=0x0</td></tr><tr class=''><td>+    0.3 us</td><td>sensor_acq</td><td>TX_THREAD_SUSPEND</td><td><b>sensor_acq</b> (i1=0x8000c2b4 i2=0x4)</td></tr><tr class=''><td>+ 1819.8 us</td><td>ISR</td><td>TX_THREAD_RESUME</td><td><b>System Timer Thread</b> (i1=0x800131e8 i2=0x3)</td></tr><tr class=''><td>+ 1820.5 us</td><td>System Timer Thread</td><td>TX_THREAD_RESUME</td><td><b>nvm_logger</b> (i1=0x8000c14c i2=0x4)</td></tr><tr class=''><td>+ 1821.0 us</td><td>System Timer Thread</td><td>TX_THREAD_RESUME</td><td><b>sensor_acq</b> (i1=0x8000c2b4 i2=0x4)</td></tr><tr class=''><td>+ 1821.4 us</td><td>System Timer Thread</td><td>TX_THREAD_SUSPEND</td><td><b>System Timer Thread</b> (i1=0x800131e8 i2=0x3)</td></tr><tr class='ev-user'><td>+ 1821.8 us</td><td>nvm_logger</td><td>USER:NVM_FLASH_LOCK_END</td><td>i1=0x1 i2=0x0</td></tr><tr class='ev-user'><td>+ 1822.0 us</td><td>nvm_logger</td><td>TX_MUTEX_PUT</td><td><b>spi_bus_mutex</b> (i1=0x8000c050 i2=0x8000c14c)</td></tr><tr class=''><td>+ 1822.4 us</td><td>nvm_logger</td><td>TX_THREAD_RESUME</td><td><b>telemetry_tx</b> (i1=0x8000c200 i2=0xd)</td></tr><tr class=''><td>+ 1822.7 us</td><td>nvm_logger</td><td>TX_THREAD_SLEEP</td><td>i1=0xb i2=0x0</td></tr><tr class=''><td>+ 1823.0 us</td><td>nvm_logger</td><td>TX_THREAD_SUSPEND</td><td><b>nvm_logger</b> (i1=0x8000c14c i2=0x4)</td></tr><tr class='ev-user'><td>+ 1823.5 us</td><td>telemetry_tx</td><td>TX_MUTEX_GET</td><td><b>ring_bus_mutex</b> (i1=0x80012934 i2=0xffffffff)</td></tr><tr class='ev-user'><td>+ 1823.9 us</td><td>telemetry_tx</td><td>TX_MUTEX_PUT</td><td><b>ring_bus_mutex</b> (i1=0x80012934 i2=0x8000c200)</td></tr><tr class='ev-user'><td>+ 1824.4 us</td><td>telemetry_tx</td><td>USER:TELEM_TX_DISPATCH</td><td>i1=0x16 i2=0x0</td></tr><tr class='ev-user'><td>+ 1825.3 us</td><td>telemetry_tx</td><td>TX_MUTEX_PUT</td><td><b>spi_bus_mutex</b> (i1=0x8000c050 i2=0x8000c200)</td></tr><tr class='ev-user'><td>+ 1825.7 us</td><td>telemetry_tx</td><td>TX_SEMAPHORE_GET</td><td><b>tx_ready_sem</b> (i1=0x8000c030 i2=0xffffffff)</td></tr><tr class='ev-user'><td>+ 1825.8 us</td><td>telemetry_tx</td><td>TX_MUTEX_GET</td><td><b>spi_bus_mutex</b> (i1=0x8000c050 i2=0xffffffff)</td></tr><tr class='ev-user'><td>+ 1826.2 us</td><td>telemetry_tx</td><td>TX_MUTEX_GET</td><td><b>ring_bus_mutex</b> (i1=0x80012934 i2=0xffffffff)</td></tr><tr class='ev-user'><td>+ 1826.5 us</td><td>telemetry_tx</td><td>TX_MUTEX_PUT</td><td><b>ring_bus_mutex</b> (i1=0x80012934 i2=0x8000c200)</td></tr><tr class='ev-user'><td>+ 1827.1 us</td><td>telemetry_tx</td><td>USER:TELEM_TX_DISPATCH</td><td>i1=0x17 i2=0x1</td></tr><tr class=''><td>+ 1964.5 us</td><td>ISR</td><td>TX_THREAD_RESUME</td><td><b>System Timer Thread</b> (i1=0x800131e8 i2=0x3)</td></tr><tr class=''><td>+ 1965.2 us</td><td>System Timer Thread</td><td>TX_THREAD_RESUME</td><td><b>cmd_service</b> (i1=0x8000c098 i2=0x4)</td></tr><tr class=''><td>+ 1965.6 us</td><td>System Timer Thread</td><td>TX_THREAD_SUSPEND</td><td><b>System Timer Thread</b> (i1=0x800131e8 i2=0x3)</td></tr><tr class='ev-hot'><td>+ 2252.7 us</td><td>telemetry_tx</td><td>SAN:CORRUPT_FPTR_TRAPPED</td><td>i1=0xa55a17c4 i2=0x8000dae8</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>GCC -finstrument-functions Call Ring (Last 18 Calls)</h2>
+        <div>
+          <table>
+            <thead><tr><th>#</th><th>Op</th><th>Thread</th><th>Function</th><th>Location</th><th>SP</th></tr></thead>
+            <tbody><tr class=''><td>110</td><td>EXIT</td><td>sensor_acq</td><td><code>cal_lut_get_profile</code></td><td>cal_lut.c:30</td><td><code>0x8000DA90</code></td></tr><tr class=''><td>111</td><td>EXIT</td><td>sensor_acq</td><td><code>cal_lut_uses_zero_copy</code></td><td>cal_lut.c:46</td><td><code>0x8000DA90</code></td></tr><tr class='ev-hot'><td>112</td><td>ENTER</td><td>sensor_acq</td><td><code>ring_bus_submit_ref</code></td><td>ring_bus.c:53</td><td><code>0x8000DA80</code></td></tr><tr class='ev-hot'><td>113</td><td>EXIT</td><td>sensor_acq</td><td><code>ring_bus_submit_ref</code></td><td>ring_bus.c:53</td><td><code>0x8000DA90</code></td></tr><tr class=''><td>114</td><td>EXIT</td><td>sensor_acq</td><td><code>imu_pipeline_ingest</code></td><td>imu_pipeline.c:16</td><td><code>0x8000DAA0</code></td></tr><tr class='ev-hot'><td>115</td><td>EXIT</td><td>sensor_acq</td><td><code>acq_collect_and_dispatch</code></td><td>sensor_acq.c:18</td><td><code>0x8000DAC0</code></td></tr><tr class='ev-hot'><td>116</td><td>ENTER</td><td>sensor_acq</td><td><code>imu_compute_attitude_step</code></td><td>imu_pipeline.c:46</td><td><code>0x8000DA70</code></td></tr><tr class='ev-hot'><td>117</td><td>EXIT</td><td>sensor_acq</td><td><code>imu_compute_attitude_step</code></td><td>imu_pipeline.c:46</td><td><code>0x8000DA80</code></td></tr><tr class=''><td>118</td><td>ENTER</td><td>telemetry_tx</td><td><code>ring_bus_pop</code></td><td>ring_bus.c:85</td><td><code>0x8000D2B0</code></td></tr><tr class=''><td>119</td><td>EXIT</td><td>telemetry_tx</td><td><code>ring_bus_pop</code></td><td>ring_bus.c:85</td><td><code>0x8000D2C0</code></td></tr><tr class=''><td>120</td><td>ENTER</td><td>telemetry_tx</td><td><code>telemetry_encode_wire_bytes</code></td><td>telemetry_tx.c:10</td><td><code>0x8000D2B0</code></td></tr><tr class=''><td>121</td><td>EXIT</td><td>telemetry_tx</td><td><code>telemetry_encode_wire_bytes</code></td><td>telemetry_tx.c:10</td><td><code>0x8000D2D0</code></td></tr><tr class=''><td>122</td><td>ENTER</td><td>telemetry_tx</td><td><code>acq_frame_ack_cb</code></td><td>sensor_acq.c:8</td><td><code>0x8000D2B0</code></td></tr><tr class=''><td>123</td><td>EXIT</td><td>telemetry_tx</td><td><code>acq_frame_ack_cb</code></td><td>sensor_acq.c:8</td><td><code>0x8000D2D0</code></td></tr><tr class=''><td>124</td><td>ENTER</td><td>telemetry_tx</td><td><code>ring_bus_pop</code></td><td>ring_bus.c:85</td><td><code>0x8000D2B0</code></td></tr><tr class=''><td>125</td><td>EXIT</td><td>telemetry_tx</td><td><code>ring_bus_pop</code></td><td>ring_bus.c:85</td><td><code>0x8000D2C0</code></td></tr><tr class=''><td>126</td><td>ENTER</td><td>telemetry_tx</td><td><code>telemetry_encode_wire_bytes</code></td><td>telemetry_tx.c:10</td><td><code>0x8000D2B0</code></td></tr><tr class=''><td>127</td><td>EXIT</td><td>telemetry_tx</td><td><code>telemetry_encode_wire_bytes</code></td><td>telemetry_tx.c:10</td><td><code>0x8000D2D0</code></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Static Analysis &amp; SWE-sweep LLM Comparison</h2>
+        <table>
+          <thead><tr><th>Method</th><th>Findings / Behavior</th><th>Pinpointed?</th></tr></thead>
+          <tbody>
+            <tr><td>Parasoft MISRA C 2025</td><td>71 warnings (unused returns, single-exit, &amp;acq_frame_ack_cb)</td><td>No (noise)</td></tr>
+            <tr><td>Parasoft Flow Analysis</td><td>1 finding (cmd_service.c p != NULL)</td><td>No (cross-thread blind)</td></tr>
+            <tr><td>SWE-sweep LLM (No Hints)</td><td>Qwen4-35B-A3B: 16 turns, modified=0 files</td><td>Dismissed mutex overlap</td></tr>
+            <tr><td>SWE-sweep LLM (+Parasoft)</td><td>Qwen4-35B-A3B: 5 turns, modified=0 files</td><td>Saw MISRA noise, unsure</td></tr>
+            <tr class="ev-user"><td><b>Open-Source Runtime Tools</b></td><td><b>EventTrace + StackCheck + CallGraph + PointerGuard</b></td><td><b>Exact line &amp; path</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

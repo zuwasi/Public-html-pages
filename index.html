@@ -297,8 +297,15 @@
 </section>
 
 <section class="catalog-section" data-section="sec-new" id="sec-new">
-  <h2><span class="sec-dot"></span>New on the Site<span class="sec-count">32</span></h2>
+  <h2><span class="sec-dot"></span>New on the Site<span class="sec-count">33</span></h2>
   <div class="grid">
+    <article class="card card-new" dir="ltr">
+      <div class="video-banner" dir="ltr"><span class="vb-label">&#9654; Video:</span> <a href="scd-threadx-heisenbug/scd_heisenbug_demo.mp4">Catching an Erratic RISC-V ThreadX Heisenbug (1:19 narrated demo)</a></div>
+      <div class="card-top"><span class="card-tag badge-new">NEW &middot; THREADX 6.5.2 &middot; RISC-V32 &middot; HEISENBUG &middot; PARASOFT C/C++TEST &middot; SWE-SWEEP &middot; RUNTIME TRACE</span></div>
+      <a class="card-title" href="scd-threadx-heisenbug/">When printf() Hides the Crash: Pinpointing a RISC-V ThreadX Heisenbug with Open-Source Runtime Tools</a>
+      <div class="card-dates">Published: 2026-12-24 &middot; Landing page: <a href="scd-threadx-heisenbug/" style="color:var(--accent,#1d6bd0)">video, dashboard &amp; deck</a> &middot; HTML Deck: <a href="scd-threadx-heisenbug/SCD_Heisenbug_Presentation.html" style="color:var(--accent,#1d6bd0)">interactive 21-slide deck</a> &middot; Pinpoint Dashboard: <a href="scd-threadx-heisenbug/dashboard.html" style="color:var(--accent,#1d6bd0)">dashboard.html</a> &middot; Downloads: <a href="scd-threadx-heisenbug/SCD-ThreadX-Heisenbug-DeepDive.pdf" style="color:var(--accent,#1d6bd0)">PDF</a> / <a href="scd-threadx-heisenbug/SCD-ThreadX-Heisenbug-DeepDive.pptx" style="color:var(--accent,#1d6bd0)">PPTX</a> / <a href="scd-threadx-heisenbug/scd_trace.perfetto.json" style="color:var(--accent,#1d6bd0)">Perfetto JSON</a></div>
+      <p class="card-desc">A reproducible PolarFire Mi-V 32-bit compatible / QEMU riscv32 virt training case study on Eclipse ThreadX 6.5.2 and GCC 16.1.0 with four conditional builds (#ifdef bug, #ifdef fixed_by_printf, #ifdef found_by_tool, #ifdef fixed_root_cause). Demonstrates a cross-thread stack-frame escape where nvm_logger sleeping 2 ticks under g_spi_bus_mutex flips preemption order so imu_compute_attitude_step() overwrites a queued stack callback before telemetry_tx traps with mcause=0x2. Adding two printf() calls masks the crash completely via 115200-baud UART pacing; Parasoft C++test reports 71 MISRA C 2025 findings and 1 Flow Analysis dead check without pinpointing the race; and Qwen4-35B-A3B under the SWE-sweep prompt produces 0 fixes with or without Parasoft hints. Enabling ThreadX Event Trace (TX_ENABLE_EVENT_TRACE), Stack Checking, and GCC -finstrument-functions with zero UART delay decodes 438 ThreadX events and 128 call-ring records into a highlighted 5-step source-path dashboard and Perfetto trace, then verifies the root-cause fix across 100/100 cycles.</p>
+    </article>
     <article class="card card-new" dir="ltr">
       <div class="video-banner" dir="ltr"><span class="vb-label">&#9654; Video:</span> <a href="traceability-demo-general/traceability_demo_general.mp4">Requirements Traceability: StrictDoc + Parasoft (5:16 narrated demo)</a></div>
       <div class="card-top"><span class="card-tag badge-new">NEW &middot; REQUIREMENTS TRACEABILITY &middot; STRICTDOC &middot; PARASOFT C/C++TEST &middot; DTP &middot; DO-178C</span></div>

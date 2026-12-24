@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catching an Erratic RISC-V ThreadX Heisenbug | ESL</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#14120e;--paper:#f3efe2;--rule:#e0d9c2;--stampred:#b3261e;--blue:#12457a;--accent:#1d6bd0}
+  html,body{background:
+    radial-gradient(circle 8px at 44px 14vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 50vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 86vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 35px,var(--rule) 35px 36.5px),
+    var(--paper);color:var(--ink);font-family:'Segoe UI',Arial,sans-serif}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;
+    padding:16px 56px 10px;font-family:'Consolas',monospace;font-size:13.5px;
+    font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  .meta .ex{color:var(--stampred)}
+  .rule{height:3px;background:var(--ink);margin:0 56px}
+  .logos{display:flex;align-items:center;gap:20px;padding:14px 56px 0;flex-wrap:wrap}
+  .logos img{height:48px;width:auto}
+  .logos a.back{margin-left:auto;color:var(--blue);font-weight:600;text-decoration:none;font-size:14px}
+  .logos a.back:hover{text-decoration:underline}
+  main{max-width:1120px;margin:0 auto;padding:34px 56px 64px}
+  h1{font-size:40px;line-height:1.15;margin:14px 0 10px}
+  h1 .blue{color:var(--accent)}
+  .kicker{font-family:'Consolas',monospace;font-weight:700;letter-spacing:2.5px;
+    font-size:14px;color:var(--accent);text-transform:uppercase}
+  p.lead{font-size:18px;line-height:1.6;max-width:60em;margin:12px 0 24px;color:#3a352b}
+  .stamps{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+  .stamp{font-family:'Consolas',monospace;font-weight:700;font-size:12.5px;
+    letter-spacing:1.5px;text-transform:uppercase;border:2px solid var(--stampred);color:var(--stampred);
+    padding:7px 13px;transform:rotate(-0.8deg);background:rgba(255,255,255,.6)}
+  .video-wrap{background:#0b1020;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);padding:12px;margin-bottom:32px}
+  .video-wrap video{width:100%;display:block;border-radius:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+  .card{background:#fff;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);padding:24px;display:flex;flex-direction:column;justify-content:space-between}
+  .card h2{font-size:20px;color:var(--blue);margin-bottom:10px}
+  .card p{font-size:14.5px;line-height:1.55;color:#4a443a;margin-bottom:16px}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .card a.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;
+    font-weight:600;padding:10px 16px;border-radius:4px}
+  .card a.btn:hover{background:var(--accent)}
+  .card a.btn.alt{background:#0b1b33}
+  .foot{margin-top:44px;padding-top:16px;border-top:2px solid var(--ink);
+    font-family:'Consolas',monospace;font-size:12.5px;letter-spacing:1.3px;
+    color:#6b6353;text-transform:uppercase}
+  .foot a{color:var(--blue)}
+  @media (max-width: 720px) {
+    html,body{background:var(--paper)}
+    .meta{padding:14px 18px 8px;font-size:11px;letter-spacing:1.2px}
+    .rule{margin:0 18px}
+    .logos{padding:12px 18px 0}
+    .logos img{height:38px}
+    main{padding:22px 18px 44px}
+    h1{font-size:28px}
+    p.lead{font-size:15.5px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="meta">
+  <span>Engineering Software Lab (ESL) &middot; Embedded RTOS Verification</span>
+  <span class="ex">QEMU RISC-V32 &middot; Eclipse ThreadX 6.5.2</span>
+</div>
+<div class="rule"></div>
+<div class="logos">
+  <img src="../ESL_Logo.png" alt="ESL - Engineering Software Lab">
+  <a class="back" href="../index.html">&larr; Back to ESL Public Pages</a>
+</div>
+<main>
+  <div class="kicker">Runtime diagnostics &middot; Heisenbug case study</div>
+  <h1>When <code>printf()</code> Hides the Crash,<br><span class="blue">Open-Source Runtime Tools Pinpoint It.</span></h1>
+  <p class="lead">A complete RISC-V32 (PolarFire Mi-V compatible / QEMU <code>virt</code>) firmware training case study built on <strong>Eclipse ThreadX 6.5.2</strong> and <strong>GCC 16.1.0</strong>. Four conditional builds (<code>#ifdef bug</code>, <code>#ifdef fixed_by_printf</code>, <code>#ifdef found_by_tool</code>, and <code>#ifdef fixed_root_cause</code>) demonstrate a cross-thread stack-frame escape that disappears under UART debug logging, evades static MISRA/Flow Analysis and an autonomous SWE-sweep LLM, and is pinpointed down to the exact line by ThreadX Event Trace and GCC function instrumentation.</p>
+  <div class="stamps">
+    <span class="stamp">4 Conditional Builds</span>
+    <span class="stamp">Parasoft MISRA C 2025 + Flow</span>
+    <span class="stamp">SWE-sweep LLM Eval</span>
+    <span class="stamp">ThreadX Event Trace + Perfetto</span>
+  </div>
+
+  <div class="video-wrap">
+    <video controls preload="metadata" src="scd_heisenbug_demo.mp4"></video>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h2>Runtime Pinpoint Dashboard</h2>
+        <p>Interactive HTML report decoding 438 ThreadX Event Trace records, 128 GCC <code>&#8209;finstrument&#8209;functions</code> call-ring entries, and RISC-V <code>addr2line</code> symbols into the 5-step highlighted source code path.</p>
+      </div>
+      <div class="btn-row"><a class="btn" href="dashboard.html">Open Dashboard</a></div>
+    </div>
+    <div class="card">
+      <div>
+        <h2>21-Slide Engineering Deep Dive</h2>
+        <p>Detailed ESL presentation covering the PolarFire/QEMU RISC-V32 setup, all 6 C modules, timing/stack-stomp anatomy, Parasoft C++test &amp; SWE-sweep findings, original screenshots, and the verified root-cause fix.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="SCD_Heisenbug_Presentation.html">Open HTML Deck</a>
+        <a class="btn alt" href="SCD-ThreadX-Heisenbug-DeepDive.pdf">PDF</a>
+        <a class="btn alt" href="SCD-ThreadX-Heisenbug-DeepDive.pptx">PPTX</a>
+      </div>
+    </div>
+    <div class="card">
+      <div>
+        <h2>Perfetto Trace &amp; Demo Video</h2>
+        <p>Standard Chrome/Perfetto JSON exported from ThreadX <code>TX_TRACE_BUFFER</code> (loadable in Perfetto UI) alongside the 1080p narrated LinkedIn demo MP4.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="scd_trace.perfetto.json" download>Perfetto JSON</a>
+        <a class="btn alt" href="scd_heisenbug_demo.mp4" download>Download MP4</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    ESL &mdash; <a href="../index.html">Public Pages Catalog</a> &middot; ThreadX 6.5.2 &middot; PolarFire RISC-V32 &middot; Parasoft C++test 2026.2
+  </div>
+</main>
+</body>
+</html>
