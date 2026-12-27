@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Felt Fixinator &mdash; Eclipse Plugin, Unified Project Document &mdash; HTML Deck | ESL</title>
+<title>Felt Fixinator &mdash; Parasoft Finds, a Local LLM Fixes &mdash; HTML Deck | ESL</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -53,6 +53,8 @@
   h1 { font-size: 46px; line-height: 1.12; margin-bottom: 14px; }
   h1 .blue { color: #7dd3fc; }
   h2 { font-size: 30px; color: #bae6fd; margin-bottom: 16px; }
+  h2 .green { color: #86efac; }
+  h2 .red { color: #fca5a5; }
   p { font-size: 16.5px; line-height: 1.6; color: #dbe4f3; margin-bottom: 12px; }
   p.small, li small { font-size: 13.5px; color: var(--muted); }
   ul { margin: 4px 0 14px 22px; }
@@ -63,9 +65,18 @@
   pre.diagram { font-family: Consolas, monospace; font-size: 12.5px; line-height: 1.32;
     background: #0d1829; color: #e2e8f0; padding: 18px 20px; border-radius: 10px;
     overflow-x: auto; border: 1px solid rgba(255,255,255,0.12); white-space: pre; }
-  pre.tree { font-family: Consolas, monospace; font-size: 12.5px; line-height: 1.4;
-    background: #0d1829; color: #cfe3ff; padding: 16px 18px; border-radius: 10px;
-    overflow-x: auto; border: 1px solid rgba(255,255,255,0.12); white-space: pre; margin-bottom: 14px; }
+  .big-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 12px 0 16px; }
+  .stat { background: #0d1829; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 18px; text-align: center; }
+  .stat .n { font-size: 40px; font-weight: 800; color: #fca5a5; line-height: 1.1; }
+  .stat .n.ok { color: #86efac; }
+  .stat .l { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+  .loop { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 14px 0 16px; }
+  .step { background: #0d1829; border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
+    padding: 12px 14px; flex: 1 1 130px; min-width: 130px; }
+  .step .i { font-family: Consolas, monospace; font-size: 11px; font-weight: 700; color: #7dd3fc; letter-spacing: 1.5px; }
+  .step .t { font-size: 14.5px; font-weight: 700; color: #fff; margin: 4px 0 4px; }
+  .step .d { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .arrow-mid { align-self: center; color: #7dd3fc; font-size: 22px; font-weight: 800; }
   table { width: 100%; border-collapse: collapse; background: var(--card);
     border-radius: 10px; overflow: hidden; margin: 6px 0 14px; }
   th { background: #14294b; color: #fff; text-align: left; padding: 9px 12px;
@@ -74,14 +85,18 @@
     font-size: 14px; line-height: 1.45; vertical-align: top; }
   tr:last-child td { border-bottom: none; }
   td.mono { color: #14294b; font-weight: 600; }
-  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 10px 0 16px; }
-  .opt { background: #0d1829; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 16px 18px; }
-  .opt h3 { font-size: 16px; color: #bae6fd; margin-bottom: 8px; }
-  .opt p { font-size: 13.5px; margin: 0; color: var(--muted); }
-  .opt.selected { border: 2px solid #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.18); }
-  .opt .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
-    text-transform: uppercase; color: #052e16; background: #22c55e; border-radius: 4px; padding: 2px 8px; margin-bottom: 8px; }
-  .opt .tag.rej { color: #450a0a; background: #f87171; }
+  .diff-demo { font-family: Consolas, monospace; font-size: 13.5px; line-height: 1.5;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: 10px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.16); margin: 10px 0 14px; }
+  .diff-demo .side { background: #0d1829; padding: 10px 12px; }
+  .diff-demo .lbl { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px; font-family: 'Segoe UI', sans-serif; }
+  .ln { color: #475569; display: inline-block; width: 34px; }
+  .add { color: #86efac; background: rgba(34,197,94,0.12); display: block; }
+  .del { color: #fca5a5; background: rgba(248,113,113,0.12); display: block; }
+  .ctx { color: #cbd5e1; display: block; }
+  .callout { background: rgba(29,107,208,0.18); border-left: 4px solid #7dd3fc;
+    border-radius: 6px; padding: 12px 16px; font-size: 15px; line-height: 1.55; color: #e6efff; margin: 8px 0 14px; }
   .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
   .hint { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
     color: rgba(203,213,225,0.55); font-size: 12px; letter-spacing: .4px; z-index: 30; pointer-events: none; }
@@ -91,7 +106,8 @@
   @media (max-width: 900px) {
     .slide { inset: 10px 10px 60px; padding: 22px 20px; }
     h1 { font-size: 32px; } h2 { font-size: 23px; }
-    .cards3, .cols2 { grid-template-columns: 1fr; }
+    .big-stat { grid-template-columns: 1fr; }
+    .cols2, .diff-demo { grid-template-columns: 1fr; }
     table { font-size: 12px; } td { font-size: 12px; }
     .topbar .title { display: none; }
   }
@@ -99,10 +115,10 @@
 </head>
 <body>
 <div class="topbar">
-  <span class="title">Felt Fixinator &mdash; Unified Project Document</span>
+  <span class="title">Felt Fixinator &mdash; Parasoft finds, a local LLM fixes</span>
   <span class="right">
     <button class="nav-btn" id="prev" title="Previous slide (&larr;)">&larr;</button>
-    <span id="counter">1 / 15</span>
+    <span id="counter">1 / 18</span>
     <button class="nav-btn" id="next" title="Next slide (&rarr;)">&rarr;</button>
     <button class="home-btn" id="home" title="First slide (Home)">&#8962; Home</button>
     <a class="pages-link" href="../index.html">ESL Pages</a>
@@ -113,274 +129,303 @@
 
 <!-- 1 · Title -->
 <section class="slide">
-  <div class="kicker">Unified Project Document &middot; ESL AILogicLab Division</div>
-  <h1>Felt Fixinator<br><span class="blue">Eclipse Plugin</span></h1>
-  <p style="font-size:19px; max-width:46em;">Automated fixing of C/C++ static-analysis violations reported by
-    <b>Parasoft C/C++test</b>, using a <b>locally running LLM</b> (OpenAI-compatible API served by llama.cpp / LM Studio).</p>
-  <p class="small">The Eclipse-IDE edition of the standalone Python/Flet desktop app &mdash; every feature of the standalone app is preserved.
-     Licensed Apache&nbsp;2.0. &copy;&nbsp;2025 ESL AILogicLab Division.</p>
-  <p class="small">Source: <span class="mono">github.com/zuwasi/Felt-Fixinator-eclipse_plugin</span> &middot;
-     Demo video: <a href="index.html" style="color:#7dd3fc">felt-fixinator-demo.mp4</a></p>
+  <div class="kicker">ESL AILogicLab Division &middot; Companion deck to the demo video</div>
+  <h1>Felt Fixinator<br><span class="blue">Parasoft finds the bugs.<br>A local LLM fixes them.</span></h1>
+  <p style="font-size:19px; max-width:46em;">This deck is the detailed version of the 3:46 demo video: the theory of why LLMs alone miss bugs,
+     how Parasoft C/C++test catches them, and how the Felt Fixinator Eclipse plugin turns findings into verified,
+     audit-trailed fixes with a locally running model.</p>
+  <p class="small"><a href="index.html" style="color:#7dd3fc">&#9654; Watch the video</a> &nbsp;&middot;&nbsp;
+     <a href="Felt-Fixinator-Unified-Document.pdf" style="color:#7dd3fc">Full reference document (PDF)</a> &nbsp;&middot;&nbsp;
+     <span class="mono">github.com/zuwasi/Felt-Fixinator-eclipse_plugin</span> &nbsp;&middot;&nbsp; Apache 2.0, &copy;&nbsp;2025 ESL</p>
 </section>
 
-<!-- 2 · What it is -->
+<!-- 2 · The problem -->
 <section class="slide">
-  <div class="kicker">Section 1</div>
-  <h2>What it is</h2>
-  <p>An Eclipse CDT plugin that loads Parasoft reports, sends the findings to a local LLM with rule context and guardrails,
-     shows a reviewed diff, applies the fix, and verifies the build.</p>
-  <table>
-    <tr><th>Component</th><th>Supported versions</th></tr>
-    <tr><td>Eclipse IDE</td><td>4.31 (2024-03) through 4.38 (2025-12)</td></tr>
-    <tr><td>Parasoft C/C++test</td><td>2025.2</td></tr>
-    <tr><td>Java</td><td>17+</td></tr>
-    <tr><td>Python</td><td>3.10+ (dev used 3.14), needs <code>httpx</code> + <code>openai</code></td></tr>
-    <tr><td>OS</td><td>Windows x86_64 only</td></tr>
-    <tr><td>Local LLM server</td><td>OpenAI-compatible endpoint, default <code>http://localhost:1234</code></td></tr>
-  </table>
-</section>
-
-<!-- 3 · Why this architecture -->
-<section class="slide">
-  <div class="kicker">Section 2</div>
-  <h2>Why this architecture</h2>
-  <p>Eclipse plugins must be Java, so the Flet UI could not be ported directly. Three options from the development log:</p>
-  <div class="cards3">
-    <div class="opt"><span class="tag rej">Rejected</span><h3>Jython</h3><p>Stuck on Python 2.7, incompatible with <code>httpx</code>/<code>openai</code>.</p></div>
-    <div class="opt"><span class="tag rej">Rejected</span><h3>Full Java rewrite</h3><p>Too costly; would discard all tested Python logic.</p></div>
-    <div class="opt selected"><span class="tag">Selected</span><h3>Thin Java plugin + Python backend</h3><p>Reuses the entire tested Python engine and gives native Eclipse integration.</p></div>
+  <div class="kicker">Theory &middot; 1 of 3</div>
+  <h2>Frontier LLMs find surprisingly few real bugs</h2>
+  <div class="big-stat">
+    <div class="stat"><div class="n">~13%</div><div class="l">Average share of repository bugs found by the best LLMs on the SWE&nbsp;benchmark (SWE&nbsp;Sweep)</div></div>
+    <div class="stat"><div class="n">0 / 14</div><div class="l">Claude Opus&nbsp;5.5 xhigh on hdf5 &mdash; resolved nothing (swesweep.com)</div></div>
+    <div class="stat"><div class="n">$44.18</div><div class="l">Cost of that hdf5 attempt &mdash; for zero findings fixed</div></div>
   </div>
   <ul>
-    <li>Communication is <b>JSON-RPC 2.0 over stdin/stdout</b> &mdash; no ports, no firewall issues; UTF-8 forced to survive Windows cp1252; diagnostics on stderr keep the protocol channel clean.</li>
-    <li>The backend ships as a Windows-only fragment bundle (<code>win32.x86_64</code> platform filter).</li>
-    <li>Compatibility: compile against the oldest target (Eclipse 4.31); Java 17 as common denominator; only stable public Eclipse/CDT APIs; no hard dependency on Parasoft Eclipse APIs &mdash; integration is via report import and CLI.</li>
+    <li>Mature codebases like <b>hdf5</b> are hardened: decades of fixes already applied; what remains hides behind data flow, macros, and standard-subtlety violations.</li>
+    <li>An LLM asked &ldquo;find bugs&rdquo; has <b>no specification of what to look for</b> and no interprocedural view; it samples plausible bugs instead of enumerating rule violations.</li>
+    <li>Pointing a model at a repo and hoping is not a QA strategy &mdash; and it is expensive.</li>
   </ul>
 </section>
 
-<!-- 4 · Architecture diagram -->
+<!-- 3 · Parasoft -->
 <section class="slide">
-  <div class="kicker">Section 3</div>
-  <h2>Architecture diagram</h2>
+  <div class="kicker">Theory &middot; 2 of 3</div>
+  <h2>Static analysis finds what the model missed</h2>
+  <div class="big-stat">
+    <div class="stat"><div class="n ok">6,174</div><div class="l">Findings Parasoft C/C++test reported on the same hdf5 code</div></div>
+    <div class="stat"><div class="n ok">100</div><div class="l">Files checked &mdash; one scan, minutes of CPU time</div></div>
+    <div class="stat"><div class="n ok">2</div><div class="l">Engines combined: CERT&nbsp;C coding standards + Flow Analysis</div></div>
+  </div>
+  <ul>
+    <li><b>Flow Analysis</b> traces interprocedural paths to prove defects: out-of-bounds indexes, resource leaks, null dereferences, uninitialized reads.</li>
+    <li><b>CERT&nbsp;C / MISRA rulesets</b> encode decades of secure-coding knowledge as checkable rules &mdash; each finding names the rule, the line, and the fix expectation.</li>
+    <li>Deterministic and repeatable: the same code and configuration always produce the same findings. That is what makes the next step possible.</li>
+  </ul>
+</section>
+
+<!-- 4 · Division of labor -->
+<section class="slide">
+  <div class="kicker">Theory &middot; 3 of 3</div>
+  <h2>The division of labor</h2>
+  <table>
+    <tr><th style="width:26%"></th><th>Parasoft C/C++test</th><th>LLM (via Felt Fixinator)</th></tr>
+    <tr><td><b>Role</b></td><td>Detect &mdash; enumerate violations with rule, file, line, flow path</td><td>Repair &mdash; write the minimal fix for each finding</td></tr>
+    <tr><td><b>Strength</b></td><td>Precision, coverage, repeatability</td><td>Code synthesis, explanation, handling varied fix shapes</td></tr>
+    <tr><td><b>Weakness alone</b></td><td>Finds but does not fix</td><td>Misses most bugs, cannot be a detector</td></tr>
+  </table>
+  <ul>
+    <li>Felt Fixinator is the bridge: it feeds Parasoft findings + rule context + guardrails to the LLM, and turns the answer back into a reviewed, verified code change.</li>
+    <li><b>Local LLM</b> (llama.cpp / LM Studio, OpenAI-compatible API): source code never leaves the machine &mdash; no cloud, no licensing of your code away, works in air-gapped environments.</li>
+    <li>Every applied fix carries an <b>audit-trail comment</b>: <span class="mono">Modified by &lt;user&gt; on &lt;date&gt;</span> &mdash; who changed what, when, and why.</li>
+  </ul>
+</section>
+
+<!-- 5 · The local LLM -->
+<section class="slide">
+  <div class="kicker">Theory &rarr; practice</div>
+  <h2>Is a local model good enough? Ask it.</h2>
+  <p>The demo opens on the local <b>llama.cpp</b> server (<span class="mono">localhost:8080</span>) &mdash; the same endpoint the plugin talks to &mdash; and asks:</p>
+  <div class="callout">&ldquo;Explain CERT&nbsp;C as an improvement of ISO&nbsp;C&nbsp;17 in the context of embedded development.&rdquo;</div>
+  <p>The answer is engineer-grade: it explains what CERT&nbsp;C adds over ISO&nbsp;C&nbsp;17 &mdash; concrete secure-coding rules for the undefined-behavior and API-misuse classes that ISO leaves open &mdash; and why each matters on embedded targets.</p>
+  <ul>
+    <li>The model used in the video is a <b>35B-class open model on a laptop</b>; it answers well and fixes code.</li>
+    <li>In production the same setup runs on an <b>H200</b> &mdash; the whole agent run takes a fraction of the laptop time shown in the video.</li>
+  </ul>
+</section>
+
+<!-- 6 · The loop -->
+<section class="slide">
+  <div class="kicker">Usage &middot; overview</div>
+  <h2>The Felt Fixinator loop</h2>
+  <div class="loop">
+    <div class="step"><div class="i">1 &middot; SCAN</div><div class="t">Parasoft scan</div><div class="d">CERT C + Flow Analysis on the project</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="i">2 &middot; LOAD</div><div class="t">Load report</div><div class="d">XML/SARIF/HTML/JSON into the Violations view</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="i">3 &middot; FIX</div><div class="t">Agent fix</div><div class="d">LLM proposes a fix per finding, in chat</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="i">4 &middot; REVIEW</div><div class="t">Diff + apply</div><div class="d">Green/red diff, audit comment, one click to apply</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="i">5 &middot; PROVE</div><div class="t">Build + rescan</div><div class="d">Code compiles; the finding is gone from the report</div></div>
+  </div>
+  <p>The video walks this loop end to end on one hdf5 file. The next slides show each step as it appears in the IDE.</p>
+</section>
+
+<!-- 7 · Eclipse surface -->
+<section class="slide">
+  <div class="kicker">Usage &middot; step 1&ndash;2</div>
+  <h2>Eclipse: the working surface</h2>
+  <ul>
+    <li><b>Violations view</b> (right side in the demo): every finding with severity color coding, rule id, file, and line; double-click jumps to the code.</li>
+    <li><b>Toolbar</b>: the Fix Violations button opens a dropdown with all fix actions.</li>
+    <li><b>Right-click menu</b> on a violation: <span class="mono">Fix Using Agent</span> (interactive chat-driven fix) and <span class="mono">Standard Fix</span> (the previous one-shot flow), plus Fix All in File.</li>
+    <li><b>Felt Fixinator menu</b>: Load Report, Generate Report and Load, Run Last Scan, Chat with LLM, Settings, Add Document for Reference, Parasoft License Status.</li>
+  </ul>
+  <p class="small">In the video (1:47): the hdf5 project is open, the report is loaded from the Parasoft scan, and the Violations view shows <b>68 findings in H5MFaggr.c</b> &mdash; one typical file from the 6,174.</p>
+</section>
+
+<!-- 8 · Settings -->
+<section class="slide">
+  <div class="kicker">Usage &middot; configure the model (video 2:02)</div>
+  <h2>Settings: adjusting the LLM</h2>
+  <div class="cols2">
+    <ul>
+      <li><b>LLM server URL</b> &mdash; any OpenAI-compatible endpoint; the demo uses llama.cpp on <span class="mono">localhost:8080</span>.</li>
+      <li><b>Temperature</b> slider, 0.00&ndash;1.00 &mdash; low for disciplined code fixes.</li>
+      <li><b>Max tokens</b> 256&ndash;32,768 &mdash; sized to return the complete fixed file.</li>
+      <li><b>Context length</b> 2,048&ndash;131,072 &mdash; headroom for large files and rule context.</li>
+    </ul>
+    <ul>
+      <li><b>Audit-trail user name</b> &mdash; the name stamped into every applied change: <span class="mono">Modified by Daniel Liezrowice on 2026-12-21</span>. Falls back to the Windows user name when blank.</li>
+      <li><b>Coding standard</b> dropdown &mdash; MISRA C 2012/2023, SEI CERT C/C++, AUTOSAR, DISA STIG, and more; the standard is injected into the fix prompt.</li>
+      <li>C/C++ standard, compiler, architecture dropdowns; fix-comments template; license key.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 9 · Launching a fix -->
+<section class="slide">
+  <div class="kicker">Usage &middot; step 3 (video 2:16)</div>
+  <h2>Launching an agent fix</h2>
+  <ul>
+    <li>Select a finding &mdash; in the demo, <b>CERT_C-EXP45-d at line 99</b> of H5MFaggr.c (an expression-side-effect rule) &mdash; and run <span class="mono">Fix Using Agent</span>.</li>
+    <li>The Agent Fix dialog opens an <b>interactive chat session</b> scoped to that finding and file.</li>
+    <li>While it works you see <b>live feedback lines</b>: reading the file, thinking heartbeats, proposing the fix &mdash; never a silent hang.</li>
+    <li>The agent is instructed to make a <b>minimal, targeted change</b>, keep the code style, follow the selected standard (MISRA/CERT), and add the audit-trail comment with today's date taken from the PC.</li>
+    <li>After proposing, it <b>runs the build</b> to verify the code compiles, and retries if it does not.</li>
+  </ul>
+</section>
+
+<!-- 10 · The chat -->
+<section class="slide">
+  <div class="kicker">Usage &middot; the conversation (video 2:30)</div>
+  <h2>The agent chat is a first-class tool</h2>
+  <div class="cols2">
+    <ul>
+      <li><b>Interactive</b>: answer, redirect, or refine mid-fix; ambiguous requests get one short clarifying question instead of a guess.</li>
+      <li><b>Transparent</b>: the header shows the <b>model</b> in use; each step shows <b>token usage</b> and timing.</li>
+      <li><b>Exportable</b>: save or copy the whole conversation as a formatted document &mdash; evidence for review and audit.</li>
+    </ul>
+    <ul>
+      <li><b>Attachments</b>: add files and pictures to the conversation, like a normal chat.</li>
+      <li><b>Turn conversation into fix</b>: when the discussion reaches a conclusion, one click turns it into a proposed code fix with the usual apply prompt.</li>
+      <li><b>Resilient</b>: a dropped LLM connection retries automatically with backoff (&ldquo;LLM server unreachable &mdash; retrying&hellip;&rdquo;); a context overflow restarts the conversation once and re-sends the message.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 11 · The diff -->
+<section class="slide">
+  <div class="kicker">Usage &middot; step 4 (video 2:46)</div>
+  <h2>Reviewing the fix: the diff</h2>
+  <p>Standard convention: <span style="color:#fca5a5;font-weight:700">red, removed &mdash; left</span> &nbsp;|&nbsp; <span style="color:#86efac;font-weight:700">green, added &mdash; right</span>.</p>
+  <div class="diff-demo">
+    <div class="side"><div class="lbl">Current (left)</div>
+      <span class="del"><span class="ln">99</span>    int t = compute();</span>
+      <span class="ctx"><span class="ln">100</span>    use(t);</span>
+      <span class="ctx"><span class="ln">101</span>}</span>
+    </div>
+    <div class="side"><div class="lbl">Proposed (right)</div>
+      <span class="ctx"><span class="ln">99</span></span>
+      <span class="add"><span class="ln">99</span>    int t = compute();</span>
+      <span class="add"><span class="ln">100</span>    use(t);</span>
+      <span class="ctx"><span class="ln">101</span>}</span>
+    </div>
+  </div>
+  <ul>
+    <li>Opens <b>jumped to the first diff point</b>; line numbers on both sides; connector arrows show where the change is.</li>
+    <li>The <b>audit-trail comment</b> appears above the change, with the user name from Settings and the real PC date.</li>
+    <li>Nothing is applied until you accept.</li>
+  </ul>
+  <p class="small">Illustrative snippet &mdash; the demo fixes are one-to-three-line rule repairs in H5MFaggr.c.</p>
+</section>
+
+<!-- 12 · Apply and verify -->
+<section class="slide">
+  <div class="kicker">Usage &middot; apply (video 3:00)</div>
+  <h2>Apply, build, repeat</h2>
+  <ul>
+    <li><b>Apply</b> writes the fix into the file in one click &mdash; with the audit comment in place.</li>
+    <li>The plugin then <b>runs the build</b> (gcc in the demo; Make, CMake, Ninja, or MSBuild supported) and confirms the code still compiles.</li>
+    <li>Code validation guards against broken fixes: declarations preserved, no deleted or duplicated code.</li>
+    <li>The second finding in the video &mdash; <b>CERT_C-EXP45-d at line 105</b> &mdash; is fixed the same way: select, agent, review, apply.</li>
+  </ul>
+  <div class="callout">Each fix is small, local, and verified. No sprawling rewrites, no unrelated changes &mdash; the guardrails and the prompt both require it.</div>
+</section>
+
+<!-- 13 · Rescan proof -->
+<section class="slide">
+  <div class="kicker">Proof (video 3:09&ndash;3:34)</div>
+  <h2>Rescan: the findings are gone</h2>
+  <div class="big-stat">
+    <div class="stat"><div class="n">68</div><div class="l">Findings in H5MFaggr.c before the fixes</div></div>
+    <div class="stat"><div class="n ok">66</div><div class="l">After: rescan of the same file, same configuration</div></div>
+    <div class="stat"><div class="n ok">2 gone</div><div class="l">CERT_C-EXP45-d at lines 99 and 105 &mdash; fixed by the local LLM</div></div>
+  </div>
+  <ul>
+    <li>Rescanning with <b>the same Parasoft configuration</b> is the honest test: the engine that found the bugs now confirms they are gone.</li>
+    <li>Scale this loop over the file, the project, or the 6,174 findings &mdash; every verified fix shrinks the report permanently.</li>
+  </ul>
+  <div class="callout">This closed loop &mdash; scan, fix, review, build, rescan &mdash; is the essence of Felt Fixinator: <b>Parasoft directs you to the bugs; your local model fixes them.</b></div>
+</section>
+
+<!-- 14 · Where it runs -->
+<section class="slide">
+  <div class="kicker">Deployment</div>
+  <h2>Where it runs</h2>
+  <ul>
+    <li><b>Developer workstation</b>: Eclipse CDT 4.31&ndash;4.38, Windows x86_64, Java 17+, Python 3.10+.</li>
+    <li><b>LLM</b>: llama.cpp or LM Studio, local or on a lab server &mdash; OpenAI-compatible API only requirement. Batch sizing adapts to the model: up to 7 violations per request for models &le;20B parameters, up to 10 for 20B&ndash;70B.</li>
+    <li><b>Parasoft C/C++test 2025.2</b> for scanning and report generation.</li>
+    <li>Demo hardware: a laptop CPU running a 35B-class model (~11 min per fix). Production: an <b>H200</b> node &mdash; same flow, a fraction of the latency.</li>
+    <li>All state lives outside the plugin: guardrails in a <code>data/</code> directory, debug log and violation history under <code>%APPDATA%\FeltFixenator</code>, reference index under <code>.feltfixinator_refs/</code>.</li>
+  </ul>
+</section>
+
+<!-- 15 · Under the hood: architecture -->
+<section class="slide">
+  <div class="kicker">Under the hood &middot; 1 of 3</div>
+  <h2>Architecture: thin Java plugin + Python backend</h2>
+  <p class="small">Eclipse plugins must be Java, so the standalone Flet app's UI could not be ported directly &mdash; Jython (stuck on Python 2.7) and a full Java rewrite were rejected. The selected design keeps the tested Python engine and adds native Eclipse integration.</p>
 <pre class="diagram">&#9488;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;
 &#9474;           Eclipse IDE (Java)         &#9474;
 &#9474;  &#9488;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;  &#9474;
 &#9474;  &#9474;   com.esl.feltfixinator.ui     &#9474;  &#9474;
-&#9474;  &#9474;   - ViolationsView             &#9474;  &#9474;
-&#9474;  &#9474;   - Menu/Commands/Handlers     &#9474;  &#9474;
-&#9474;  &#9474;   - Preferences                &#9474;  &#9474;
-&#9474;  &#9474;   - Compare/Diff Editor        &#9474;  &#9474;
+&#9474;  &#9474;   ViolationsView &middot; Menus       &#9474;  &#9474;
+&#9474;  &#9474;   Preferences &middot; Diff Editor    &#9474;  &#9474;
 &#9474;  &#9496;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9516;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;  &#9474;
-&#9474;                  &#9474 JSON-RPC        &#9474;
+&#9474;                  &#9474 JSON-RPC 2.0     &#9474;
 &#9474;                  &#9474 (stdin/stdout) &#9474;
 &#9474;  &#9488;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;  &#9474;
-&#9474;  &#9474; com.esl.feltfixinator.backend &#9474;  &#9474;
-&#9474;  &#9474; (Python)                      &#9474;  &#9474;
-&#9474;  &#9474; - feltfixinator_bridge.py     &#9474;  &#9474;
-&#9474;  &#9474; - violation_loader.py         &#9474;  &#9474;
-&#9474;  &#9474; - llm_client.py               &#9474;  &#9474;
-&#9474;  &#9474; - guardrails_manager.py       &#9474;  &#9474;
-&#9474;  &#9474; - rule_context_provider.py    &#9474;  &#9474;
-&#9474;  &#9474; - manual_fix_report.py        &#9474;  &#9474;
+&#9474;  &#9474 com.esl.feltfixinator.backend &#9474;  &#9474;
+&#9474;  &#9474 (Python, win32 fragment)      &#9474;  &#9474;
+&#9474;  &#9474 bridge &middot; loader &middot; llm_client &#9474;  &#9474;
+&#9474;  &#9474 guardrails &middot; rules &middot; history &#9474;  &#9474;
 &#9474;  &#9496;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;  &#9474;
 &#9496;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;</pre>
-</section>
-
-<!-- 5 · Feature mapping -->
-<section class="slide">
-  <div class="kicker">Section 4</div>
-  <h2>Feature mapping (standalone app &rarr; Eclipse plugin)</h2>
-  <table>
-    <tr><th style="width:32%">Standalone feature</th><th>Eclipse implementation</th></tr>
-    <tr><td>Flet UI</td><td>ViolationsView (ViewPart), JFace dialogs, Eclipse menus</td></tr>
-    <tr><td>File pickers</td><td>Eclipse FileDialog</td></tr>
-    <tr><td>Violation list</td><td>TableViewer with severity color coding (Parasoft levels 1=Highest &hellip; 5=Lowest)</td></tr>
-    <tr><td>Diff viewer</td><td>Eclipse Compare framework (CompareUI)</td></tr>
-    <tr><td>Settings</td><td>Eclipse preference page (custom SWT page, not FieldEditorPreferencePage)</td></tr>
-    <tr><td>LLM connection, report loading, fix generation, guardrails, manual-fix reports, chat</td><td>Python backend (unchanged)</td></tr>
-    <tr><td>License management</td><td>Python backend + Eclipse preferences for storage</td></tr>
-    <tr><td>Build runner</td><td>Python backend + Eclipse CDT build integration</td></tr>
-  </table>
-</section>
-
-<!-- 6 · Features 1 -->
-<section class="slide">
-  <div class="kicker">Section 5 &middot; Features (1 of 2)</div>
-  <h2>Core workflow features</h2>
   <ul>
-    <li><b>Load Parasoft Reports</b> &mdash; XML, SARIF, HTML, JSON; captures full violation details including flow paths.</li>
-    <li><b>LLM Integration</b> &mdash; connects to local LLMs; batches violations per request. Batch size scales with model size: up to 7 violations for models &le;20B parameters, up to 10 for 20B&ndash;70B; warns when a prompt exceeds 32,000 chars. LLM traffic is logged to <code>%APPDATA%\FeltFixenator\llm_debug.log</code>.</li>
-    <li><b>Fix Violations</b> &mdash; single fix or fix-all-in-file, each with diff review before applying.</li>
-    <li><b>Guardrails</b> &mdash; default guardrails (plain text, editable only with <code>FELT_DEV_MODE=1</code>) plus user-defined custom guardrails, combined into the LLM prompt. Defaults mandate returning the COMPLETE source file with fixes added.</li>
-    <li><b>Agent Fix chat</b> &mdash; interactive conversation per fix: exportable, with token usage, model display, thinking feedback, and a &ldquo;turn conversation into fix&rdquo; action.</li>
+    <li>JSON-RPC over stdin/stdout: no ports, no firewall issues; UTF-8 forced to survive Windows cp1252; diagnostics on stderr keep the channel clean.</li>
+    <li>Only stable public Eclipse/CDT APIs; no hard Parasoft plugin dependency &mdash; integration is via report import and CLI.</li>
   </ul>
 </section>
 
-<!-- 7 · Features 2 -->
+<!-- 16 · Under the hood: knowledge -->
 <section class="slide">
-  <div class="kicker">Section 5 &middot; Features (2 of 2)</div>
-  <h2>Knowledge, verification and history</h2>
-  <ul>
-    <li><b>Licensing</b> &mdash; evaluation and full license keys; a 365-day full key was generated during development (valid to 2027-03-07).</li>
-    <li><b>Manual Fix Reports</b> &mdash; HTML reports with explanations and per-rule-pattern suggestions for violations that cannot be auto-fixed.</li>
-    <li><b>Rule Context</b> &mdash; rule descriptions, examples, and repair patterns extracted from the Parasoft rules database to enrich LLM prompts; plus an auto-generated hints dictionary covering <b>8,232 Parasoft rules</b> (DISA STIG, CERT, etc.).</li>
-    <li><b>Reference Store</b> &mdash; indexes reference documents (MISRA C, SEI CERT, standards, user guides: PDF, MD, TXT, RST, HTML, C/H) into a local SQLite full-text index under <code>.feltfixinator_refs/</code>, so the LLM gets real excerpts from the user's own standard documents.</li>
-    <li><b>Build Verification</b> &mdash; detects and runs the build (Make, CMake, Ninja, MSBuild) after fixes.</li>
-    <li><b>Code Validation</b> &mdash; verifies fixes preserve declarations and prevent code deletion/duplication.</li>
-    <li><b>Violation History</b> &mdash; JSON snapshots of per-project violation counts for trend charts, under <code>%APPDATA%\FeltFixenator</code>.</li>
-    <li><b>Chat with LLM</b> &mdash; free-form chat with the connected model.</li>
-  </ul>
-</section>
-
-<!-- 8 · Commands -->
-<section class="slide">
-  <div class="kicker">Section 6</div>
-  <h2>Eclipse UI surface &mdash; commands</h2>
-  <p class="small">Registered in <code>plugin.xml</code> (Felt Fixinator menu and the &ldquo;Violations&rdquo; view).</p>
+  <div class="kicker">Under the hood &middot; 2 of 3</div>
+  <h2>How the LLM gets smart about your standard</h2>
   <table>
-    <tr><th style="width:38%">Command</th><th>What it does</th></tr>
-    <tr><td class="mono">Load Report</td><td>Load a Parasoft report file (XML/SARIF/HTML/JSON)</td></tr>
-    <tr><td class="mono">Generate Report and Load</td><td>Run Parasoft, generate the report, load it</td></tr>
-    <tr><td class="mono">Run Last Scan, Generate Report and Load</td><td>Re-run the last scan configuration</td></tr>
-    <tr><td class="mono">Fix Selected Violation</td><td>LLM-fix one violation with diff review</td></tr>
-    <tr><td class="mono">Fix All in File</td><td>Batch-fix every violation in the current file</td></tr>
-    <tr><td class="mono">Generate Report</td><td>Generate report without loading</td></tr>
-    <tr><td class="mono">Settings</td><td>Open the preference page</td></tr>
-    <tr><td class="mono">Parasoft License Status</td><td>Show/manage license</td></tr>
-    <tr><td class="mono">Add Document for Reference</td><td>Add a document to the reference store</td></tr>
-    <tr><td class="mono">Chat with LLM</td><td>Open the chat dialog</td></tr>
-    <tr><td class="mono">About</td><td>About dialog</td></tr>
+    <tr><th style="width:32%">Component</th><th>What it contributes to every fix prompt</th></tr>
+    <tr><td class="mono">rule_context_provider.py</td><td>Rule description, examples, and repair patterns extracted from the Parasoft rules database</td></tr>
+    <tr><td class="mono">rule_hints.py</td><td>Auto-generated hints covering <b>8,232 Parasoft rules</b> (DISA STIG, CERT, &hellip;)</td></tr>
+    <tr><td class="mono">reference_store.py</td><td>SQLite full-text index of your own standard documents (MISRA C, SEI CERT, guides: PDF, MD, TXT, RST, HTML, C/H) &mdash; the LLM gets real excerpts, not its memory of them</td></tr>
+    <tr><td class="mono">guardrails_manager.py</td><td>Default + custom guardrails: return the COMPLETE file with fixes added, no unrelated changes</td></tr>
+    <tr><td class="mono">violation_loader.py</td><td>Full finding details incl. flow paths, severity 1&ndash;5, from XML/JSON/SARIF/HTML reports</td></tr>
   </table>
+  <p class="small">Also in the backend: build verification, manual-fix HTML reports for findings an LLM should not touch, violation history for trend charts, and Parasoft license management.</p>
 </section>
 
-<!-- 9 · Preferences -->
+<!-- 17 · Under the hood: install -->
 <section class="slide">
-  <div class="kicker">Section 6 (continued)</div>
-  <h2>Preferences page</h2>
-  <p class="small">Custom SWT page, organized in sections with separators: <b>Window &rarr; Preferences &rarr; Felt Fixinator</b>.</p>
-  <div class="cols2">
-    <ul>
-      <li>LLM server URL, Python path, Parasoft install path.</li>
-      <li>Parasoft-supported dropdowns, each with an &ldquo;Other (specify below)&rdquo; free-text option:
-        <ul>
-          <li><b>Coding Standard:</b> MISRA C 2012/2023, MISRA C++ 2008/2023, SEI CERT C/C++, AUTOSAR C++ 14, CWE Top 25, CWE 4.13, OWASP Top 10, DISA STIG, HIC++, JSF AV C++, IEC 62443, ISO 26262, DO-178C, EN 50128, Custom Rules&hellip;</li>
-          <li><b>C Standard:</b> C90&ndash;C23 &nbsp;&middot;&nbsp; <b>C++ Standard:</b> C++03&ndash;C++23</li>
-        </ul>
-      </li>
-    </ul>
-    <ul>
-      <li><b>Compiler:</b> GNU GCC, Clang/LLVM, MSVC, IAR, ARM, Green Hills, Wind River Diab, TI, Tasking, Renesas, QNX, Cosmic, SDCC, MinGW, Cygwin&hellip;</li>
-      <li><b>Architecture:</b> x86_64, x86, ARM Cortex-M/A/R, AArch64, RISC-V, PowerPC, MIPS, TriCore, AVR, MSP430, SH, C6000, Xtensa&hellip;</li>
-      <li>Sliders (SWT Scale): Temperature 0.00&ndash;1.00, Max Tokens 256&ndash;32,768, Context Length 2,048&ndash;131,072.</li>
-      <li>Fix Comments toggle and template with the <b>audit-trail user name</b>; license key management.</li>
-    </ul>
-  </div>
-</section>
-
-<!-- 10 · Python backend -->
-<section class="slide">
-  <div class="kicker">Section 7</div>
-  <h2>Python backend modules</h2>
-  <table>
-    <tr><th style="width:34%">Module</th><th>Role</th></tr>
-    <tr><td class="mono">feltfixinator_bridge.py</td><td>JSON-RPC server over stdin/stdout; lazy-imports backend modules for fast startup; all logging to stderr</td></tr>
-    <tr><td class="mono">violation_loader.py</td><td>Parses Parasoft reports (XML/JSON/SARIF/HTML), maps severity 1&ndash;5, captures flow paths</td></tr>
-    <tr><td class="mono">llm_client.py</td><td>AsyncOpenAI client against the local server; batch sizing by model parameters; prompt-size warnings; debug log; agent sessions with retry guard</td></tr>
-    <tr><td class="mono">agent_session.py</td><td>Agentic fix loop (read &rarr; propose &rarr; verify), connection retry with backoff, context-overflow restart</td></tr>
-    <tr><td class="mono">guardrails_manager.py</td><td>Default + custom guardrails in a <code>data/</code> directory; developer mode via <code>FELT_DEV_MODE=1</code></td></tr>
-    <tr><td class="mono">license_manager.py</td><td>Parasoft license detection and key management</td></tr>
-    <tr><td class="mono">build_runner.py</td><td>Build detection/execution: Make, CMake, Ninja, MSBuild</td></tr>
-    <tr><td class="mono">diff_viewer.py</td><td>Unified diffs between original and fixed code (difflib)</td></tr>
-    <tr><td class="mono">manual_fix_report.py</td><td>HTML report for non-auto-fixable violations, with per-rule suggestions</td></tr>
-    <tr><td class="mono">reference_store.py</td><td>SQLite FTS index of reference documents (PDF via PyMuPDF/pypdf, MD, TXT, RST, HTML, C/H)</td></tr>
-    <tr><td class="mono">rule_context_provider.py</td><td>Rule descriptions/examples/repair patterns from the Parasoft rules database</td></tr>
-    <tr><td class="mono">rule_hints.py</td><td>Auto-generated hints for 8,232 Parasoft rules</td></tr>
-    <tr><td class="mono">violation_history.py</td><td>JSON violation-count snapshots per project for trend charts</td></tr>
-  </table>
-</section>
-
-<!-- 11 · Java modules -->
-<section class="slide">
-  <div class="kicker">Section 8</div>
-  <h2>Java plugin modules</h2>
-  <table>
-    <tr><th style="width:44%">Class</th><th>Role</th></tr>
-    <tr><td class="mono">Activator.java</td><td>Plugin lifecycle, backend process management</td></tr>
-    <tr><td class="mono">EarlyStartup.java</td><td>Early startup hook</td></tr>
-    <tr><td class="mono">backend/PythonBackendManager.java</td><td>Python subprocess lifecycle, JSON-RPC communication</td></tr>
-    <tr><td class="mono">backend/BackendProtocol.java</td><td>Protocol constants and JSON helpers</td></tr>
-    <tr><td class="mono">model/Violation.java, model/FixResult.java</td><td>Data models with JSON parsing</td></tr>
-    <tr><td class="mono">views/ViolationsView.java</td><td>Main violations table view</td></tr>
-    <tr><td class="mono">handlers/*.java</td><td>One handler per command (see the commands slide)</td></tr>
-    <tr><td class="mono">preferences/*</td><td>Preference page, constants, defaults initializer</td></tr>
-    <tr><td class="mono">console/FeltFixinatorConsoleFactory.java</td><td>Eclipse console for plugin output</td></tr>
-    <tr><td class="mono">util/PathResolver.java</td><td>Path resolution utility</td></tr>
-  </table>
-</section>
-
-<!-- 12 · Structure and build -->
-<section class="slide">
-  <div class="kicker">Section 9</div>
-  <h2>Project structure and build</h2>
+  <div class="kicker">Under the hood &middot; 3 of 3</div>
+  <h2>Install and build</h2>
   <div class="cols2">
     <div>
-<pre class="tree">plugins/
- &#9492;&#9472;&#9472; com.esl.feltfixinator.ui/        # Java plugin
- &#9474;   &#9492;&#9472;&#9472; src/, META-INF/, plugin.xml
- &#9492;&#9472;&#9472; com.esl.feltfixinator.backend/   # Python fragment
-     &#9492;&#9472;&#9472; backend/, META-INF/
-features/
- &#9492;&#9472;&#9472; com.esl.feltfixinator.feature/   # Installable feature
-releng/
- &#9492;&#9472;&#9472; com.esl.feltfixinator.repository/ # p2 update site
- &#9492;&#9472;&#9472; com.esl.feltfixinator.target/     # Eclipse 4.31 target
-pom.xml                                # Tycho 4.0.4 / Maven
-FeltFixinator-1.0.0.zip                # Prebuilt archive</pre>
-      <p class="small"><b>Install:</b> Help &rarr; Install New Software &rarr; Add&hellip; &rarr; Archive&hellip; &rarr; select the zip &rarr; finish.</p>
+      <ul>
+        <li><b>Install</b>: Help &rarr; Install New Software &rarr; Add&hellip; &rarr; Archive&hellip; &rarr; select <span class="mono">FeltFixinator-1.0.0.zip</span> &rarr; finish. (p2 direct install works too.)</li>
+        <li><b>Build</b>: <span class="mono">mvn clean verify</span> from the project root &mdash; Tycho 4.0.4 against the Eclipse 4.31 target platform; output is the p2 repository zip.</li>
+        <li><b>Dev loop</b>: <span class="mono">update_and_restart.ps1</span> kills Eclipse, rebuilds, reinstalls, restarts.</li>
+      </ul>
     </div>
     <div>
       <ul>
-        <li><b>Build:</b> <code>mvn clean verify</code> from the project root. Requires JDK 17+, Maven 3.9+, internet access (Tycho resolves the Eclipse target platform).</li>
-        <li>Output: <code>releng/...repository/target/com.esl.feltfixinator.repository-1.0.0-SNAPSHOT.zip</code>.</li>
-        <li><b>Dev loop</b> (<code>update_and_restart.ps1</code>): kills Eclipse, runs Maven, uninstalls/reinstalls the feature via <code>eclipsec.exe</code>, and restarts. <code>-SkipBuild</code> skips Maven; <code>-Clean</code> uninstalls first.</li>
+        <li><b>Prerequisites</b>: Python 3.10+ with <code>httpx</code> + <code>openai</code>; local LLM server running; Parasoft C/C++test 2025.2 installed.</li>
+        <li><b>Origin</b>: built with Amp in March 2026, from &ldquo;create an Eclipse plugin of Felt Fixinator&rdquo; through three iterations; the repo carries the bundled development log.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 13 · Build issues fixed -->
+<!-- 18 · Closing -->
 <section class="slide">
-  <div class="kicker">Section 10</div>
-  <h2>Build issues fixed during development</h2>
+  <div class="kicker">Closing</div>
+  <h2>Parasoft finds the bugs.<br><span class="blue">Felt Fixinator and your local model fix them.</span></h2>
   <ul>
-    <li>Missing <code>Require-Bundle</code> entries &rarr; added <code>org.eclipse.core.filesystem</code>, <code>org.eclipse.ui.editors</code>, <code>org.eclipse.ui.workbench.texteditor</code>, <code>org.eclipse.jface.text</code>, <code>org.eclipse.text</code> to MANIFEST.MF.</li>
-    <li><code>BackendProtocol.extractField()</code> was package-private &rarr; made public for the data models.</li>
-    <li>Missing <code>icons/</code> directory &rarr; created with <code>.gitkeep</code>.</li>
-    <li>The backend fragment's <code>win32/x86_64</code> platform filter broke feature resolution on Linux &rarr; added os/arch/fragment attributes to the <code>feature.xml</code> plugin entry.</li>
+    <li>Frontier LLMs alone: ~13% of real bugs, and 0/14 on hdf5 for $44.</li>
+    <li>Parasoft on the same code: 6,174 findings, named rules, exact lines, flow paths.</li>
+    <li>Felt Fixinator: agent fixes with green/red review, audit trail, build verification &mdash; and a rescan proving the findings are gone.</li>
   </ul>
-</section>
-
-<!-- 14 · Prerequisites -->
-<section class="slide">
-  <div class="kicker">Section 11</div>
-  <h2>Runtime prerequisites and configuration</h2>
-  <ul>
-    <li>Python 3.10+ with <code>httpx</code> and <code>openai</code> installed.</li>
-    <li>Local LLM server running (OpenAI-compatible; default <code>http://localhost:1234</code> &mdash; the demo uses llama.cpp on port 8080).</li>
-    <li>Parasoft C/C++test 2025.2 installed.</li>
-    <li>Configure everything under <b>Window &rarr; Preferences &rarr; Felt Fixinator</b>.</li>
-  </ul>
-  <p class="small"><b>State lives outside the plugin:</b> guardrails in a bundle <code>data/</code> directory; LLM debug log and violation history under <code>%APPDATA%\FeltFixenator</code>; reference index inside the user's reference directory under <code>.feltfixinator_refs/</code>.</p>
-</section>
-
-<!-- 15 · Origin / close -->
-<section class="slide">
-  <div class="kicker">Section 12 &middot; Closing</div>
-  <h2>Origin &mdash; and the one-line summary</h2>
-  <p>The bundled development log (<span class="mono">ampcode-thread-T-019cc400&hellip;.txt</span>, dated 2026-03-06) records that this plugin was itself built with Amp in an earlier thread, from the initial &ldquo;create an Eclipse plugin of Felt Fixinator&rdquo; request through three iterations (initial build, build fixes, preferences upgrade). The repo carries that conversation log as documentation.</p>
-  <p style="font-size:20px; margin-top:18px;"><b>Parasoft finds the bugs. A local LLM fixes them.</b></p>
   <div class="foot-note">
     Engineering Software Lab &middot; <a href="https://eswlab.com">eswlab.com</a> &middot;
-    <a href="index.html">Demo video</a> &middot; <a href="Felt-Fixinator-Unified-Document.pdf">PDF version of this document</a>
+    <a href="index.html">Demo video &amp; table of contents</a> &middot;
+    <a href="Felt-Fixinator-Unified-Document.pdf">Full reference document (PDF)</a>
   </div>
 </section>
 
