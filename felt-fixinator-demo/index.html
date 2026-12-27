@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Felt Fixinator Demo: Parasoft Finds, Local LLM Fixes | ESL</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#14120e;--paper:#f3efe2;--rule:#e0d9c2;--stampred:#b3261e;--blue:#12457a;--accent:#1d6bd0}
+  html,body{background:
+    radial-gradient(circle 8px at 44px 14vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 50vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 86vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 35px,var(--rule) 35px 36.5px),
+    var(--paper);color:var(--ink);font-family:'Segoe UI',Arial,sans-serif}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;
+    padding:16px 56px 10px;font-family:'Consolas',monospace;font-size:13.5px;
+    font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  .meta .ex{color:var(--stampred)}
+  .rule{height:3px;background:var(--ink);margin:0 56px}
+  .logos{display:flex;align-items:center;gap:20px;padding:14px 56px 0;flex-wrap:wrap}
+  .logos img{height:48px;width:auto}
+  .logos a.back{margin-left:auto;color:var(--blue);font-weight:600;text-decoration:none;font-size:14px}
+  .logos a.back:hover{text-decoration:underline}
+  main{max-width:1120px;margin:0 auto;padding:34px 56px 64px}
+  h1{font-size:40px;line-height:1.15;margin:14px 0 10px}
+  h1 .blue{color:var(--accent)}
+  .kicker{font-family:'Consolas',monospace;font-weight:700;letter-spacing:2.5px;
+    font-size:14px;color:var(--accent);text-transform:uppercase}
+  p.lead{font-size:18px;line-height:1.6;max-width:60em;margin:12px 0 24px;color:#3a352b}
+  .stamps{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+  .stamp{font-family:'Consolas',monospace;font-weight:700;font-size:12.5px;
+    letter-spacing:1.5px;text-transform:uppercase;border:2px solid var(--stampred);color:var(--stampred);
+    padding:7px 13px;transform:rotate(-0.8deg);background:rgba(255,255,255,.6)}
+  .video-wrap{background:#0b1020;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);padding:12px;margin-bottom:32px}
+  .video-wrap video{width:100%;display:block;border-radius:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+  .card{background:#fff;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);padding:24px;display:flex;flex-direction:column;justify-content:space-between}
+  .card h2{font-size:20px;color:var(--blue);margin-bottom:10px}
+  .card p{font-size:14.5px;line-height:1.55;color:#4a443a;margin-bottom:16px}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .card a.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;
+    font-weight:600;padding:10px 16px;border-radius:4px}
+  .card a.btn:hover{background:var(--accent)}
+  .card a.btn.alt{background:#0b1b33}
+  table.toc{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cfc8b0;
+    box-shadow:8px 8px 0 rgba(20,18,14,.14);margin:6px 0 12px;font-size:14.5px}
+  table.toc caption{font-family:'Consolas',monospace;font-weight:700;font-size:13px;letter-spacing:2px;
+    text-transform:uppercase;color:var(--accent);text-align:left;padding:0 0 10px}
+  table.toc th{font-family:'Consolas',monospace;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;
+    background:var(--blue);color:#fff;text-align:left;padding:9px 12px}
+  table.toc td{padding:9px 12px;border-top:1px solid var(--rule);vertical-align:top;line-height:1.45;color:#3a352b}
+  table.toc td.t{font-family:'Consolas',monospace;font-weight:700;white-space:nowrap;color:var(--blue)}
+  table.toc tr.group td{background:#ece6d4;font-family:'Consolas',monospace;font-weight:700;
+    letter-spacing:1.5px;text-transform:uppercase;font-size:12.5px;color:var(--ink)}
+  .foot{margin-top:44px;padding-top:16px;border-top:2px solid var(--ink);
+    font-family:'Consolas',monospace;font-size:12.5px;letter-spacing:1.3px;
+    color:#6b6353;text-transform:uppercase}
+  .foot a{color:var(--blue)}
+  @media (max-width: 720px) {
+    html,body{background:var(--paper)}
+    .meta{padding:14px 18px 8px;font-size:11px;letter-spacing:1.2px}
+    .rule{margin:0 18px}
+    .logos{padding:12px 18px 0}
+    .logos img{height:38px}
+    main{padding:22px 18px 44px}
+    h1{font-size:28px}
+    p.lead{font-size:15.5px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="meta">
+  <span>Engineering Software Lab (ESL) &middot; Static Analysis Meets Local LLM</span>
+  <span class="ex">Parasoft C/C++test &middot; llama.cpp &middot; hdf5</span>
+</div>
+<div class="rule"></div>
+<div class="logos">
+  <img src="../ESL_Logo.png" alt="ESL - Engineering Software Lab">
+  <a class="back" href="../index.html">&larr; Back to ESL Public Pages</a>
+</div>
+<main>
+  <div class="kicker">Product demo &middot; Felt Fixinator Eclipse plugin</div>
+  <h1>Parasoft Finds the Bugs.<br><span class="blue">A Local LLM Fixes Them.</span></h1>
+  <p class="lead">A 3:46 training demo of <strong>Felt Fixinator</strong>, the ESL Eclipse plugin that turns Parasoft findings into agent-driven fixes. It shows why frontier LLMs alone miss most bugs (SWE-bench average ~13%, and Opus&nbsp;5.5 xhigh scored 0/14 on hdf5), how Parasoft Flow Analysis and CERT C pinpoint real defects in the same codebase, and how the plugin's agent fixes them one by one against a local llama.cpp model — with a green/red diff, an audit-trail comment, and a rescan proving the findings are gone.</p>
+  <div class="stamps">
+    <span class="stamp">Parasoft CERT C + Flow Analysis</span>
+    <span class="stamp">Local LLM via llama.cpp</span>
+    <span class="stamp">Agent fix with audit trail</span>
+    <span class="stamp">hdf5 demo project</span>
+  </div>
+
+  <div class="video-wrap">
+    <video controls preload="metadata" poster="">
+      <source src="felt-fixinator-demo.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h2>Watch the video</h2>
+        <p>Full 3:46 demo: the SWE-bench contrast, the Parasoft scan of hdf5, and three findings fixed by the Felt Fixinator agent against a local model.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="felt-fixinator-demo.mp4">Download MP4 (17 MB)</a>
+      </div>
+    </div>
+    <div class="card">
+      <div>
+        <h2>Read the deck</h2>
+        <p>The Felt Fixinator unified document: architecture, the agent-fix workflow, diff and chat features, settings, and the audit trail.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn alt" href="Felt-Fixinator-Unified-Document.pdf">Open PDF</a>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin:30px 0 10px;font-size:17px;font-weight:600;color:var(--ink)">Table of contents &mdash; issue by issue</p>
+  <table class="toc">
+    <caption>Every segment, with the finding it demonstrates</caption>
+    <tr><th style="width:9%">Time</th><th style="width:30%">What you see</th><th>What to say about it</th></tr>
+    <tr class="group"><td colspan="3">0:00 &ndash; 0:11 &middot; Opening card</td></tr>
+    <tr><td class="t">0:00</td><td>ESL opening title card</td><td>Introduce the product name: Felt Fixinator.</td></tr>
+
+    <tr class="group"><td colspan="3">0:11 &ndash; 0:53 &middot; Scene 1: the local LLM (llama.cpp)</td></tr>
+    <tr><td class="t">0:11</td><td>Local llama.cpp server on localhost:8080</td><td>The plugin talks to a local llama.cpp server &mdash; no cloud, no code leaves the machine. The demo laptop runs a 35B model; in production we use an H200.</td></tr>
+    <tr><td class="t">0:25</td><td>The question: "Explain CERT C as an improvement of ISO C 17 in the context of embedded development"</td><td>This question proves the model is fully aware in our context &mdash; standards, embedded practice.</td></tr>
+    <tr><td class="t">0:32</td><td>The model's answer</td><td>Point out the engineer-grade answer: it explains what CERT C adds over ISO C&nbsp;17 (secure-coding rules, undefined-behavior classes) in embedded terms.</td></tr>
+
+    <tr class="group"><td colspan="3">0:53 &ndash; 1:46 &middot; Scene 2: SWE-bench vs Parasoft on hdf5</td></tr>
+    <tr><td class="t">0:53</td><td>SWE-bench leaderboard ("S W E benchmark, called Sweep")</td><td>The best LLMs find on average only ~13% of the bugs in real repositories.</td></tr>
+    <tr><td class="t">1:07</td><td>swesweep.com Opus 5.5 xhigh result on hdf5: 0 of 14, $44.18</td><td>Even the strongest model found <em>nothing</em> in hdf5 &mdash; a hardened, mature codebase.</td></tr>
+    <tr><td class="t">1:20</td><td>Parasoft C/C++test report on the same hdf5: 6,174 findings across 100 files (CERT C + Flow Analysis)</td><td>Same codebase, same period &mdash; Parasoft pinpoints thousands of real defects the model missed.</td></tr>
+    <tr><td class="t">1:33</td><td>Side-by-side lesson</td><td>The essence: Parasoft finds the bugs, the LLM fixes them. Neither replaces the other.</td></tr>
+
+    <tr class="group"><td colspan="3">1:46 &ndash; 3:34 &middot; Scene 3: Felt Fixinator in Eclipse, fixing H5MFaggr.c</td></tr>
+    <tr><td class="t">1:47</td><td>Eclipse, hdf5 project open; Felt Fixinator Violations view shows 68 findings in H5MFaggr.c</td><td>One typical file from the scan, loaded from the Parasoft report into the plugin.</td></tr>
+    <tr><td class="t">2:02</td><td>Settings screen</td><td>How you adjust the LLM: server URL, temperature, token limits, and the audit-trail user name ("Daniel Liezrowice") stamped into every change.</td></tr>
+    <tr><td class="t">2:16</td><td>Fix Using Agent launched on a finding (CERT_C-EXP45-d, line 99)</td><td>The agent reads the file and reasons about the finding. Watch the chat show its steps and token usage.</td></tr>
+    <tr><td class="t">2:30</td><td>Agent chat with token usage and model name</td><td>Everything is interactive: you can chat with the agent mid-fix. On an H200 this whole run takes a fraction of the laptop time you see here.</td></tr>
+    <tr><td class="t">2:46</td><td>Proposed fix diff: green added lines on the right, red removed on the left, plus the audit-trail comment</td><td>The diff opens at the exact diff point, with line numbers and the "Modified by &hellip;" audit comment above the change.</td></tr>
+    <tr><td class="t">3:00</td><td>Apply &rarr; build passes; a second finding (EXP45-d, line 105) fixed the same way</td><td>Apply is one click; gcc compiles clean; repeat for the next finding.</td></tr>
+    <tr><td class="t">3:09</td><td>Rescan the same file with Parasoft</td><td>The proof: rescan the very same file with the same configuration.</td></tr>
+    <tr><td class="t">3:16</td><td>Result: 66 findings, two gone &mdash; CERT_C-EXP45-d at lines 99 and 105 no longer reported</td><td>Out of the file's findings, the ones the agent fixed are gone from the report. That closed loop &mdash; scan, fix, rescan &mdash; is Felt Fixinator.</td></tr>
+
+    <tr class="group"><td colspan="3">3:34 &ndash; 3:46 &middot; Closing card</td></tr>
+    <tr><td class="t">3:34</td><td>ESL closing card (eswlab.com)</td><td>Close with the ESL contact and the one-line summary: Parasoft directs you to the bugs; Felt Fixinator and your local model fix them.</td></tr>
+  </table>
+
+  <div class="foot">
+    Engineering Software Lab &middot; <a href="https://eswlab.com">eswlab.com</a> &middot; Felt Fixinator demo, December 2026
+  </div>
+</main>
+</body>
+</html>
