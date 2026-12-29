@@ -1,0 +1,117 @@
+{
+  "project": "Mathematica-NeutronStar-Demo",
+  "generated_utc": "2026-12-29T16:50:00Z",
+  "primary_paper": {
+    "authors": "D. D. Ofengeim, P. S. Shternin, and T. Piran",
+    "title": "A three-parameter characterization of neutron stars' mass-radius relation and equation of state",
+    "journal": "Physical Review D 110, 103046 (2024)",
+    "doi": "10.1103/PhysRevD.110.103046",
+    "arxiv": "2404.17647v2",
+    "arxiv_license": "CC-BY-4.0"
+  },
+  "units": {
+    "mass": "Solar masses (M_sun = 1.988e33 g)",
+    "radius": "km",
+    "density": "rho_0 = 2.8e14 g cm^-3",
+    "pressure": "rho_0 c^2 (c = 2.998e10 cm s^-1)"
+  },
+  "datasets": [
+    {
+      "file": "data/compose_BSK24_eos.mr",
+      "model": "PCP(BSK24) / PCPFDDG(BSk24)",
+      "core_type": "Nucleonic",
+      "source": "CompOSE database (ID 253), DOI: 10.5281/zenodo.14809058",
+      "url": "https://compose.obspm.fr/download/1D/NS/Skyrme/BSK24/eos.mr",
+      "license": "Open scientific data (CompOSE; cite Pearson et al. 2018 & CompOSE)",
+      "columns": ["R [km]", "M [M_sun]", "Lambda [dimensionless]"],
+      "total_rows": 208,
+      "stable_branch_rows_M_ge_1": 139,
+      "derived_M_TOV_Msun": 2.27879,
+      "derived_R_TOV_km": 11.043,
+      "derived_R_half_km": 12.528621,
+      "sha256": "B6E07A39752E6C27123172F739AB2F1FF81E0CEF84E7CBEF314F85B9D58B6E80"
+    },
+    {
+      "file": "data/compose_QHC19A_eos.mr",
+      "model": "BFH(QHC19-A)",
+      "core_type": "Hybrid",
+      "source": "CompOSE database (ID 150), Table A1 Ref. [61]",
+      "url": "https://compose.obspm.fr/download//1D/NS/Hybrid/QHC19A/eos.mr",
+      "license": "Open scientific data (CompOSE; cite Baym et al. 2019 & CompOSE)",
+      "columns": ["R [km]", "M [M_sun]"],
+      "total_rows": 123,
+      "stable_branch_rows_M_ge_1": 99,
+      "derived_M_TOV_Msun": 1.930041,
+      "derived_R_TOV_km": 10.23925,
+      "derived_R_half_km": 11.504985,
+      "sha256": "F1F192E52F82046CE3F0A47CEEACF97D61E9ECB3A8F58AD8E06051EF82A81601"
+    },
+    {
+      "file": "data/RMnormal.txt",
+      "model": "Observational Bayesian Posterior Summary (all-NS inference, Fig. 5)",
+      "core_type": "Posterior summary (not a single EoS)",
+      "source": "Zenodo record 12819983 (Paper Ref. [53])",
+      "url": "https://doi.org/10.5281/zenodo.12819983",
+      "license": "CC-BY-4.0",
+      "columns": ["M [M_sun]", "Mean R(M) [km]", "StdDev R(M) [km]"],
+      "total_rows": 499,
+      "md5_zenodo": "d7a9849b630758c662391e8ad8fa0efe",
+      "sha256": "94EDF225A6971C1552A5925EC8BD8236523D09F08F63D9D70D525E6B359BE92F"
+    },
+    {
+      "file": "data/Prhonormal.txt",
+      "model": "Observational Bayesian Posterior EoS P(rho) Summary (Fig. 6)",
+      "core_type": "Posterior summary (not a single EoS)",
+      "source": "Zenodo record 12819983 (Paper Ref. [53])",
+      "url": "https://doi.org/10.5281/zenodo.12819983",
+      "license": "CC-BY-4.0",
+      "columns": ["rho [rho_0]", "Mean P(rho) [rho_0 c^2]", "StdDev P(rho) [rho_0 c^2]"],
+      "total_rows": 499,
+      "md5_zenodo": "84d7ca580db085127806948493b0903a",
+      "sha256": "FA400D810FF2AF2C9D70C5CB028DAF2822972E033E362616335AC45C1CDFC64A"
+    },
+    {
+      "file": "data/Prhonormal_unc.txt",
+      "model": "Observational Bayesian Posterior EoS P(rho) Summary with bootstrapped fit systematics",
+      "core_type": "Posterior summary (not a single EoS)",
+      "source": "Zenodo record 12819983 (Paper Ref. [53])",
+      "url": "https://doi.org/10.5281/zenodo.12819983",
+      "license": "CC-BY-4.0",
+      "columns": ["rho [rho_0]", "Mean P(rho) [rho_0 c^2]", "StdDev P(rho) [rho_0 c^2]"],
+      "total_rows": 499,
+      "md5_zenodo": "737ef53c0dce41ae82e608f7f1971a93",
+      "sha256": "FE1A508BFB196118F43C2891DE35A2E0EC89B100C47EAEEE434D6ACC552FEF1A"
+    },
+    {
+      "file": "data/Zenodo_Readme.pdf",
+      "model": "Dataset documentation for Ref. [53]",
+      "source": "Zenodo record 12819983",
+      "url": "https://doi.org/10.5281/zenodo.12819983",
+      "license": "CC-BY-4.0",
+      "md5_zenodo": "237c9aed9809d7298fd2fd8a62cf77b7",
+      "sha256": "EDFCA54CC2E8DE33F5F3D2F4A84DBF132E5B560894986F9B78A95F14EFF49B09"
+    },
+    {
+      "file": "data/zenodo_12819983_meta.json",
+      "model": "Zenodo REST API metadata snapshot for record 12819983",
+      "source": "https://zenodo.org/api/records/12819983",
+      "license": "CC-BY-4.0",
+      "sha256": "9702748DEEC672CFCD6633CDAC20A084F9E22209C020E0A1D73C34074F64DBD0"
+    }
+  ],
+  "unavailable_public_sequences": [
+    {
+      "model": "OGHF(NL3wr)",
+      "core_type": "Hyperonic",
+      "paper_source": "Ofengeim, Gusakov, Haensel & Fortin, Phys. Rev. D 100, 103017 (2019) [Ref. 72]",
+      "table_A1_parameters": {
+        "M_TOV_Msun": 2.71,
+        "R_TOV_km": 12.94,
+        "R_half_km": 13.69,
+        "reported_rRMS_percent": 0.090,
+        "reported_max_error_percent": 0.22
+      },
+      "reason": "Author-private EoS table not hosted in Zenodo 12819983 or CompOSE. Distinct from the nucleonic CompOSE model GPPVA(NL3wrL55) (M_TOV = 2.75 M_sun), which is intentionally NOT substituted."
+    }
+  ]
+}

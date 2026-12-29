@@ -1,0 +1,46 @@
+=== NEUTRON STAR DEMO PROOF & EMPIRICAL AUDIT ===
+Wolfram Version: 15.0.1 for Microsoft Windows (64-bit) (July 2, 2026)
+System: Microsoft Windows (64-bit) (x86-64)
+Timestamp (UTC): 2026-12-29T20:16:11
+
+PASS: Symbolic TOV boundary R(M_TOV) == R_TOV
+PASS: Symbolic half-mass R(M_TOV/2) == q R_TOV (a=0.492)
+PASS: Symbolic half-mass R(M_TOV/2) == q R_TOV (general a)
+PASS: Symbolic dR/da == 0 at M = M_TOV/2
+PASS: Algebraic equivalence with unicorrns unicorn.py sign convention
+PASS: Scale homogeneity R(lam*M; lam*M_TOV, mu*R_TOV, q) == mu*R
+PASS: Exact derivative dR/dM formula matches symbolic D[]
+PASS: Strict monotonicity dR/dq > 0 for 0 <= M < M_TOV
+PASS: Global positivity R(M) > 0 for all q >= 1, 0 <= M <= M_TOV
+PASS: Spot-check exact endpoints: BSk24 Table A1 (R(1.4)=12.5525 km)
+PASS: Spot-check exact endpoints: OGHF(NL3wr) Table A1 (R(1.4)=13.7230 km)
+PASS: Spot-check exact endpoints: QHC19-A Table A1 (R(1.4)=11.5306 km)
+PASS: Spot-check exact endpoints: Extreme soft corner q=1.0 (R(1.4)=10.4153 km)
+PASS: Real square-root domain boundary: x < 0 for M > M_TOV yields Complex
+PASS: Turning-point (dR/dM = 0) existence and positivity on physical domain for BSk24
+PASS: Horizontal tangent limit dR/dM -> -Infinity as M -> M_TOV^- for q >= 1
+WARN: QHC19-A half-mass M_TOV/2 = 0.965 M_sun < 1.0 M_sun -- Half-mass identity R(0.965) == 11.49 km is mathematically exact, but falls below the paper's M >= 1 M_sun scientific validity bound; plots strictly stop at M = 1 M_sun.
+WARN: OGHF(NL3wr) exact tabular sequence not public -- Ref. [72] hyperonic NL3wr M-R table is author-private (not in Zenodo 12819983 or CompOSE); CompOSE GPPVA(NL3wrL55) is a distinct nucleonic model (M_TOV=2.75) and is NOT substituted.
+WARN: Upstream unicorrns unicorn.py bug observed during read-only source inspection -- In pshternin/unicorrns unicorn.py MR_sample(), maxMtov=np.max(flatchain[:,0]) indexes column 0 (P_TOV) instead of column 3 (M_TOV). We do not execute unicorrns; Eq. (1) MR() itself matches the paper identically.
+PASS: CompOSE PCP(BSK24) exact stable branch monotonic & N=139 for M>=1 (M_TOV=2.2788, R_TOV=11.043)
+PASS: CompOSE PCP(BSK24) full-precision rRMS < 0.25% & max < 0.35% (rRMS=0.164%, max=0.302% (Table A1: 0.12% / 0.19%))
+PASS: CompOSE PCP(BSK24) Table A1 rounded params evaluated on common range (rRMS=0.317%, max=1.251%)
+PASS: CompOSE BFH(QHC19-A) exact stable branch monotonic & N=99 for M>=1 (M_TOV=1.9300, R_TOV=10.239)
+PASS: CompOSE BFH(QHC19-A) full-precision rRMS < 0.45% & max < 0.65% (rRMS=0.370%, max=0.557% (Table A1: 0.32% / 0.59%))
+PASS: CompOSE BFH(QHC19-A) Table A1 rounded params evaluated on common range (rRMS=0.464%, max=0.660%)
+PASS: Zenodo 12819983 RMnormal.txt loaded cleanly (Rows=499, M range={1., 2.53001})
+PASS: Eq. (2c)-(3) gamma == (f_c/f_R)^2 identity
+PASS: Eq. (2a)/(2b) compactness ratio identity
+PASS: Eq. (3) high-density boundary P_(high)(rho_TOV) == P_TOV
+PASS: Eq. (4) full-density boundary P(rho_TOV) == P_TOV
+PASS: Eq. (3) exact central sound-speed slope dP_(high)/drho|_{rho_TOV} == c_sTOV^2 (a0 cancels)
+PASS: Eq. (4) low-density suppression Q(q) < 0 for all q <= 1.37
+PASS: PRD Table 1 f_M, f_R, f_c globally positive for all P_TOV > 0, rho_TOV > 0
+PASS: IOVM round-trip precision < 1e-10 for PCPFDDG(BSk24) (Fwd dM=0.29%, dR=-0.13%, IOVM dP=-1.43%, drho=-0.07%)
+PASS: IOVM round-trip precision < 1e-10 for OGHF(NL3ωρ) (Fwd dM=0.24%, dR=-0.75%, IOVM dP=-4.49%, drho=-1.15%)
+PASS: IOVM round-trip precision < 1e-10 for BFH(QHC19-A) (Fwd dM=0.12%, dR=2.14%, IOVM dP=11.90%, drho=4.26%)
+PASS: Zenodo 12819983 Prhonormal.txt loaded cleanly (Rows=499, rho range={1., 10.0161})
+WARN: PRD Table 1 vs unicorrns unicorn.py Eq. (2) f_R / f_c refit difference -- PRD Table 1 uses d_R = +0.357 > 0 (unconditionally positive f_R), whereas pshternin/unicorrns unicorn.py has vecR d = -0.07410. Canonical PRD Table 1 is used here and achieves smaller R_TOV error on BSk24 (-0.13% vs -0.42%) and OGHF(NL3wr) (-0.75% vs -1.32%).
+
+=== SUMMARY ===
+Passed: 34 | Failed: 0 | Warnings: 4

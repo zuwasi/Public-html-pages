@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; script-src 'none';">
+<title>Neutron-Star M-R &amp; Inverse OV Mapping: Wolfram 15 + Lean 4 | ESL</title>
+<meta name="description" content="Verified Wolfram Mathematica 15 and Lean 4.16.0 + Mathlib reproduction of Ofengeim, Shternin &amp; Piran (Phys. Rev. D 110, 103046, 2024): Eq. (1) M-R relation, Eqs. (2)-(4) semi-analytic Inverse OV Mapping, CompOSE &amp; Zenodo [53] benchmarks, 21 Lean 4 theorems, and 2:39 narrated video.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#14120e;--paper:#f3efe2;--paper2:#faf7ee;--rule:#e0d9c2;
+    --stampred:#b3261e;--blue:#12457a;--accent:#1d6bd0;--green:#1c6b3a;--amber:#8f5608;
+  }
+  html,body{
+    background:
+      radial-gradient(circle 8px at 44px 14vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+      radial-gradient(circle 8px at 44px 50vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+      radial-gradient(circle 8px at 44px 86vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+      repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 35px,var(--rule) 35px 36.5px),
+      var(--paper);
+    color:var(--ink);font-family:'Segoe UI',Arial,sans-serif;line-height:1.55;
+  }
+  .meta{
+    display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;
+    padding:16px 56px 10px;font-family:'Consolas',monospace;font-size:13.5px;
+    font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  }
+  .meta .ex{color:var(--stampred)}
+  .rule{height:3px;background:var(--ink);margin:0 56px}
+  .logos{display:flex;align-items:center;gap:20px;padding:14px 56px 0;flex-wrap:wrap}
+  .logos img{height:48px;width:auto}
+  .logos a.back{margin-left:auto;color:var(--blue);font-weight:600;text-decoration:none;font-size:14px}
+  .logos a.back:hover{text-decoration:underline}
+  main{max-width:1160px;margin:0 auto;padding:34px 56px 68px}
+  h1{font-size:38px;line-height:1.15;margin:12px 0 12px}
+  h1 .blue{color:var(--accent)}
+  h2.sec{
+    font-size:24px;color:var(--ink);margin:40px 0 14px;padding-bottom:8px;
+    border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;
+  }
+  h2.sec .tag{font-family:'Consolas',monospace;font-size:12.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--blue)}
+  .kicker{
+    font-family:'Consolas',monospace;font-weight:700;letter-spacing:2.2px;
+    font-size:13.5px;color:var(--accent);text-transform:uppercase;
+  }
+  p.lead{font-size:17.5px;line-height:1.62;max-width:64em;margin:12px 0 22px;color:#3a352b}
+  .stamps{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:26px}
+  .stamp{
+    font-family:'Consolas',monospace;font-weight:700;font-size:12px;
+    letter-spacing:1.4px;text-transform:uppercase;border:2px solid var(--stampred);color:var(--stampred);
+    padding:6px 12px;transform:rotate(-0.6deg);background:rgba(255,255,255,.68);
+  }
+  .stamp.ok{border-color:var(--green);color:var(--green);transform:rotate(0.4deg)}
+  .stamp.blue{border-color:var(--blue);color:var(--blue);transform:rotate(-0.3deg)}
+  .cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 28px}
+  a.btn{
+    display:inline-block;background:var(--blue);color:#fff;text-decoration:none;
+    font-weight:600;padding:10px 16px;border-radius:4px;font-size:14.5px;
+  }
+  a.btn:hover{background:var(--accent)}
+  a.btn.alt{background:#0b1b33}
+  a.btn.green{background:var(--green)}
+  a.btn.outline{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+  a.btn.outline:hover{background:#eef4fb}
+  .video-wrap{
+    background:#0b1020;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);
+    padding:12px;margin-bottom:28px;
+  }
+  .video-wrap video{width:100%;display:block;border-radius:4px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin:16px 0 24px}
+  .card{
+    background:#fff;border:1px solid #cfc8b0;box-shadow:7px 7px 0 rgba(20,18,14,.12);
+    padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;
+  }
+  .card h3{font-size:18.5px;color:var(--blue);margin-bottom:6px}
+  .card p{font-size:14.2px;line-height:1.55;color:#4a443a}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn-row a.btn{padding:8px 13px;font-size:13.5px}
+  .fig-grid{display:grid;grid-template-columns:1fr;gap:24px;margin:16px 0 24px}
+  .fig-card{
+    background:#fff;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);
+    padding:18px;
+  }
+  .fig-card img{width:100%;height:auto;display:block;border:1px solid #e4decb;background:#fff}
+  .fig-cap{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;
+    margin-top:12px;font-size:14.2px;color:#3a352b;
+  }
+  .fig-cap strong{color:var(--blue)}
+  .fig-links{display:flex;gap:8px;flex-shrink:0}
+  .fig-links a{
+    font-family:'Consolas',monospace;font-size:12.5px;font-weight:700;color:var(--blue);
+    text-decoration:none;border:1px solid var(--blue);padding:4px 9px;border-radius:3px;background:#f7faff;
+  }
+  .fig-links a:hover{background:var(--blue);color:#fff}
+  table.data{
+    width:100%;border-collapse:collapse;background:#fff;border:1px solid #cfc8b0;
+    box-shadow:7px 7px 0 rgba(20,18,14,.12);margin:10px 0 18px;font-size:14px;
+  }
+  table.data caption{
+    font-family:'Consolas',monospace;font-weight:700;font-size:12.5px;letter-spacing:1.6px;
+    text-transform:uppercase;color:var(--accent);text-align:left;padding:0 0 8px;
+  }
+  table.data th{
+    font-family:'Consolas',monospace;font-size:12px;letter-spacing:.6px;
+    background:var(--blue);color:#fff;text-align:left;padding:9px 11px;
+  }
+  table.data td{
+    padding:8px 11px;border-top:1px solid var(--rule);vertical-align:top;line-height:1.45;color:#2f2a22;
+  }
+  table.data td.mono{font-family:'Consolas',monospace;font-size:13px;white-space:nowrap}
+  table.data td.t{font-family:'Consolas',monospace;font-weight:700;white-space:nowrap;color:var(--blue)}
+  table.data tr.group td{
+    background:#ece6d4;font-family:'Consolas',monospace;font-weight:700;
+    letter-spacing:1.3px;text-transform:uppercase;font-size:12px;color:var(--ink);
+  }
+  .pill{
+    display:inline-block;font-family:'Consolas',monospace;font-size:11.5px;font-weight:700;
+    padding:2px 7px;border-radius:3px;text-transform:uppercase;letter-spacing:.6px;
+  }
+  .pill.proved{background:#e4f5ea;color:var(--green);border:1px solid #a6d8b8}
+  .pill.tested{background:#e6f0fc;color:var(--blue);border:1px solid #a9c7ec}
+  .pill.paper{background:#fdf3dc;color:var(--amber);border:1px solid #e4c686}
+  .callout{
+    background:var(--paper2);border-left:4px solid var(--blue);border-top:1px solid #cfc8b0;
+    border-right:1px solid #cfc8b0;border-bottom:1px solid #cfc8b0;
+    padding:16px 18px;margin:14px 0 22px;font-size:14.5px;color:#332d24;
+  }
+  .callout.warn{border-left-color:var(--amber);background:#fff9ec}
+  .callout strong{color:var(--ink)}
+  ul.refs{
+    background:#fff;border:1px solid #cfc8b0;box-shadow:7px 7px 0 rgba(20,18,14,.12);
+    padding:18px 24px 18px 36px;margin:10px 0 22px;
+  }
+  ul.refs li{margin:9px 0;font-size:14.5px;color:#322c24}
+  ul.refs a{color:var(--blue);font-weight:600;text-decoration:none}
+  ul.refs a:hover{text-decoration:underline}
+  code{font-family:'Consolas',monospace;font-size:.92em;background:#efe9d8;padding:1px 5px;border-radius:3px}
+  .table-scroll{overflow-x:auto}
+  .foot{
+    margin-top:46px;padding-top:18px;border-top:2px solid var(--ink);
+    font-family:'Consolas',monospace;font-size:12.5px;letter-spacing:1.1px;
+    color:#5d5547;line-height:1.65;
+  }
+  .foot a{color:var(--blue)}
+  @media (max-width:740px){
+    html,body{background:var(--paper)}
+    .meta{padding:14px 18px 8px;font-size:11px;letter-spacing:1.1px}
+    .rule{margin:0 18px}
+    .logos{padding:12px 18px 0}
+    .logos img{height:38px}
+    main{padding:22px 18px 46px}
+    h1{font-size:27px}
+    p.lead{font-size:15.5px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="meta">
+  <span>Engineering Software Lab (ESL) &middot; MantiQ Factor Research Reproduction</span>
+  <span class="ex">Wolfram Mathematica 15.0.1 &middot; Lean 4.16.0 + Mathlib &middot; PRD 110, 103046</span>
+</div>
+<div class="rule"></div>
+<div class="logos">
+  <img src="../ESL_Logo.png" alt="ESL - Engineering Software Lab">
+  <a class="back" href="../index.html">&larr; Back to ESL Public Pages</a>
+</div>
+
+<main>
+  <div class="kicker">Reproducible Physics &amp; Formal Verification &middot; Ofengeim, Shternin &amp; Piran (2024)</div>
+  <h1>From a Neutron-Star Paper to a<br><span class="blue">Verified Interactive Mathematica &amp; Lean 4 Model</span></h1>
+  <p class="lead">
+    An end-to-end, reproducible Wolfram Mathematica 15.0.1 and Lean 4.16.0 + Mathlib implementation of
+    <strong>D. D. Ofengeim, P. S. Shternin, and T. Piran</strong>,
+    <em>&ldquo;A three-parameter characterization of neutron stars&rsquo; mass-radius relation and equation of state&rdquo;</em>
+    (<em>Physical Review D</em> <strong>110</strong>, 103046, 2024; <code>arXiv:2404.17647v2</code>).
+    The project reproduces both the universal three-parameter <strong>Eq. (1)</strong> mass-radius curve and the
+    <strong>Eqs. (2)&ndash;(4)</strong> semi-analytic Inverse Oppenheimer&ndash;Volkoff Mapping (IOVM) to core pressure
+    <em>P(&rho;)</em>, benchmarks against official <strong>CompOSE</strong> exact <code>eos.mr</code> sequences and the
+    <strong>Zenodo Ref. [53]</strong> Bayesian posterior, and certifies <strong>21 exact theorems</strong> in Lean 4 with
+    zero <code>sorry</code>, zero warnings, and zero custom axioms under the <strong>MantiQ Factor Evidence Contract</strong>.
+  </p>
+
+  <div class="stamps">
+    <span class="stamp ok">21 Lean 4 Theorems &middot; 0 sorry</span>
+    <span class="stamp ok">16 / 16 MUnit Tests Pass</span>
+    <span class="stamp ok">34 / 34 Audit Checks Pass</span>
+    <span class="stamp blue">CompOSE + Zenodo [53] Data</span>
+    <span class="stamp">MantiQ Factor Contract</span>
+  </div>
+
+  <div class="cta-bar">
+    <a class="btn" href="https://github.com/zuwasi/neutron-star-mantiq-demo" target="_blank" rel="noopener noreferrer">Public GitHub Repository &nearr;</a>
+    <a class="btn green" href="artifacts/NeutronStarProofs.lean">Lean 4 Proofs (21 Theorems)</a>
+    <a class="btn alt" href="artifacts/NeutronStarDemo.nb">Mathematica Notebook (.nb)</a>
+    <a class="btn outline" href="NeutronStarDemo.mp4">Download 1080p MP4 (8.1 MB)</a>
+    <a class="btn outline" href="https://doi.org/10.1103/PhysRevD.110.103046" target="_blank" rel="noopener noreferrer">Primary PRD Paper &nearr;</a>
+  </div>
+
+  <div class="video-wrap">
+    <video controls preload="metadata" poster="figures/fig1_preset_mr_overlay.png">
+      <source src="NeutronStarDemo.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <h2 class="sec">Narrated Video Walkthrough (2:39, 8 Scenes) <span class="tag">1080p &middot; 30 fps &middot; &minus;16 LUFS</span></h2>
+  <div class="table-scroll">
+    <table class="data">
+      <caption>Single continuous arc driven by measured British English narration and real Wolfram 15.0.1 plots</caption>
+      <tr><th style="width:12%">Timestamp</th><th style="width:30%">Scene</th><th>Verified Content Shown</th></tr>
+      <tr><td class="t">0:00 &ndash; 0:10</td><td>1. Title &amp; Research Framing</td><td>Primary PRD 110, 103046 (2024) citation, toolchain summary (Wolfram 15.0.1 + Lean 4.16.0), and live Figure 1 preview.</td></tr>
+      <tr><td class="t">0:10 &ndash; 0:30</td><td>2. Eq. (1) &amp; Formal Proof Lane</td><td>Universal three-parameter M&ndash;R relation, 9 Wolfram symbolic identities, and 12 Lean 4 Eq. (1) theorems (<code>0 sorry</code>).</td></tr>
+      <tr><td class="t">0:30 &ndash; 0:49</td><td>3. Three Figure 2 EoS Classes</td><td>Nucleonic <code>BSk24</code> (blue), hyperonic <code>OGHF(NL3&omega;&rho;)</code> (green), and hybrid <code>QHC19-A</code> (red) over <em>1 M<sub>&odot;</sub> &le; M &le; M<sub>TOV</sub></em>.</td></tr>
+      <tr><td class="t">0:49 &ndash; 1:09</td><td>4. Live Manipulate Explorer</td><td>160 Wolfram-rendered slider frames varying <em>M<sub>TOV</sub></em>, <em>R<sub>TOV</sub></em>, and <em>r<sub>1/2</sub></em> one at a time on fixed axes with live <em>R(1.4 M<sub>&odot;</sub>)</em> readout.</td></tr>
+      <tr><td class="t">1:09 &ndash; 1:35</td><td>5. CompOSE Exact M&ndash;R Benchmark</td><td>Relative residuals on exact CompOSE tables (<code>BSk24</code> 0.164% rRMS, <code>QHC19-A</code> 0.370% rRMS) and honest Ref. [72] non-fabrication handling.</td></tr>
+      <tr><td class="t">1:35 &ndash; 2:08</td><td>6. Eqs. (2)&ndash;(4) IOVM &amp; Figure 4</td><td>Core EoS <em>P(&rho;)</em> recovery vs Zenodo [53] <code>Prhonormal.txt</code> &plusmn;1&sigma; posterior, canonical PRD Table 1 vs <code>unicorrns</code> comparison, and 9 new Lean 4 IOVM theorems (21 total).</td></tr>
+      <tr><td class="t">2:08 &ndash; 2:28</td><td>7. 3D Manifold &amp; Reproducible Bundle</td><td>Universal 3D surface (Figure 3), one-command <code>build_project.wls</code> rebuild, 16 MUnit tests, 34 audit checks, and MantiQ deliverables.</td></tr>
+      <tr><td class="t">2:28 &ndash; 2:39</td><td>8. Sources &amp; Scientific Disclaimer</td><td>DOIs, Zenodo/CompOSE provenance, toolchain versions, and illustrative demonstration disclaimer.</td></tr>
+    </table>
+  </div>
+
+  <h2 class="sec">Publication Figures (Wolfram Language 15.0.1) <span class="tag">PNG &amp; Vector SVG</span></h2>
+  <div class="fig-grid">
+    <div class="fig-card">
+      <img src="figures/fig1_preset_mr_overlay.png" alt="Figure 1: Universal Eq. (1) mass-radius curves for BSk24, OGHF(NL3wr), and QHC19-A">
+      <div class="fig-cap">
+        <div><strong>Figure 1 &mdash; Universal Eq. (1) Mass&ndash;Radius Overlay:</strong> Nucleonic <code>PCPFDDG(BSk24)</code> (blue), hyperonic <code>OGHF(NL3&omega;&rho;)</code> (green), and hybrid <code>BFH(QHC19-A)</code> (red) over the paper&rsquo;s validity range <em>1 M<sub>&odot;</sub> &le; M &le; M<sub>TOV</sub></em>, marking TOV endpoints and canonical 1.4 <em>M<sub>&odot;</sub></em> radii.</div>
+        <div class="fig-links"><a href="figures/fig1_preset_mr_overlay.png">PNG</a><a href="figures/fig1_preset_mr_overlay.svg">SVG</a></div>
+      </div>
+    </div>
+
+    <div class="fig-card">
+      <img src="figures/fig2_empirical_benchmark_residuals.png" alt="Figure 2: Empirical CompOSE exact eos.mr benchmark and relative radius residuals">
+      <div class="fig-cap">
+        <div><strong>Figure 2 &mdash; Empirical CompOSE Exact Benchmark:</strong> Direct comparison of Eq. (1) against official CompOSE <code>eos.mr</code> sequences (<code>PCP(BSK24)</code> ID 253, <em>N</em> = 139, rRMS 0.164%, max 0.302%; <code>BFH(QHC19-A)</code> ID 150, <em>N</em> = 99, rRMS 0.370%, max 0.557%). Author-private hyperonic <code>OGHF(NL3&omega;&rho;)</code> (Ref. [72]) is kept unfabricated.</div>
+        <div class="fig-links"><a href="figures/fig2_empirical_benchmark_residuals.png">PNG</a><a href="figures/fig2_empirical_benchmark_residuals.svg">SVG</a></div>
+      </div>
+    </div>
+
+    <div class="fig-card">
+      <img src="figures/fig3_parameter_manifold_3d.png" alt="Figure 3: Universal 3D dimensionless manifold surface R/R_TOV(M/M_TOV, r_1/2)">
+      <div class="fig-cap">
+        <div><strong>Figure 3 &mdash; Universal 3D Dimensionless Manifold:</strong> Scale-invariant surface <em>R / R<sub>TOV</sub></em> as a function of dimensionless mass <em>M / M<sub>TOV</sub></em> and half-mass radius ratio <em>r<sub>1/2</sub></em>, with the three Table A1 EoS trajectories embedded directly on the manifold.</div>
+        <div class="fig-links"><a href="figures/fig3_parameter_manifold_3d.png">PNG</a><a href="figures/fig3_parameter_manifold_3d.svg">SVG</a></div>
+      </div>
+    </div>
+
+    <div class="fig-card">
+      <img src="figures/fig4_iovm_eos_panel.png" alt="Figure 4: Semi-analytic Inverse OV Mapping Eqs. (2)-(4) core EoS P(rho) and relative error diagnostics">
+      <div class="fig-cap">
+        <div><strong>Figure 4 &mdash; Semi-Analytic Inverse OV Mapping (Eqs. 2&ndash;4):</strong> Panel (a) recovers core pressure <em>P(&rho;)</em> directly from observable <em>(M<sub>TOV</sub>, R<sub>TOV</sub>, r<sub>1/2</sub>)</em> via Eqs. (2)&ndash;(4) overlaid with the Zenodo [53] <code>Prhonormal.txt</code> posterior &plusmn;1&sigma; band; Panel (b) quantifies forward Eq. (2) and inverse IOVM relative errors against Table A1.</div>
+        <div class="fig-links"><a href="figures/fig4_iovm_eos_panel.png">PNG</a><a href="figures/fig4_iovm_eos_panel.svg">SVG</a></div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="sec">Verified Empirical &amp; IOVM Benchmarks <span class="tag">NUMERICALLY TESTED</span></h2>
+  <div class="table-scroll">
+    <table class="data">
+      <caption>Table 1 &mdash; Eq. (1) Empirical Benchmark Against Official CompOSE Exact eos.mr Sequences</caption>
+      <tr>
+        <th>EoS Model</th>
+        <th>Exact Reference Source</th>
+        <th>Range [M<sub>&odot;</sub>]</th>
+        <th>N</th>
+        <th>CompOSE Full-Prec rRMS / Max [%]</th>
+        <th>Table A1 Rounded Params rRMS / Max [%]</th>
+        <th>Paper Table A1 Reported [%]</th>
+        <th>Status</th>
+      </tr>
+      <tr>
+        <td><strong>PCPFDDG(BSk24)</strong></td>
+        <td>CompOSE ID 253 <code>PCP(BSK24)</code></td>
+        <td class="mono">[1.005, 2.279]</td>
+        <td class="mono">139</td>
+        <td class="mono"><strong>0.164 / 0.302</strong></td>
+        <td class="mono">0.317 / 1.251</td>
+        <td class="mono">0.12 / 0.19</td>
+        <td><span class="pill tested">Numerically Tested</span></td>
+      </tr>
+      <tr>
+        <td><strong>BFH(QHC19-A)</strong></td>
+        <td>CompOSE ID 150 <code>BFH(QHC19-A)</code></td>
+        <td class="mono">[1.007, 1.930]</td>
+        <td class="mono">99</td>
+        <td class="mono"><strong>0.370 / 0.557</strong></td>
+        <td class="mono">0.464 / 0.660</td>
+        <td class="mono">0.32 / 0.59</td>
+        <td><span class="pill tested">Numerically Tested</span></td>
+      </tr>
+      <tr>
+        <td><strong>OGHF(NL3&omega;&rho;)</strong></td>
+        <td>Ref. [72] author-private (not on Zenodo/CompOSE)</td>
+        <td class="mono">N/A</td>
+        <td class="mono">N/A</td>
+        <td class="mono">N/A (not substituted)</td>
+        <td class="mono">N/A</td>
+        <td class="mono">0.090 / 0.22</td>
+        <td><span class="pill paper">Paper Table A1</span></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="table-scroll">
+    <table class="data">
+      <caption>Table 2 &mdash; Eqs. (2)&ndash;(4) Forward &amp; Inverse IOVM Recovery: Canonical PRD Table 1 vs pshternin/unicorrns</caption>
+      <tr>
+        <th>EoS Model</th>
+        <th>Coefficient Set</th>
+        <th>Forward Eq. (2) &delta;M / &delta;R / &delta;c<sub>s</sub> [%]</th>
+        <th>IOVM Recovered &rho;<sub>TOV</sub> / P<sub>TOV</sub> / c<sub>s,TOV</sub></th>
+        <th>IOVM &delta;&rho; / &delta;P / &delta;c<sub>s</sub> [%]</th>
+        <th>Round-Trip Rel. Err</th>
+      </tr>
+      <tr>
+        <td><strong>PCPFDDG(BSk24)</strong></td>
+        <td><strong>PRD Table 1 (Canonical)</strong></td>
+        <td class="mono">+0.29 / &minus;0.13 / &minus;1.42</td>
+        <td class="mono">8.09 / 4.09 / 0.933</td>
+        <td class="mono"><strong>&minus;0.07 / &minus;1.43 / &minus;2.32</strong></td>
+        <td class="mono">&lt; 10<sup>&minus;15</sup></td>
+      </tr>
+      <tr>
+        <td>PCPFDDG(BSk24)</td>
+        <td><code>unicorrns</code> (<code>unicorn.py</code>)</td>
+        <td class="mono">+0.53 / &minus;0.42 / &minus;1.30</td>
+        <td class="mono">8.05 / 3.98 / 0.920</td>
+        <td class="mono">&minus;0.64 / &minus;4.13 / &minus;3.62</td>
+        <td class="mono">&lt; 10<sup>&minus;15</sup></td>
+      </tr>
+      <tr>
+        <td><strong>OGHF(NL3&omega;&rho;)</strong></td>
+        <td><strong>PRD Table 1 (Canonical)</strong></td>
+        <td class="mono">+0.24 / &minus;0.75 / +1.38</td>
+        <td class="mono">5.66 / 2.72 / 0.881</td>
+        <td class="mono"><strong>&minus;1.15 / &minus;4.49 / &minus;0.95</strong></td>
+        <td class="mono">&lt; 10<sup>&minus;15</sup></td>
+      </tr>
+      <tr>
+        <td>OGHF(NL3&omega;&rho;)</td>
+        <td><code>unicorrns</code> (<code>unicorn.py</code>)</td>
+        <td class="mono">+0.40 / &minus;1.32 / +1.70</td>
+        <td class="mono">5.59 / 2.60 / 0.864</td>
+        <td class="mono">&minus;2.46 / &minus;8.81 / &minus;2.82</td>
+        <td class="mono">&lt; 10<sup>&minus;15</sup></td>
+      </tr>
+      <tr>
+        <td><strong>BFH(QHC19-A)</strong></td>
+        <td><strong>PRD Table 1 (Canonical)</strong></td>
+        <td class="mono">+0.12 / +2.14 / +0.57</td>
+        <td class="mono">10.04 / 4.10 / 0.824</td>
+        <td class="mono">+4.26 / +11.89 / +5.48</td>
+        <td class="mono">&lt; 10<sup>&minus;15</sup></td>
+      </tr>
+      <tr>
+        <td>BFH(QHC19-A)</td>
+        <td><code>unicorrns</code> (<code>unicorn.py</code>)</td>
+        <td class="mono">+0.31 / +1.54 / +0.72</td>
+        <td class="mono">9.94 / 3.95 / 0.811</td>
+        <td class="mono">+3.19 / +7.87 / +3.81</td>
+        <td class="mono">&lt; 10<sup>&minus;15</sup></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <strong>Source Audit Findings (PRD Table 1 vs <code>pshternin/unicorrns</code> &amp; Ref. [72] Provenance):</strong>
+    (1) Canonical PRD Table 1 has <code>d_R = +0.357 &gt; 0</code>, guaranteeing globally positive denominators <em>f<sub>M</sub>, f<sub>R</sub>, f<sub>c</sub> &gt; 0</em> across the entire positive quadrant (proved in Lean 4 by <code>corrF_gt_zero</code>) and delivering 2&times;&ndash;9&times; smaller IOVM errors on hadronic <code>BSk24</code> and <code>OGHF(NL3&omega;&rho;)</code>; <code>unicorn.py</code> uses a slightly different refit with <code>d_R = &minus;0.07410 &lt; 0</code>, whose <em>f<sub>R</sub></em> crosses zero near <em>P<sub>TOV</sub> &approx; 0.0102 &rho;<sub>0</sub>c<sup>2</sup></em> at <em>&rho;<sub>TOV</sub> = 8&rho;<sub>0</sub></em>, while achieving slightly lower error on hybrid <code>QHC19-A</code>.
+    (2) Read-only inspection of upstream <code>unicorn.py</code> also logged a bug in <code>MR_sample()</code> where <code>flatchain[:,0]</code> reads column 0 (<em>P<sub>TOV</sub></em>) instead of column 3 (<em>M<sub>TOV</sub></em>); <code>MR()</code> itself matches Eq. (1) algebraically (proved by <code>unicorrns_sign_equivalence</code>).
+    (3) CompOSE&rsquo;s nucleonic <code>GPPVA(NL3&omega;&rho;L55)</code> (<em>M<sub>TOV</sub> = 2.75 M<sub>&odot;</sub></em>) is a distinct EoS and is <strong>not</strong> substituted for author-private hyperonic <code>OGHF(NL3&omega;&rho;)</code> (Ref. [72], <em>M<sub>TOV</sub> = 2.71 M<sub>&odot;</sub></em>).
+  </div>
+
+  <h2 class="sec">Lean 4.16.0 + Mathlib Formal Proofs (21 Theorems) <span class="tag">FORMALLY PROVED &middot; 0 sorry &middot; 0 warnings</span></h2>
+  <div class="table-scroll">
+    <table class="data">
+      <caption>Compiled cleanly by Lean 4.16.0 + Mathlib v4.16.0 in WSL2 Ubuntu-24.04 (see lean_build_report.txt)</caption>
+      <tr><th style="width:12%">Claim ID</th><th style="width:36%">Lean 4 Theorem(s)</th><th>Formal Mathematical Guarantee</th><th style="width:15%">Lane</th></tr>
+      <tr class="group"><td colspan="4">Eq. (1) Universal Mass&ndash;Radius Relation (12 Theorems)</td></tr>
+      <tr><td class="t">CLAIM-01</td><td class="mono">tov_boundary_identity</td><td><em>R(M<sub>TOV</sub>) = R<sub>TOV</sub></em> identically for all <em>M<sub>TOV</sub> &ne; 0</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-02</td><td class="mono">half_mass_identity_general_a<br>half_mass_identity_paper_a</td><td><em>R(M<sub>TOV</sub>/2) = q R<sub>TOV</sub></em> for any real <em>a</em> and for fixed <em>a = 492/1000</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-03</td><td class="mono">affine_decomposition_P<br>parameter_a_cancellation_at_half_mass</td><td>Affine separation in <em>a</em> and exact cancellation of <em>a</em> at <em>u = &radic;2 / 2</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-04</td><td class="mono">strict_mono_in_q</td><td><em>R(M)</em> is strictly increasing in <em>q = r<sub>1/2</sub></em> on <em>0 &le; M &lt; M<sub>TOV</sub></em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-05</td><td class="mono">scale_homogeneity</td><td>Exact scale invariance under <em>(M, M<sub>TOV</sub>, R<sub>TOV</sub>) &mapsto; (&lambda;M, &lambda;M<sub>TOV</sub>, &mu;R<sub>TOV</sub>)</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-06</td><td class="mono">dimensionless_positivity_q_ge_one<br>physical_domain_positivity</td><td><em>R(M) &gt; 0</em> everywhere on <em>0 &le; M &le; M<sub>TOV</sub></em> for all <em>q &ge; 1</em>, <em>R<sub>TOV</sub> &gt; 0</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-07</td><td class="mono">quadratic_turning_point_identity<br>turning_point_unique_maximizer</td><td>Exact completion of the square and unique maximum at <em>u* = &minus;c<sub>1</sub>/(2c<sub>2</sub>)</em> when <em>c<sub>2</sub> &lt; 0</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-08</td><td class="mono">unicorrns_sign_equivalence</td><td>Algebraic equivalence between PRD Eq. (1) and <code>pshternin/unicorrns</code> <code>MR()</code> sign convention.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr class="group"><td colspan="4">Eqs. (2)&ndash;(4) Semi-Analytic Inverse OV Mapping (9 Theorems)</td></tr>
+      <tr><td class="t">CLAIM-12</td><td class="mono">corrF_pos<br>corrF_gt_zero</td><td>Global strict positivity <em>f<sub>i</sub>(P, &rho;) &gt; 0</em> for all <em>P, &rho; &gt; 0</em> whenever <em>c<sub>i</sub>, d<sub>i</sub> &gt; 0</em> (PRD Table 1).</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-13</td><td class="mono">gamma_eq_fc_over_fR_sq</td><td>Exact adiabatic index cancellation <em>&gamma; = c<sub>s,TOV</sub><sup>2</sup> &rho;<sub>TOV</sub> / P<sub>TOV</sub> = (f<sub>c</sub> / f<sub>R</sub>)<sup>2</sup></em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-14</td><td class="mono">compactness_ratio_identity</td><td>Exact compactness scaling <em>(M<sub>TOV</sub>/M<sub>J</sub>) / (R<sub>TOV</sub>/R<sub>J</sub>) = (P<sub>TOV</sub>/&rho;<sub>TOV</sub>)(f<sub>R</sub>/f<sub>M</sub>)</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-15</td><td class="mono">eq3_boundary_at_rho_tov</td><td>Eq. (3) high-density EoS matches central pressure identically: <em>P<sub>(high)</sub>(&rho;<sub>TOV</sub>) = P<sub>TOV</sub></em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-16</td><td class="mono">eq4_boundary_at_rho_tov</td><td>Eq. (4) full-density EoS preserves central pressure identically: <em>P(&rho;<sub>TOV</sub>) = P<sub>TOV</sub></em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-17</td><td class="mono">eq3_central_slope_equals_gamma</td><td><code>HasDerivAt</code> calculus proof that <em>a<sub>0</sub></em> cancels identically at <em>t = 1</em> so <em>dP<sub>(high)</sub>/d&rho;|<sub>&rho;<sub>TOV</sub></sub> = c<sub>s,TOV</sub><sup>2</sup></em> for <em>p &gt; 1</em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+      <tr><td class="t">CLAIM-18</td><td class="mono">eq4_polyQ_neg_realistic<br>eq4_strict_suppression_below_rho_tov</td><td>Low-density suppression <em>Q(q) &lt; 0</em> and strictly <em>P(&rho;) &lt; P<sub>(high)</sub>(&rho;)</em> for all <em>q &le; 1.37</em> and <em>&rho; &lt; &rho;<sub>TOV</sub></em>.</td><td><span class="pill proved">Formally Proved</span></td></tr>
+    </table>
+  </div>
+
+  <h2 class="sec">Open Public Repository &amp; Complete File Links <span class="tag">MIT + CC-BY-4.0 Data &middot; 59 Public Files</span></h2>
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h3>Public GitHub Repository</h3>
+        <p>All 59 files are open on <code>main</code>: Wolfram package, notebook, Lean 4 proofs, MUnit tests, CompOSE &amp; Zenodo Ref. [53] tables, video scripts, and SHA-256 manifest.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="https://github.com/zuwasi/neutron-star-mantiq-demo" target="_blank" rel="noopener noreferrer">Browse Repo &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/README.md" target="_blank" rel="noopener noreferrer">README.md &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/data_manifest.json" target="_blank" rel="noopener noreferrer">SHA-256 Manifest &nearr;</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Wolfram Mathematica 15 Suite</h3>
+        <p>Native notebook with both live <code>Manipulate</code> panels (Eq. 1 M&ndash;R and Section 7 linked <em>M(R) &harr; P(&rho;)</em> IOVM explorer), package, one-command builder, 16 MUnit tests, and 34-check audit.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/NeutronStarDemo.nb" target="_blank" rel="noopener noreferrer">Notebook (.nb) &nearr;</a>
+        <a class="btn alt" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/src/NeutronStarDemo.wl" target="_blank" rel="noopener noreferrer">Package (.wl) &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/build_project.wls" target="_blank" rel="noopener noreferrer">build_project.wls &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/tests/NeutronStarTests.wlt" target="_blank" rel="noopener noreferrer">MUnit (.wlt) &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/proof_audit.wls" target="_blank" rel="noopener noreferrer">Audit (.wls) &nearr;</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Lean 4.16.0 + MantiQ Evidence</h3>
+        <p>Kernel-checked Lean 4 + Mathlib source (21 theorems, zero <code>sorry</code>, zero warnings), Lake toolchain files, build transcript, formalization map, and plain-English proof guide.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn green" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/lean/NeutronStarProofs.lean" target="_blank" rel="noopener noreferrer">NeutronStarProofs.lean &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/exports/lean_build_report.txt" target="_blank" rel="noopener noreferrer">Build Log &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/docs/formalization_map.md" target="_blank" rel="noopener noreferrer">Formalization Map &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/docs/plain_english_proof.md" target="_blank" rel="noopener noreferrer">Plain-English Proofs &nearr;</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Data, Benchmark CSVs &amp; Video Scripts</h3>
+        <p>Official CompOSE <code>eos.mr</code> files, Zenodo [53] posterior tables, model &amp; IOVM summaries, residual CSVs, validation report, and reproducible video builder.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/VALIDATION.md" target="_blank" rel="noopener noreferrer">VALIDATION.md &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/tree/main/data" target="_blank" rel="noopener noreferrer">data/ &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/figures/model_summary.csv" target="_blank" rel="noopener noreferrer">model_summary.csv &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/blob/main/figures/iovm_summary.csv" target="_blank" rel="noopener noreferrer">iovm_summary.csv &nearr;</a>
+        <a class="btn outline" href="https://github.com/zuwasi/neutron-star-mantiq-demo/tree/main/video" target="_blank" rel="noopener noreferrer">video/ scripts &nearr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Direct Local Downloads (hosted alongside this page):</strong>
+    <a href="artifacts/NeutronStarDemo.nb">NeutronStarDemo.nb</a> &middot;
+    <a href="artifacts/NeutronStarDemo.wl">NeutronStarDemo.wl</a> &middot;
+    <a href="artifacts/NeutronStarProofs.lean">NeutronStarProofs.lean</a> &middot;
+    <a href="artifacts/NeutronStarTests.wlt">NeutronStarTests.wlt</a> &middot;
+    <a href="artifacts/proof_audit.wls">proof_audit.wls</a> &middot;
+    <a href="artifacts/VALIDATION.md">VALIDATION.md</a> &middot;
+    <a href="artifacts/model_summary.csv">model_summary.csv</a> &middot;
+    <a href="artifacts/iovm_summary.csv">iovm_summary.csv</a> &middot;
+    <a href="artifacts/residuals_BSk24.csv">residuals_BSk24.csv</a> &middot;
+    <a href="artifacts/residuals_QHC19A.csv">residuals_QHC19A.csv</a> &middot;
+    <a href="artifacts/lean_build_report.txt">lean_build_report.txt</a> &middot;
+    <a href="artifacts/data_manifest.json">data_manifest.json</a>
+  </div>
+
+  <h2 class="sec">Primary Scientific &amp; Technical References <span class="tag">Verified DOIs &amp; Repositories</span></h2>
+  <ul class="refs">
+    <li><strong>Primary Paper:</strong> D. D. Ofengeim, P. S. Shternin, and T. Piran, <em>&ldquo;A three-parameter characterization of neutron stars&rsquo; mass-radius relation and equation of state,&rdquo;</em> Physical Review D <strong>110</strong>, 103046 (2024) &mdash; <a href="https://doi.org/10.1103/PhysRevD.110.103046" target="_blank" rel="noopener noreferrer">DOI: 10.1103/PhysRevD.110.103046</a> &middot; <a href="https://arxiv.org/abs/2404.17647" target="_blank" rel="noopener noreferrer">arXiv:2404.17647v2</a> (CC-BY-4.0).</li>
+    <li><strong>Zenodo Observational Posterior Dataset (Ref. [53]):</strong> Ofengeim, Shternin &amp; Piran (2024), posterior chains, <code>RMnormal.txt</code>, and <code>Prhonormal.txt</code> &mdash; <a href="https://doi.org/10.5281/zenodo.12819983" target="_blank" rel="noopener noreferrer">DOI: 10.5281/zenodo.12819983</a> (CC-BY-4.0).</li>
+    <li><strong>CompOSE Exact Equation of State Database:</strong> <a href="https://compose.obspm.fr/" target="_blank" rel="noopener noreferrer">compose.obspm.fr</a> &mdash; Nucleonic <code>PCP(BSK24)</code> ID 253 (<a href="https://doi.org/10.5281/zenodo.14809058" target="_blank" rel="noopener noreferrer">DOI: 10.5281/zenodo.14809058</a>) and hybrid <code>BFH(QHC19-A)</code> ID 150 (<a href="https://compose.obspm.fr/eos/150" target="_blank" rel="noopener noreferrer">compose.obspm.fr/eos/150</a>).</li>
+    <li><strong>Hyperonic OGHF(NL3&omega;&rho;) Reference (Ref. [72]):</strong> D. D. Ofengeim, M. E. Gusakov, P. Haensel, and M. Fortin, <em>&ldquo;Bulk viscosity in neutron stars with hyperon cores,&rdquo;</em> Physical Review D <strong>100</strong>, 103017 (2019) &mdash; <a href="https://doi.org/10.1103/PhysRevD.100.103017" target="_blank" rel="noopener noreferrer">DOI: 10.1103/PhysRevD.100.103017</a>.</li>
+    <li><strong>Authors&rsquo; Companion Python Package (<code>unicorrns</code>):</strong> <a href="https://github.com/pshternin/unicorrns" target="_blank" rel="noopener noreferrer">github.com/pshternin/unicorrns</a> (read-only cross-check of Eq. 1 sign convention and Eq. 2 Table 1 vs <code>unicorn.py</code> coefficients).</li>
+    <li><strong>MantiQ Factor Evidence Contract &amp; Methodology:</strong> <a href="https://github.com/zuwasi/MantiQ-Factor" target="_blank" rel="noopener noreferrer">github.com/zuwasi/MantiQ-Factor</a> (separation of <code>FORMALLY PROVED</code>, <code>SYMBOLICALLY VALIDATED</code>, and <code>NUMERICALLY TESTED</code> claims).</li>
+    <li><strong>Public Reproducible Repository (this work):</strong> <a href="https://github.com/zuwasi/neutron-star-mantiq-demo" target="_blank" rel="noopener noreferrer">github.com/zuwasi/neutron-star-mantiq-demo</a>.</li>
+    <li><strong>Verification Toolchains:</strong> <a href="https://www.wolfram.com/mathematica/" target="_blank" rel="noopener noreferrer">Wolfram Mathematica 15.0.1</a> (Windows x64) and <a href="https://leanprover-community.github.io/" target="_blank" rel="noopener noreferrer">Lean 4.16.0 + Mathlib v4.16.0</a> (WSL2 Ubuntu-24.04).</li>
+  </ul>
+
+  <div class="foot">
+    <strong>Scientific Disclaimer:</strong> Illustrative Wolfram Mathematica 15.0.1 and Lean 4.16.0 implementation based on Ofengeim, Shternin &amp; Piran (Phys. Rev. D 110, 103046, 2024). Not a new scientific result. No university logo or institutional endorsement implied.<br>
+    Published 2026-12-29 &middot; <a href="../index.html">ESL Public Pages</a> &middot; <a href="https://github.com/zuwasi/neutron-star-mantiq-demo" target="_blank" rel="noopener noreferrer">github.com/zuwasi/neutron-star-mantiq-demo</a>
+  </div>
+</main>
+</body>
+</html>

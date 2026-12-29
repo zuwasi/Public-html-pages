@@ -1,0 +1,332 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Wolfram 15.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       154,          7]
+NotebookDataLength[     16739,        323]
+NotebookOptionsPosition[     13659,        280]
+NotebookOutlinePosition[     14073,        296]
+CellTagsIndexPosition[     14030,        293]
+WindowTitle->NeutronStarDemo \342\200\224 Ofengeim, Shternin & Piran (2024) \
+Eq. (1)
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+Cell["\<\
+From a Neutron-Star Paper to a Verified Wolfram Mathematica Model\
+\>", "Title",ExpressionUUID->"a4e4aa5a-42da-3144-9286-0f972881bd6e"],
+
+Cell["\<\
+Reproducible symbolic, interactive, and empirical analysis of Eq. (1) from D. \
+D. Ofengeim, P. S. Shternin, and T. Piran, Phys. Rev. D 110, 103046 (2024) \
+[arXiv:2404.17647v2].\
+\>", "Subtitle",ExpressionUUID->"55e03018-0443-3941-8de2-74ed71c86917"],
+
+Cell["1. Load Package & Capture Environment", "Section",ExpressionUUID->"4dc98e7a-110b-3643-a32e-e553c2980c6a"],
+
+Cell["\<\
+Load the plain-text reusable package src/NeutronStarDemo.wl and log the \
+Wolfram Language version, operating system, and paper citation for \
+reproducibility.\
+\>", "Text",ExpressionUUID->"9ddec844-62d9-a949-8dd4-de7dcd554e11"],
+
+Cell["\<\
+SeedRandom[42];
+SetDirectory[NotebookDirectory[]];
+Get[FileNameJoin[{Directory[], \"src\", \"NeutronStarDemo.wl\"}]];
+env = CollectEnvironmentInfo[];
+Dataset[env]\
+\>", "Input",ExpressionUUID->"42759135-0f12-224c-88a7-e3d613f4561c"],
+
+Cell["\<\
+2. The Physics in One Cell: Universal Eq. (1) & Symbolic Proofs\
+\>", "Section",ExpressionUUID->"67d0b349-eeec-3e4f-8fd6-351cbe497018"],
+
+Cell["\<\
+Eq. (1) expresses neutron-star radius R(M) [km] for realistic cold equations \
+of state over 1 M_sun <= M <= M_TOV in terms of three physical parameters: \
+maximum stable mass M_TOV [M_sun], its radius R_TOV [km], and the half-mass \
+radius ratio q = r_{1/2} = R(M_TOV/2)/R_TOV, with fixed universal constant a \
+= 492/1000 = 0.492. Below we display Eq. (1) in TraditionalForm and \
+symbolically verify its defining boundary identities, parameter-a \
+cancellation at M = M_TOV/2, equivalence with the authors' unicorrns sign \
+convention, strict q-monotonicity, and global positivity for q >= 1.\
+\>", "Text",ExpressionUUID->"26821cdc-7e6b-054d-a3b6-d939963bb6b3"],
+
+Cell["\<\
+ClearAll[m, mt, rt, q];
+TraditionalForm[R[m] == RadiusApprox[m, mt, rt, q]]
+symChecks = VerifySymbolicIdentities[];
+Grid[Prepend[KeyValueMap[{#1, #2} &, symChecks], {\"Symbolic Property\", \
+\"Verified\"}], Frame -> All, Background -> {{None}, {LightGray, White}}]\
+\>", "Input",ExpressionUUID->"c73623a8-282b-fe48-b5cd-585d454e9818"],
+
+Cell["\<\
+3. Three Physically Different EoS Classes (Figure 2 & Table A1 Presets)\
+\>", "Section",ExpressionUUID->"e14d643e-fa54-924d-a3f8-e7630f5cbd7d"],
+
+Cell["\<\
+Overlay the Eq. (1) mass-radius curves for the three representative models in \
+Figure 2 of Ofengeim et al. (2024): nucleonic PCPFDDG(BSk24) in blue, \
+hyperonic OGHF(NL3wr) in green, and hybrid BFH(QHC19-A) in red. Curves are \
+restricted to the paper's scientific domain 1 M_sun <= M <= M_TOV; QHC19-A \
+has M_TOV/2 = 0.965 M_sun < 1 M_sun, so its half-mass identity is \
+mathematically exact while the plotted branch begins at 1 M_sun. Notice that \
+OGHF(NL3wr) (hyperonic, M_TOV = 2.71 M_sun) is distinct from the nucleonic \
+CompOSE model GPPVA(NL3wrL55) (M_TOV = 2.75 M_sun).\
+\>", "Text",ExpressionUUID->"971fe706-5ccd-604f-a8d7-9c0d3439d850"],
+
+Cell["\<\
+presetTable = EvaluatePresetModel /@ {\"BSk24\", \"NL3wr\", \"QHC19A\"};
+Grid[
+  Prepend[
+    {#[\"PaperName\"], #[\"CoreType\"], #[\"MTOV_Msun\"], #[\"RTOV_km\"], \
+#[\"Rhalf_km\"],
+     NumberForm[#[\"q_r12\"], {5, 3}], NumberForm[#[\"R_at_1p4_km\"], {5, \
+2}],
+     #[\"PaperRRMSPercent\"], #[\"PaperMaxErrPercent\"]} & /@ presetTable,
+    {\"EoS Model\", \"Core Type\", \"M_TOV [M_sun]\", \"R_TOV [km]\", \"R_1/2 \
+[km]\", \"q = r_1/2\", \"R(1.4) [km]\", \"Paper rRMS [%]\", \"Paper Max \
+[%]\"}
+  ],
+  Frame -> All, Background -> {{None}, {LightGray, White}}
+]
+PlotPresetOverlay[ImageSize -> 760]\
+\>", "Input",ExpressionUUID->"08c266a3-458f-b24e-ab71-16b4d7e56ec8"],
+
+Cell["4. Live Interactive Explorer (Manipulate)", "Section",ExpressionUUID->"a5c5a589-4ade-724c-a95c-2322caf6d848"],
+
+Cell["\<\
+Vary M_TOV, R_TOV, and r_{1/2} one slider at a time or reset to any of the \
+three vetted Table A1 presets. Axes stay fixed so curve shifts are directly \
+visible. Arbitrary slider combinations are illustrative explorations of the \
+Eq. (1) manifold rather than vetted microphysical EoSs.\
+\>", "Text",ExpressionUUID->"ff0ea46e-11b4-2e40-bdb0-86cc8a243b0d"],
+
+Cell["BuildInteractiveExplorer[]", "Input",ExpressionUUID->"e49df6ec-59d9-424b-becd-b7ee3ed273d4"],
+
+Cell["5. Geometry of the Universal EoS Manifold (Figure 1 View)", "Section",ExpressionUUID->"180700c8-1798-634c-b239-4c71ae904df8"],
+
+Cell["\<\
+In dimensionless coordinates (M/M_TOV, r_{1/2}, R/R_TOV), Eq. (1) defines a \
+single two-dimensional surface containing the three representative EoS \
+trajectories.\
+\>", "Text",ExpressionUUID->"c46959fa-6aa5-af41-8059-999d0aea7c57"],
+
+Cell["PlotParameterManifold3D[ImageSize -> 720]", "Input",ExpressionUUID->"83452450-b949-a146-bdc3-5a208eab4b29"],
+
+Cell["\<\
+6. Empirical Benchmark Against Published CompOSE Exact M-R Sequences\
+\>", "Section",ExpressionUUID->"bc7ac37c-b4b4-e546-a7de-c6eb15eaa139"],
+
+Cell["\<\
+Zenodo record 10.5281/zenodo.12819983 (Ref. 53, CC-BY-4.0) supplies the \
+authors' Bayesian posterior chains and RMnormal.txt summary, not individual \
+EoS M-R tables. Official exact M-R tables (eos.mr) for PCP(BSK24) (CompOSE ID \
+253) and BFH(QHC19-A) (CompOSE ID 150) are loaded directly from data/, \
+filtered to the stable branch (dM/dR_c >= 0 up to M_TOV), and compared to Eq. \
+(1) on the common supported domain 1 M_sun <= M <= M_TOV. Hyperonic \
+OGHF(NL3wr) (Ref. 72) is author-private and not publicly hosted on Zenodo or \
+CompOSE; its Table A1 reported errors are displayed with explicit provenance \
+and no points are fabricated.\
+\>", "Text",ExpressionUUID->"72f45f20-3af8-d841-9ac2-1a35dc8abaf6"],
+
+Cell["\<\
+bench = BuildBenchmarkSummary[FileNameJoin[{Directory[], \"data\"}]];
+PlotEmpiricalBenchmarkAndResiduals[bench, ImageSize -> 860]\
+\>", "Input",ExpressionUUID->"a9dd491d-bff2-2a49-bbb3-484da2bf8e95"],
+
+Cell["\<\
+bskF = bench[\"BSk24\"][\"Residuals_CompOSEFullPrec\"];
+bskT = bench[\"BSk24\"][\"Residuals_TableA1Params\"];
+qhcF = bench[\"QHC19A\"][\"Residuals_CompOSEFullPrec\"];
+qhcT = bench[\"QHC19A\"][\"Residuals_TableA1Params\"];
+Grid[{
+  {\"Model\", \"Reference Data\", \"N (M>=1)\", \"CompOSE Full-Prec rRMS / \
+Max [%]\", \"Table A1 Rounded rRMS / Max [%]\", \"Paper Table A1 rRMS / Max \
+[%]\"},
+  {\"PCPFDDG(BSk24)\", \"CompOSE ID 253 eos.mr\", bskF[\"SampleCount_N\"],
+   ToString[NumberForm[bskF[\"rRMS_NativeGrid_Percent\"], {4, 3}]] <> \" / \" \
+<> ToString[NumberForm[bskF[\"MaxAbsErr_NativeGrid_Percent\"], {4, 3}]],
+   ToString[NumberForm[bskT[\"rRMS_NativeGrid_Percent\"], {4, 3}]] <> \" / \" \
+<> ToString[NumberForm[bskT[\"MaxAbsErr_NativeGrid_Percent\"], {4, 3}]],
+   \"0.12 / 0.19\"},
+  {\"BFH(QHC19-A)\", \"CompOSE ID 150 eos.mr\", qhcF[\"SampleCount_N\"],
+   ToString[NumberForm[qhcF[\"rRMS_NativeGrid_Percent\"], {4, 3}]] <> \" / \" \
+<> ToString[NumberForm[qhcF[\"MaxAbsErr_NativeGrid_Percent\"], {4, 3}]],
+   ToString[NumberForm[qhcT[\"rRMS_NativeGrid_Percent\"], {4, 3}]] <> \" / \" \
+<> ToString[NumberForm[qhcT[\"MaxAbsErr_NativeGrid_Percent\"], {4, 3}]],
+   \"0.32 / 0.59\"},
+  {\"OGHF(NL3wr)\", \"Author-private Ref. [72] (not public)\", \"N/A\", \"N/A\
+\", \"N/A\", \"0.090 / 0.22 (reported by authors)\"}
+}, Frame -> All, Background -> {{None}, {LightGray, White, White, \
+LightYellow}}]\
+\>", "Input",ExpressionUUID->"81035edb-4791-9f4e-8954-6e09610ed085"],
+
+Cell["7. Semi-Analytic Inverse OV Mapping: Eqs. (2)-(4)", "Section",ExpressionUUID->"7b7c9866-23d0-8249-9f70-02833ca1e3fc"],
+
+Cell["\<\
+Equations (2a)-(2d) map central core parameters (P_TOV, rho_TOV) to (M_TOV, \
+R_TOV, c_sTOV) using PRD Table 1 coefficients, and Eqs. (3)-(4) reconstruct \
+the core equation of state P(rho) over rho_0 <= rho <= rho_TOV. Below we \
+symbolically verify the exact gamma = (f_c/f_R)^2 identity, boundary matching \
+P(rho_TOV) = P_TOV, and exact central sound-speed slope \
+dP_(high)/drho|_{rho_TOV} = c_sTOV^2 (where a_0 cancels identically), \
+benchmark the numerical inverse solver against Table A1 and Zenodo Ref. [53] \
+Prhonormal.txt, and open a live side-by-side M(R) <-> P(rho) Manipulate \
+explorer.\
+\>", "Text",ExpressionUUID->"67695829-2f28-3148-bc8a-43391a8f8e27"],
+
+Cell["\<\
+iovmSym = VerifyIOVMSymbolicIdentities[];
+Grid[Prepend[KeyValueMap[{#1, #2} &, iovmSym], {\"Eqs. (2)-(4) Symbolic \
+Property\", \"Verified\"}], Frame -> All, Background -> {{None}, {LightGray, \
+White}}]
+iovmBench = EvaluateIOVMPresets[];
+Grid[
+  Prepend[
+    {#[\"PaperName\"], #[\"TableA1_RhoTOV\"], NumberForm[#[\"IOVM_RhoTOV_rho0\
+\"], {4, 2}], NumberForm[#[\"IOVM_ErrRho_pct\"], {4, 2}],
+     #[\"TableA1_PTOV\"], NumberForm[#[\"IOVM_PTOV_rho0c2\"], {4, 2}], \
+NumberForm[#[\"IOVM_ErrP_pct\"], {4, 2}],
+     #[\"TableA1_CsTOV\"], NumberForm[#[\"IOVM_CsTOV_c\"], {4, 3}], \
+#[\"IOVM_Causal\"]} & /@ Values[iovmBench],
+    {\"EoS Model\", \"Ref rho_TOV\", \"IOVM rho_TOV\", \"Err rho [%]\", \"Ref \
+P_TOV\", \"IOVM P_TOV\", \"Err P [%]\", \"Ref c_s\", \"IOVM c_s\", \"Causal \
+(<1.05c)\"}
+  ],
+  Frame -> All, Background -> {{None}, {LightGray, White}}
+]
+PlotIOVMAndEoS[FileNameJoin[{Directory[], \"data\"}], ImageSize -> 860]\
+\>", "Input",ExpressionUUID->"f57c4c36-98df-f840-8e1f-dc3cfce6e566"],
+
+Cell["BuildInteractiveIOVMExplorer[]", "Input",ExpressionUUID->"fb63c577-681a-4049-bfd5-5550d4c20eac"],
+
+Cell["8. One-Step Publication Export & Validation Key Findings", "Section",ExpressionUUID->"8b048d34-7e06-7945-98cc-83c7a4560685"],
+
+Cell["\<\
+Reproduce all figures (PNG, SVG, PDF), summary CSVs, and MUnit \
+VerificationTest results from the same package functions, and print \
+quantitative KEY FINDINGS.\
+\>", "Text",ExpressionUUID->"87156b76-362c-df47-a544-51682e531b01"],
+
+Cell["\<\
+val = RunValidationSuite[FileNameJoin[{Directory[], \"data\"}]];
+tr = TestReport[FileNameJoin[{Directory[], \"tests\", \
+\"NeutronStarTests.wlt\"}]];
+Print[\"KEY FINDINGS\"];
+Print[\"1. Wolfram Kernel: \" <> val[\"Environment\"][\"Version\"]];
+Print[\"2. Symbolic Identities (9 exact checks): AllPassed = \" <> \
+ToString[val[\"SymbolicIdentities\"][\"AllPassed\"]]];
+Print[\"3. MUnit VerificationTest Suite: \" <> \
+ToString[tr[\"TestsSucceededCount\"]] <> \" passed, \" <> \
+ToString[tr[\"TestsFailedCount\"]] <> \" failed.\"];
+Print[\"4. R(1.4 M_sun) from Table A1 Eq. (1): BSk24 = \" <> \
+ToString[NumberForm[val[\"PresetEvaluations\"][\"BSk24\"][\"R_at_1p4_km\"], \
+{5, 2}]] <> \" km, OGHF(NL3wr) = \" <> \
+ToString[NumberForm[val[\"PresetEvaluations\"][\"NL3wr\"][\"R_at_1p4_km\"], \
+{5, 2}]] <> \" km, QHC19-A = \" <> \
+ToString[NumberForm[val[\"PresetEvaluations\"][\"QHC19A\"][\"R_at_1p4_km\"], \
+{5, 2}]] <> \" km.\"];
+Print[\"5. CompOSE Exact M-R Residuals (full-precision params): BSk24 (N=139) \
+rRMS = \" <> \
+ToString[NumberForm[val[\"EmpiricalBenchmarks\"][\"BSk24_CompOSE_FullPrec\"][\
+\"rRMS_NativeGrid_Percent\"], {4, 3}]] <> \"%, max = \" <> \
+ToString[NumberForm[val[\"EmpiricalBenchmarks\"][\"BSk24_CompOSE_FullPrec\"][\
+\"MaxAbsErr_NativeGrid_Percent\"], {4, 3}]] <> \"%; QHC19-A (N=99) rRMS = \" \
+<> ToString[NumberForm[val[\"EmpiricalBenchmarks\"][\"QHC19A_CompOSE_FullPrec\
+\"][\"rRMS_NativeGrid_Percent\"], {4, 3}]] <> \"%, max = \" <> \
+ToString[NumberForm[val[\"EmpiricalBenchmarks\"][\"QHC19A_CompOSE_FullPrec\"][\
+\"MaxAbsErr_NativeGrid_Percent\"], {4, 3}]] <> \"%.\"];
+Print[\"6. Independent Lean 4 + Mathlib Formal Proof Lane: see \
+lean/NeutronStarProofs.lean and docs/formalization_map.md.\"];\
+\>", "Input",ExpressionUUID->"f46d5455-f7bb-ee48-97e6-678be95b38a6"],
+
+Cell["Appendix: Plain-English Proof Summary & References", "Section",ExpressionUUID->"b9557e54-0a65-354a-9e05-ba239012c340"],
+
+Cell["\<\
+Let u = Sqrt[1 - M/M_TOV] in [0, 1] for 0 <= M <= M_TOV. Eq. (1) is the \
+quadratic P_q(u) = 1 + c_1(q) u + c_2(q) u^2 where c_1(q) = 2(Sqrt[2]-1)q - a \
+and c_2(q) = 2(Sqrt[2]-1)q - 2 + a Sqrt[2]. At M = M_TOV (u = 0), P_q(0) = 1, \
+giving R(M_TOV) = R_TOV. At M = M_TOV/2 (u = 1/Sqrt[2]), the a-terms cancel \
+identically (-a/Sqrt[2] + a Sqrt[2]/2 = 0) and the q-terms sum to (2 - \
+Sqrt[2] + Sqrt[2] - 1)q = q, giving R(M_TOV/2) = q R_TOV = R_{1/2}. For all u \
+in [0, 1] and q >= 1 with a = 492/1000, P_q(u) >= P_1(u) >= 1 + c_2(1) > 0.52 \
+> 0, proving global positivity on the physical domain. See \
+docs/plain_english_proof.md for full numbered derivations and \
+lean/NeutronStarProofs.lean for kernel-checked Lean 4 + Mathlib proofs.
+
+Primary References:
+[1] D. D. Ofengeim, P. S. Shternin, and T. Piran, Phys. Rev. D 110, 103046 \
+(2024), arXiv:2404.17647v2.
+[2] D. D. Ofengeim, P. S. Shternin, and T. Piran, Zenodo dataset \
+10.5281/zenodo.12819983 (2024), CC-BY-4.0.
+[3] CompOSE database (https://compose.obspm.fr/): PCP(BSK24) ID 253 (DOI \
+10.5281/zenodo.14809058) and BFH(QHC19-A) ID 150.
+[4] D. D. Ofengeim, M. E. Gusakov, P. Haensel, and M. Fortin, Phys. Rev. D \
+100, 103017 (2019) [Ref. 72, hyperonic OGHF(NL3wr)].
+
+Disclaimer: Illustrative Mathematica implementation based on the 2024 paper; \
+not a new scientific result.\
+\>", "Text",ExpressionUUID->"fd2d63e4-28e7-d547-9ac1-8e359460d299"]
+},
+WindowTitle->"NeutronStarDemo \[AHat]\.80\.94 Ofengeim, Shternin & Piran \
+(2024) Eq. (1)",
+FrontEndVersion->"15.0 for Microsoft Windows (64-bit) (July 2, 2026)",
+StyleDefinitions->"Default.nb",
+ExpressionUUID->"5e1a56f3-75fd-5349-ba75-a1788bff7b34"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[640, 22, 147, 2, 70, "Title",ExpressionUUID->"a4e4aa5a-42da-3144-9286-0f972881bd6e"],
+Cell[788, 26, 265, 4, 70, "Subtitle",ExpressionUUID->"55e03018-0443-3941-8de2-74ed71c86917"],
+Cell[1052, 32, 111, 0, 70, "Section",ExpressionUUID->"4dc98e7a-110b-3643-a32e-e553c2980c6a"],
+Cell[1166, 34, 242, 4, 70, "Text",ExpressionUUID->"9ddec844-62d9-a949-8dd4-de7dcd554e11"],
+Cell[1407, 40, 248, 6, 70, "Input",ExpressionUUID->"42759135-0f12-224c-88a7-e3d613f4561c"],
+Cell[1652, 48, 147, 2, 70, "Section",ExpressionUUID->"67d0b349-eeec-3e4f-8fd6-351cbe497018"],
+Cell[1800, 52, 683, 9, 70, "Text",ExpressionUUID->"26821cdc-7e6b-054d-a3b6-d939963bb6b3"],
+Cell[2477, 63, 350, 6, 70, "Input",ExpressionUUID->"c73623a8-282b-fe48-b5cd-585d454e9818"],
+Cell[2824, 71, 155, 2, 70, "Section",ExpressionUUID->"e14d643e-fa54-924d-a3f8-e7630f5cbd7d"],
+Cell[2980, 75, 669, 9, 70, "Text",ExpressionUUID->"971fe706-5ccd-604f-a8d7-9c0d3439d850"],
+Cell[3643, 86, 697, 16, 70, "Input",ExpressionUUID->"08c266a3-458f-b24e-ab71-16b4d7e56ec8"],
+Cell[4327, 104, 115, 0, 70, "Section",ExpressionUUID->"a5c5a589-4ade-724c-a95c-2322caf6d848"],
+Cell[4445, 106, 372, 5, 70, "Text",ExpressionUUID->"ff0ea46e-11b4-2e40-bdb0-86cc8a243b0d"],
+Cell[4815, 113, 98, 0, 70, "Input",ExpressionUUID->"e49df6ec-59d9-424b-becd-b7ee3ed273d4"],
+Cell[4916, 115, 131, 0, 70, "Section",ExpressionUUID->"180700c8-1798-634c-b239-4c71ae904df8"],
+Cell[5050, 117, 247, 4, 70, "Text",ExpressionUUID->"c46959fa-6aa5-af41-8059-999d0aea7c57"],
+Cell[5296, 123, 113, 0, 70, "Input",ExpressionUUID->"83452450-b949-a146-bdc3-5a208eab4b29"],
+Cell[5412, 125, 152, 2, 70, "Section",ExpressionUUID->"bc7ac37c-b4b4-e546-a7de-c6eb15eaa139"],
+Cell[5565, 129, 731, 10, 70, "Text",ExpressionUUID->"72f45f20-3af8-d841-9ac2-1a35dc8abaf6"],
+Cell[6289, 141, 212, 3, 70, "Input",ExpressionUUID->"a9dd491d-bff2-2a49-bbb3-484da2bf8e95"],
+Cell[6501, 146, 1513, 25, 70, "Input",ExpressionUUID->"81035edb-4791-9f4e-8954-6e09610ed085"],
+Cell[7992, 173, 123, 0, 70, "Section",ExpressionUUID->"7b7c9866-23d0-8249-9f70-02833ca1e3fc"],
+Cell[8118, 175, 692, 10, 70, "Text",ExpressionUUID->"67695829-2f28-3148-bc8a-43391a8f8e27"],
+Cell[8803, 187, 1030, 21, 70, "Input",ExpressionUUID->"f57c4c36-98df-f840-8e1f-dc3cfce6e566"],
+Cell[9815, 210, 102, 0, 70, "Input",ExpressionUUID->"fb63c577-681a-4049-bfd5-5550d4c20eac"],
+Cell[9920, 212, 130, 0, 70, "Section",ExpressionUUID->"8b048d34-7e06-7945-98cc-83c7a4560685"],
+Cell[10053, 214, 244, 4, 70, "Text",ExpressionUUID->"87156b76-362c-df47-a544-51682e531b01"],
+Cell[10296, 220, 1839, 30, 70, "Input",ExpressionUUID->"f46d5455-f7bb-ee48-97e6-678be95b38a6"],
+Cell[12108, 252, 124, 0, 70, "Section",ExpressionUUID->"b9557e54-0a65-354a-9e05-ba239012c340"],
+Cell[12235, 254, 1444, 24, 70, "Text",ExpressionUUID->"fd2d63e4-28e7-d547-9ac1-8e359460d299"]
+}
+]
+*)
+
+(* End of internal cache information *)
