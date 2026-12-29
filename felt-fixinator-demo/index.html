@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Felt Fixinator Demo: Parasoft Finds, Local LLM Fixes | ESL</title>
+<title>Felt FixCreator Demo: Parasoft Finds, Local LLM Fixes | ESL</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   :root{--ink:#14120e;--paper:#f3efe2;--rule:#e0d9c2;--stampred:#b3261e;--blue:#12457a;--accent:#1d6bd0}
@@ -81,9 +81,9 @@
   <a class="back" href="../index.html">&larr; Back to ESL Public Pages</a>
 </div>
 <main>
-  <div class="kicker">Product demo &middot; Felt Fixinator Eclipse plugin</div>
+  <div class="kicker">Product demo &middot; Felt FixCreator Eclipse plugin</div>
   <h1>Parasoft Finds the Bugs.<br><span class="blue">A Local LLM Fixes Them.</span></h1>
-  <p class="lead">A 9:20 training demo of <strong>Felt Fixinator</strong>, the ESL Eclipse plugin that turns Parasoft findings into agent-driven fixes. The theory first: the public <strong>SWE-sweep</strong> benchmark shows the best frontier LLM resolves only ~13% of real repository bugs &mdash; 12.9% at nearly $3,000 per run, dropping to 1&ndash;4% on C/C++ (hdf5: 1 bug out of 14). Static analysis finds what the models miss: <strong>Parasoft C/C++test</strong> with CERT&nbsp;C and Flow&nbsp;Analysis pinpoints <strong>73 violations</strong> in a vulnerable C file. Then the usage, end to end: a fully local llama.cpp brain answers a CERT&nbsp;C domain question, the settings screen (server, temperature, tokens, context, audit-trail user name), <em>Fix with agent</em> on <code>gets()</code> at line 97 and <code>sprintf()</code> at line 121, the green/red diff with the audit comment, one-click apply &mdash; and the proof: a re-scan takes the file from 73 violations to <strong>71</strong>, both defects gone. Detection needs static analysis; repair needs a model &mdash; and with a local or single-tenant LLM, the source never leaves your security boundary.</p>
+  <p class="lead">A 9:20 training demo of <strong>Felt FixCreator</strong>, the ESL Eclipse plugin that turns Parasoft findings into agent-driven fixes. The theory first: the public <strong>SWE-sweep</strong> benchmark shows the best frontier LLM resolves only ~13% of real repository bugs &mdash; 12.9% at nearly $3,000 per run, dropping to 1&ndash;4% on C/C++ (hdf5: 1 bug out of 14). Static analysis finds what the models miss: <strong>Parasoft C/C++test</strong> with CERT&nbsp;C and Flow&nbsp;Analysis pinpoints <strong>73 violations</strong> in a vulnerable C file. Then the usage, end to end: a fully local llama.cpp brain answers a CERT&nbsp;C domain question, the settings screen (server, temperature, tokens, context, audit-trail user name), <em>Fix with agent</em> on <code>gets()</code> at line 97 and <code>sprintf()</code> at line 121, the green/red diff with the audit comment, one-click apply &mdash; and the proof: a re-scan takes the file from 73 violations to <strong>71</strong>, both defects gone. Detection needs static analysis; repair needs a model &mdash; and with a local or single-tenant LLM, the source never leaves your security boundary.</p>
   <div class="stamps">
     <span class="stamp">Parasoft CERT C + Flow Analysis</span>
     <span class="stamp">Local LLM via llama.cpp</span>
@@ -102,7 +102,7 @@
     <div class="card">
       <div>
         <h2>Watch the video</h2>
-        <p>Full 9:20 demo: the SWE-sweep evidence, the Parasoft CERT&nbsp;C scan of a vulnerable C file, two findings fixed by the Felt Fixinator agent &mdash; then a re-scan proving they are gone.</p>
+        <p>Full 9:20 demo: the SWE-sweep evidence, the Parasoft CERT&nbsp;C scan of a vulnerable C file, two findings fixed by the Felt FixCreator agent &mdash; then a re-scan proving they are gone.</p>
       </div>
       <div class="btn-row">
         <a class="btn" href="felt-fixinator-demo.mp4">Download MP4 (29 MB)</a>
@@ -131,7 +131,7 @@
     <tr><td class="t">0:12</td><td>Local llama.cpp server on localhost:8080</td><td>Everything runs on one machine &mdash; no cloud, no licence server, no telemetry. A 35B-parameter model on ordinary hardware; in production, an H200.</td></tr>
     <tr><td class="t">0:30</td><td>The question: "Explain CERT C as an improvement of ISO C 17, in the context of embedded development"</td><td>Before fixing anything, prove the brain understands our world &mdash; standards and embedded practice.</td></tr>
     <tr><td class="t">0:35</td><td>The model's CERT C answer</td><td>It answers like an embedded engineer: undefined behaviour, safer library calls, checked return values, concrete examples.</td></tr>
-    <tr><td class="t">0:54</td><td>End of the answer</td><td>This is the brain that powers Felt Fixinator &mdash; fully local. When you need more speed, a single-tenant AWS model works exactly the same way.</td></tr>
+    <tr><td class="t">0:54</td><td>End of the answer</td><td>This is the brain that powers Felt FixCreator &mdash; fully local. When you need more speed, a single-tenant AWS model works exactly the same way.</td></tr>
 
     <tr class="group"><td colspan="3">1:24 &ndash; 3:55 &middot; Part 2: SWE-sweep &mdash; how good are the best models?</td></tr>
     <tr><td class="t">1:24</td><td>SWE-sweep site intro</td><td>A clever brain alone is not a fixer. There is a rigorous, public answer to how good the best models really are.</td></tr>
@@ -147,27 +147,27 @@
     <tr><td class="t">3:55</td><td>Parasoft C/C++test</td><td>So the models do not find the bugs. Static analysis does: twenty-five years of flow analysis, CERT C built in.</td></tr>
     <tr><td class="t">4:10</td><td>The Parasoft report</td><td>Flow analysis follows the data through your program: uninitialised memory, buffer overflows, resource leaks, tainted data &mdash; every finding with the exact file, line, rule, and reason.</td></tr>
     <tr><td class="t">4:34</td><td>Takeaway line</td><td>It is not Parasoft versus the LLM &mdash; it is the combination. Parasoft pinpoints the bug and explains it; the LLM reads that and writes the minimal fix.</td></tr>
-    <tr><td class="t">4:38</td><td>The loop diagram: PC &rarr; Parasoft &rarr; Felt Fixinator &rarr; local LLM &rarr; build &rarr; re-scan</td><td>The whole loop. Because the LLM runs locally, nothing about your source code ever leaves the machine.</td></tr>
-    <tr><td class="t">5:03</td><td>FixCreator page, eswlab.com</td><td>Why it matters for defence and aerospace: Felt Fixinator ships with a DO-178C and DO-330 qualification kit &mdash; air-gapped installs, classified and ITAR environments, ISO 26262 programmes.</td></tr>
+    <tr><td class="t">4:38</td><td>The loop diagram: PC &rarr; Parasoft &rarr; Felt FixCreator &rarr; local LLM &rarr; build &rarr; re-scan</td><td>The whole loop. Because the LLM runs locally, nothing about your source code ever leaves the machine.</td></tr>
+    <tr><td class="t">5:03</td><td>FixCreator page, eswlab.com</td><td>Why it matters for defence and aerospace: Felt FixCreator ships with a DO-178C and DO-330 qualification kit &mdash; air-gapped installs, classified and ITAR environments, ISO 26262 programmes.</td></tr>
     <tr><td class="t">5:19</td><td>Deployment options</td><td>Need a bigger brain without the public cloud: single-tenant LLMs on AWS or Azure &mdash; your own private capacity, still inside your own security boundary.</td></tr>
 
     <tr class="group"><td colspan="3">6:14 &ndash; 9:04 &middot; Part 4: live demo &mdash; two real fixes</td></tr>
     <tr><td class="t">6:14</td><td>Eclipse, Violations view: "Total: 73 violations"</td><td>The live demo. A vulnerable C program &mdash; a catalogue of classic mistakes &mdash; scanned with CERT C: 73 violations in this file.</td></tr>
     <tr><td class="t">6:30</td><td>Scrolling the violations list</td><td>Buffer overflows, unchecked returns, uninitialised variables, format strings &mdash; every row is a real, exploitable defect.</td></tr>
-    <tr><td class="t">6:44</td><td>Felt Fixinator settings dialog</td><td>Local llama.cpp, or a single-tenant model on AWS Bedrock. Temperature, token budget, context length, the coding standard &mdash; and the audit name written into every fix comment.</td></tr>
+    <tr><td class="t">6:44</td><td>Felt FixCreator settings dialog</td><td>Local llama.cpp, or a single-tenant model on AWS Bedrock. Temperature, token budget, context length, the coding standard &mdash; and the audit name written into every fix comment.</td></tr>
     <tr><td class="t">7:08</td><td>Fix with agent on the <code>gets()</code> finding at line 97</td><td>Line 97: the classic unsafe call &mdash; the demo program genuinely crashes on it. One click from the menu.</td></tr>
     <tr><td class="t">7:24</td><td>Agent chat: model name, token counts, every step</td><td>The chat shows everything: which model is running, how many tokens it burns, and every step it takes.</td></tr>
     <tr><td class="t">7:37</td><td>Diff close-up: red <code>gets</code>, green <code>fgets</code> + audit comment</td><td>Current code on the left, proposed fix on the right. Green for added, red for removed &mdash; and the audit comment with the user name and today's date.</td></tr>
     <tr><td class="t">7:51</td><td>Apply Fix popup &rarr; applied</td><td>Apply is one click. The fix is written straight into the file with the audit comment: who changed it, and when.</td></tr>
     <tr><td class="t">8:04</td><td>Second finding: <code>sprintf()</code> at line 121</td><td>Another classic &mdash; unbounded <code>sprintf</code> into a fixed buffer &mdash; one click away, fixed the same way.</td></tr>
-    <tr><td class="t">8:29</td><td>Re-scan: "Report Loaded 71", Violations view: "Total: 71 violations"</td><td>The proof: re-scan the very same file. 73 violations down to 71, both defects gone, exactly where Parasoft pointed. With a local LLM each fix takes minutes; with a single-tenant AWS model, seconds. Scan, fix, re-scan &mdash; that is Felt Fixinator.</td></tr>
+    <tr><td class="t">8:29</td><td>Re-scan: "Report Loaded 71", Violations view: "Total: 71 violations"</td><td>The proof: re-scan the very same file. 73 violations down to 71, both defects gone, exactly where Parasoft pointed. With a local LLM each fix takes minutes; with a single-tenant AWS model, seconds. Scan, fix, re-scan &mdash; that is Felt FixCreator.</td></tr>
 
     <tr class="group"><td colspan="3">9:04 &ndash; 9:20 &middot; Closing card</td></tr>
-    <tr><td class="t">9:04</td><td>ESL closing card (eswlab.com)</td><td>Felt Fixinator, part of the ESL toolchain. Static analysis finds the bugs. A local LLM fixes them.</td></tr>
+    <tr><td class="t">9:04</td><td>ESL closing card (eswlab.com)</td><td>Felt FixCreator, part of the ESL toolchain. Static analysis finds the bugs. A local LLM fixes them.</td></tr>
   </table>
 
   <div class="foot">
-    Engineering Software Lab &middot; <a href="https://eswlab.com">eswlab.com</a> &middot; Felt Fixinator demo, December 2026
+    Engineering Software Lab &middot; <a href="https://eswlab.com">eswlab.com</a> &middot; Felt FixCreator demo, December 2026
   </div>
 </main>
 </body>
