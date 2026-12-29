@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Felt Fixinator &mdash; Parasoft Finds, a Local LLM Fixes &mdash; HTML Deck | ESL</title>
+<title>Felt Fixinator &mdash; CERT C + a Local LLM &mdash; Demo Deck v2 | ESL</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -27,15 +27,29 @@
   }
   .topbar .title { color: var(--muted); font-weight: 600; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar .right { display: flex; align-items: center; gap: 8px; }
-  .nav-btn, .home-btn, .pages-link {
-    color: var(--mint-soft); text-decoration: none; font-weight: 700;
-    padding: 6px 14px; border-radius: 6px; cursor: pointer;
-    border: 1px solid rgba(94,203,130,0.3); background: rgba(255,255,255,0.04);
-    font-family: inherit; font-size: 14px; line-height: 1.2;
+  .home-btn {
+    color: #0d1422; text-decoration: none; font-weight: 800;
+    padding: 8px 20px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--mint); background: var(--mint);
+    font-family: inherit; font-size: 15px; line-height: 1.2;
+    box-shadow: 0 2px 10px rgba(94,203,130,0.35);
   }
-  .nav-btn:hover, .home-btn:hover, .pages-link:hover { background: rgba(94,203,130,0.14); }
-  .home-btn { border-color: rgba(94,203,130,0.5); color: #fff; }
-  .pages-link { border-color: rgba(140,163,184,0.3); color: var(--muted); font-weight: 600; }
+  .home-btn:hover { background: #7fdd9d; border-color: #7fdd9d; }
+  .edge-btn {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    z-index: 50; width: 52px; height: 96px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--mint); font-size: 42px; font-weight: 800;
+    cursor: pointer; user-select: none;
+    border: 1px solid rgba(94,203,130,0.45);
+    background: rgba(94,203,130,0.10);
+    font-family: inherit; line-height: 1;
+  }
+  #prev { left: 8px;  border-radius: 14px 4px 4px 14px; }
+  #next { right: 8px; border-radius: 4px 14px 14px 4px; }
+  .edge-btn:hover { background: rgba(94,203,130,0.28); color: #fff; }
+  html, body, .slide { scrollbar-width: none; -ms-overflow-style: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar, .slide::-webkit-scrollbar { width: 0; height: 0; display: none; }
   #counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13.5px; min-width: 56px; text-align: center; }
   #deck { position: fixed; top: 48px; left: 0; right: 0; bottom: 0; }
   .slide {
@@ -43,332 +57,324 @@
     overflow-y: auto; -webkit-overflow-scrolling: touch;
     opacity: 0; pointer-events: none; transform: translateX(36px);
     transition: opacity .24s ease, transform .28s cubic-bezier(.4,0,.2,1);
-    padding: 34px 44px;
+    padding: 30px 44px;
   }
   .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
   .slide.prev { opacity: 0; transform: translateX(-36px); }
-  .kicker { font-size: 15px; font-weight: 800; letter-spacing: 2.4px; color: var(--mint);
-    text-transform: uppercase; margin-bottom: 14px; }
-  h1 { font-size: 64px; line-height: 1.1; margin-bottom: 16px; font-weight: 700; color: #fff; }
+  .slide { display: flex; flex-direction: column; justify-content: safe center; }
+  .kicker { font-size: 16px; font-weight: 800; letter-spacing: 2.4px; color: var(--mint);
+    text-transform: uppercase; margin-bottom: 12px; }
+  h1 { font-size: 78px; line-height: 1.06; margin-bottom: 18px; font-weight: 700; color: #fff; }
   h1 .mint { color: var(--mint); }
-  h2 { font-size: 40px; color: #fff; margin-bottom: 22px; font-weight: 700; line-height: 1.15; }
-  p { font-size: 20px; line-height: 1.55; color: var(--text); margin-bottom: 14px; }
-  p.small, li small { font-size: 15.5px; color: var(--muted); }
-  ul { margin: 6px 0 12px 26px; }
-  li { font-size: 19px; line-height: 1.5; color: var(--text); margin-bottom: 12px; }
+  h2 { font-size: 52px; color: #fff; margin-bottom: 22px; font-weight: 700; line-height: 1.12; }
+  p { font-size: 30px; line-height: 1.5; color: var(--text); margin-bottom: 18px; }
+  p.small { font-size: 21px; color: var(--muted); }
+  ul { margin: 6px 0 12px 30px; }
+  li { font-size: 27px; line-height: 1.5; color: var(--text); margin-bottom: 16px; }
   li b, p b { color: #fff; }
-  code, .mono { font-family: Consolas, 'Courier New', monospace; font-size: 0.9em;
-    background: rgba(94,203,130,0.1); padding: 1px 7px; border-radius: 4px; color: var(--mint-soft); }
-  .big-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 14px; }
-  .stat { background: var(--panel2); border: 1px solid rgba(94,203,130,0.16); border-radius: 12px; padding: 20px; text-align: center; }
-  .stat .n { font-size: 46px; font-weight: 800; color: var(--red); line-height: 1.05; }
+  .center { text-align: center; }
+  .big-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 10px 0 16px; }
+  .stat { background: var(--panel2); border: 1px solid rgba(94,203,130,0.16); border-radius: 12px; padding: 40px 22px; text-align: center; }
+  .stat .n { font-size: 112px; font-weight: 800; color: var(--red); line-height: 1.05; }
   .stat .n.ok { color: var(--mint); }
-  .stat .l { font-size: 14.5px; color: var(--muted); margin-top: 9px; line-height: 1.4; }
-  .row-stat { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 14px; }
-  .row-stat .stat { display: flex; align-items: center; gap: 20px; text-align: left; padding: 16px 22px; }
-  .row-stat .stat .n { font-size: 50px; min-width: 185px; }
-  .row-stat .stat .l { margin: 0; font-size: 15.5px; }
-  .loop { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; margin: 16px 0 18px; }
-  .step { background: var(--panel2); border: 1px solid rgba(94,203,130,0.2); border-radius: 12px;
-    padding: 16px 16px; flex: 1 1 150px; min-width: 150px; }
-  .step .i { font-family: Consolas, monospace; font-size: 13px; font-weight: 700; color: var(--mint); letter-spacing: 1.5px; }
-  .step .t { font-size: 19px; font-weight: 700; color: #fff; margin: 6px 0; }
-  .step .d { font-size: 14.5px; color: var(--muted); line-height: 1.35; }
-  .arrow-mid { align-self: center; color: var(--mint); font-size: 30px; font-weight: 800; }
+  .stat .l { font-size: 22px; color: var(--muted); margin-top: 16px; line-height: 1.4; }
+  .row-stat { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 14px; }
+  .row-stat .stat { display: flex; align-items: center; gap: 22px; text-align: left; padding: 16px 24px; }
+  .row-stat .stat .n { font-size: 60px; min-width: 230px; }
+  .row-stat .stat .l { margin: 0; font-size: 17px; }
+  .shot { display: grid; grid-template-columns: 6fr 6fr; gap: 30px; align-items: center; }
+  .shot.rev { grid-template-columns: 7fr 5fr; }
+  .shot .frame img { max-height: 76vh; object-fit: contain; margin: 0 auto; }
+  .frame { background: #0B121A; border: 1px solid rgba(94,203,130,0.25); border-radius: 12px;
+    padding: 10px; box-shadow: 0 14px 38px rgba(0,0,0,.55); }
+  .frame img { width: 100%; display: block; border-radius: 8px; }
+  .frame .cap { font-size: 14.5px; color: var(--muted); padding: 9px 4px 3px;
+    font-family: Consolas, monospace; letter-spacing: .4px; }
+  .full-shot { max-width: 1760px; margin: 0 auto; width: fit-content; }
+  .full-shot .frame img { height: calc(100vh - 320px); width: auto; max-width: 100%; object-fit: contain; margin: 0 auto; }
+  .full-shot .frame .cap { font-size: 17px; }
+  .megastat { font-size: 250px; font-weight: 800; color: var(--red); line-height: 1; text-align: center;
+    text-shadow: 0 0 80px rgba(248,113,113,.25); margin: 30px 0 10px; }
+  .megastat.ok { color: var(--mint); text-shadow: 0 0 80px rgba(94,203,130,.25); }
+  .megacap { font-size: 30px; color: var(--text); text-align: center; margin-bottom: 8px; }
+  .loop { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; margin: 18px 0 18px; justify-content: center; }
+  .step { background: var(--panel2); border: 1px solid rgba(94,203,130,0.2); border-radius: 14px;
+    padding: 42px 24px; flex: 1 1 230px; min-width: 220px; min-height: 380px; text-align: center; }
+  .step .ico { font-size: 104px; line-height: 1; margin-top: 26px; }
+  .step .t { font-size: 30px; font-weight: 700; color: #fff; margin: 20px 0 10px; }
+  .step .d { font-size: 21px; color: var(--muted); line-height: 1.45; }
+  .arrow-mid { align-self: center; color: var(--mint); font-size: 56px; font-weight: 800; }
+  .title-slide { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; text-align: center; }
+  .title-slide img { width: 460px; max-width: 60vw; margin-bottom: 30px; }
+  .foot-note { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 16px; color: var(--muted); }
+  .foot-note a { color: var(--mint-soft); text-decoration: none; }
+  .hint { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center;
+    color: var(--faint); font-size: 12.5px; z-index: 30; }
   table { width: 100%; border-collapse: collapse; background: var(--panel2);
     border-radius: 12px; overflow: hidden; margin: 8px 0 16px; }
   th { background: #0B121A; color: var(--mint-soft); text-align: left; padding: 12px 14px;
     font-size: 15px; letter-spacing: .8px; text-transform: uppercase; }
   td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.07); color: var(--text);
-    font-size: 17.5px; line-height: 1.5; vertical-align: top; }
+    font-size: 19px; line-height: 1.5; vertical-align: top; }
   tr:last-child td { border-bottom: none; }
-  .shot { display: grid; grid-template-columns: 5fr 7fr; gap: 26px; align-items: start; }
-  .frame { background: #0B121A; border: 1px solid rgba(94,203,130,0.25); border-radius: 12px;
-    padding: 10px; box-shadow: 0 14px 38px rgba(0,0,0,.55); }
-  .frame img { width: 100%; display: block; border-radius: 8px; }
-  .frame .cap { font-size: 14px; color: var(--muted); padding: 9px 4px 3px;
-    font-family: Consolas, monospace; letter-spacing: .4px; }
-  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
-  .callout { background: rgba(94,203,130,0.08); border-left: 5px solid var(--mint);
-    border-radius: 8px; padding: 14px 20px; font-size: 19px; line-height: 1.5; color: #e7f5ec; margin: 10px 0 14px; }
-  .hint { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    color: rgba(140,163,184,0.6); font-size: 12.5px; letter-spacing: .4px; z-index: 30; pointer-events: none; }
-  .foot-note { margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(94,203,130,0.25);
-    color: var(--muted); font-size: 15px; }
-  .foot-note a { color: var(--mint-soft); }
-  .center { text-align: center; }
-  @media (max-width: 900px) {
-    .slide { inset: 10px 10px 56px; padding: 20px 18px; }
-    h1 { font-size: 36px; } h2 { font-size: 26px; }
-    p { font-size: 16px; } li { font-size: 15px; }
-    .big-stat { grid-template-columns: 1fr; }
-    .cols2, .shot { grid-template-columns: 1fr; }
-    .topbar .title { display: none; }
-  }
 </style>
 </head>
 <body>
+
 <div class="topbar">
-  <span class="title">Felt Fixinator &mdash; Parasoft finds, a local LLM fixes</span>
-  <span class="right">
-    <button class="nav-btn" id="prev" title="Previous slide (&larr;)">&larr;</button>
-    <span id="counter">1 / 14</span>
-    <button class="nav-btn" id="next" title="Next slide (&rarr;)">&rarr;</button>
-    <button class="home-btn" id="home" title="First slide (Home)">&#8962; Home</button>
-    <a class="pages-link" href="../index.html">ESL Pages</a>
-  </span>
+  <div class="title">Felt Fixinator &mdash; static analysis finds the bugs, a local LLM fixes them</div>
+<button class="nav-btn edge-btn" id="prev">&larr;</button>
+  <div class="right">
+    <span id="counter">1 / 18</span>
+    <button class="home-btn" id="home">&#8962; Home</button>
+  </div>
+<button class="nav-btn edge-btn" id="next">&rarr;</button>
 </div>
 
 <div id="deck">
 
-<!-- 1 · Title -->
 <section class="slide">
-  <div class="center" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:90%;">
-    <img src="../ESL_Logo.png" alt="ESL - Engineering Software Lab" style="width:430px;margin-bottom:44px;">
-    <h1 style="margin-bottom:14px;">Felt Fixinator</h1>
-    <p style="font-size:36px;font-weight:300;color:var(--mint);margin-bottom:34px;">Real fixes from a fully local LLM</p>
-    <p style="font-size:23px;max-width:44em;">Companion deck to the demo video: why LLMs alone miss bugs, how Parasoft
-       catches them, and how Felt Fixinator turns findings into verified, audit-trailed fixes.</p>
-    <div style="margin-top:52px;display:flex;align-items:center;gap:16px;color:var(--muted);font-size:19px;">
-      <span style="width:9px;height:9px;border-radius:50%;background:var(--mint);display:inline-block;"></span>
-      presented by ESL &mdash; Engineering Software Lab
-      <span style="width:9px;height:9px;border-radius:50%;background:var(--mint);display:inline-block;"></span>
-    </div>
-    <p class="small" style="margin-top:40px;font-size:17px;">
-      <a href="index.html" style="color:var(--mint-soft)">&#9654; Watch the video</a> &nbsp;&middot;&nbsp;
-      <a href="Felt-Fixinator-Unified-Document.pdf" style="color:var(--mint-soft)">Full reference document (PDF)</a>
-    </p>
-    <p class="small" style="margin-top:14px;font-size:17px;">Parasoft C/C++test &middot; CERT C &middot; Local LLM</p>
+  <div class="title-slide">
+    <img src="img/esl_logo.png" alt="ESL — Engineering Software Lab">
+    <h1>Felt <span class="mint">Fixinator</span></h1>
+    <p style="font-size:32px; max-width:1100px;">Static analysis finds the bugs.<br>
+       A <b>local LLM</b> writes the fix &mdash; verified by a rebuild and a re-scan.</p>
+    <p class="small" style="font-size:22px; margin-top:26px;">A live demonstration with the SEI CERT C standard &middot; Engineering Software Lab</p>
   </div>
 </section>
 
-<!-- 2 · The problem -->
 <section class="slide">
-  <div class="kicker">Theory &middot; 1 of 3</div>
-  <h2>Frontier LLMs find surprisingly few real bugs</h2>
+  <div class="kicker">The question</div>
+  <h2>Can today&rsquo;s best AI actually fix real bugs?</h2>
+  <p>There is now a rigorous, public answer. <b>SWE-sweep</b> runs every frontier model against
+     <b>100 real open-source repositories</b> and <b>4,100 real bugs</b>, in identical sandboxes,
+     scored only when <b>all hidden tests pass</b>.</p>
+  <div class="big-stat">
+    <div class="stat"><div class="n">100</div><div class="l">real repositories</div></div>
+    <div class="stat"><div class="n">4,100</div><div class="l">real bugs</div></div>
+    <div class="stat"><div class="n">12.9%</div><div class="l">best model in the world &mdash; resolved</div></div>
+  </div>
+  <p>For every ten real bugs, the best AI on the planet finds and properly fixes <b>roughly one</b> &mdash;
+     at close to <b>$3,000 per run</b>.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">SWE-sweep &middot; the scoreboard</div>
+  <h2>The leaderboard</h2>
+  <div class="full-shot"><div class="frame">
+    <img src="img/swe_leaderboard.png" alt="SWE-sweep leaderboard">
+    <div class="cap">swesweep.com &mdash; every frontier model, identical rules, hidden tests decide</div>
+  </div></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">SWE-sweep &middot; always current</div>
+  <h2>Continuously re-run, model after model</h2>
   <div class="shot">
     <div>
-      <div class="row-stat">
-        <div class="stat"><div class="n" style="color:var(--red)">~13%</div><div class="l">Average share of repository bugs found by the best LLMs on the SWE&nbsp;benchmark (SWE&nbsp;Sweep)</div></div>
-        <div class="stat"><div class="n" style="color:var(--red)">0 / 14</div><div class="l">Opus&nbsp;5.5 xhigh on hdf5 &mdash; resolved nothing (swesweep.com)</div></div>
-        <div class="stat"><div class="n" style="color:var(--red)">$44.18</div><div class="l">Cost of that hdf5 attempt &mdash; for zero findings fixed</div></div>
-      </div>
+      <p>The benchmark never goes stale. <b>Every new model release is scored within days</b>,
+         on the same repositories, under the same rules.</p>
+      <p>Labs self-report their new models here &mdash; and the scoreboard keeps them honest.</p>
+      <p class="small">The numbers you see today are the numbers you can trust tomorrow.</p>
     </div>
-    <div class="frame"><img src="img/swesweep-hdf5.jpg" alt="SWE Sweep leaderboard: Opus 5.5 xhigh on hdf5, 0 of 14"><div class="cap">swesweep.com &mdash; Opus 5.5 xhigh: hdf5 0/14 for $44.18</div></div>
+    <div class="frame">
+      <img src="img/swe_news.png" alt="SWE-sweep news page">
+      <div class="cap">SWE-sweep News &mdash; labs continuously self-report new results</div>
+    </div>
   </div>
-  <p style="margin-top:14px;">Mature codebases like <b>hdf5</b> are hardened: what remains hides behind data flow, macros, and
-     standard subtleties. An LLM asked &ldquo;find bugs&rdquo; has no specification of what to look for &mdash; it samples plausible
-     bugs instead of enumerating rule violations.</p>
 </section>
 
-<!-- 3 · Parasoft -->
 <section class="slide">
-  <div class="kicker">Theory &middot; 2 of 3</div>
-  <h2>Static analysis finds what the model missed</h2>
+  <div class="kicker">SWE-sweep &middot; the science</div>
+  <h2>A published, scientific methodology</h2>
+  <div class="shot">
+    <div class="frame">
+      <img src="img/swe_paper.png" alt="SWE-sweep paper">
+      <div class="cap">The SWE-sweep paper &mdash; fixed sandboxes, hidden tests, no cherry-picking</div>
+    </div>
+    <div>
+      <p>Built by <b>Meta Superintelligence Labs, Harvard, Washington and Stanford</b>.</p>
+      <p>Fixed sandboxes, hidden tests, one thousand steps, twelve hours &mdash;
+         and the degradation is brutal: on large repositories, above half a million lines of code,
+         the best models drop to <b>about one percent</b>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">SWE-sweep &middot; verify it yourself</div>
+  <h2>Reproduce every number &mdash; it is public</h2>
   <div class="shot">
     <div>
-      <div class="row-stat">
-        <div class="stat"><div class="n ok">6,174</div><div class="l">Findings Parasoft C/C++test reported on the same hdf5 code</div></div>
-        <div class="stat"><div class="n ok">100</div><div class="l">Files checked &mdash; one scan, minutes of CPU time</div></div>
-      </div>
-      <ul>
-        <li><b>Flow Analysis</b> traces interprocedural paths to prove defects: out-of-bounds indexes, leaks, null dereferences.</li>
-        <li><b>CERT&nbsp;C / MISRA rulesets</b> encode decades of secure-coding knowledge; every finding names the rule, the line, and the fix expectation.</li>
-      </ul>
+      <p>The whole harness is <b>public on GitHub</b>.</p>
+      <p>Clone it. Run it. Reproduce every number yourself.</p>
+      <p class="small">That is what a real benchmark looks like &mdash; no marketing numbers, no cherry-picked demos.</p>
     </div>
-    <div class="frame"><img src="img/parasoft-report.jpg" alt="Parasoft C/C++test HTML report on hdf5"><div class="cap">Parasoft C/C++test report &mdash; 6,174 findings, 100 files</div></div>
+    <div class="frame">
+      <img src="img/swe_github.png" alt="SWE-sweep public repository">
+      <div class="cap">github.com/facebookresearch/swe-sweep</div>
+    </div>
   </div>
-  <div class="callout">The contrast is not that the model is weak. Detection needs static analysis; repair needs a model. Each does the job the other cannot.</div>
 </section>
 
-<!-- 4 · Division of labor -->
 <section class="slide">
-  <div class="kicker">Theory &middot; 3 of 3</div>
-  <h2>The division of labor</h2>
-  <table>
-    <tr><th style="width:20%"></th><th>Parasoft C/C++test</th><th>LLM (via Felt Fixinator)</th></tr>
-    <tr><td><b>Role</b></td><td>Detect &mdash; enumerate violations with rule, file, line, flow path</td><td>Repair &mdash; write the minimal fix for each finding</td></tr>
-    <tr><td><b>Strength</b></td><td>Precision, coverage, repeatability</td><td>Code synthesis, explanation, varied fix shapes</td></tr>
-    <tr><td><b>Weakness alone</b></td><td>Finds but does not fix</td><td>Misses most bugs; cannot be a detector</td></tr>
-  </table>
+  <div class="kicker">SWE-sweep &middot; our world: C and C++</div>
+  <h2>For C and C++, it is even worse</h2>
+  <div class="full-shot"><div class="frame">
+    <img src="img/swe_c.png" alt="SWE-sweep C/C++ per-repository results">
+    <div class="cap">Per-repository results on systems-programming code &mdash; hdf5: 1 of 14 bugs resolved</div>
+  </div></div>
+  <p class="center" style="margin-top:10px;">hdf5 <b>1/14</b> &middot; cvc5 <b>2.6%</b> &middot; DuckDB <b>3.7%</b> &mdash; the hardest code on earth, for the best models on earth.</p>
+</section>
+
+<section class="slide">
+  <div class="center">
+    <div class="kicker">Remember one number</div>
+    <div class="megastat">&asymp; 10%</div>
+    <div class="megacap">the state of the art of autonomous bug fixing, in 2026</div>
+    <p class="small" style="font-size:22px;">So the models do not find the bugs. <b>Static analysis does.</b></p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The other half of the pair</div>
+  <h2>Parasoft C/C++test: built for exactly this</h2>
+  <p><b>Twenty-five years of flow analysis</b> and the <b>SEI CERT C standard</b> built in.
+     Flow analysis follows the data through your program: uninitialised memory, buffer overflows,
+     resource leaks, unchecked returns, tainted data.</p>
   <ul>
-    <li>Felt Fixinator is the bridge: findings + rule context + guardrails go to the LLM; a reviewed, verified code change comes back.</li>
-    <li><b>Local LLM</b> (llama.cpp / LM Studio): source code never leaves the machine &mdash; no cloud, works air-gapped.</li>
-    <li>Every applied fix carries an <b>audit-trail comment</b>: <span class="mono">Modified by &lt;user&gt; on &lt;date&gt;</span> &mdash; who changed what, when, and why.</li>
+    <li>It does not guess &mdash; it <b>proves paths</b> through the code.</li>
+    <li>Every finding comes with the <b>exact file, the exact line, the rule, and the reason</b>.</li>
+    <li>On our demo project: <b>73 violations</b> in one file, each one a real, exploitable defect.</li>
   </ul>
+  <p style="margin-top:18px; font-size:27px;"><b style="color:var(--mint)">It is not Parasoft <i>versus</i> the LLM.</b>
+     Parasoft pinpoints the bug and explains it in plain language.
+     The LLM reads that explanation and writes the minimal fix.</p>
+  <p class="center" style="font-size:27px;"><b>Findings + a model that can parse them &mdash; that is the winning combination.</b></p>
 </section>
 
-<!-- 5 · The local LLM -->
 <section class="slide">
-  <div class="kicker">Theory &rarr; practice</div>
-  <h2>Is a local model good enough? Ask it.</h2>
-  <div class="shot">
-    <div>
-      <p>The demo opens on the local <b>llama.cpp</b> server (<span class="mono">localhost:8080</span>) &mdash; the same endpoint the plugin talks to &mdash; and asks:</p>
-      <div class="callout">&ldquo;Explain CERT&nbsp;C as an improvement of ISO&nbsp;C&nbsp;17 in the context of embedded development.&rdquo;</div>
-      <p>The answer is engineer-grade: what CERT&nbsp;C adds over ISO&nbsp;C&nbsp;17, and why each rule class matters on embedded targets.</p>
-      <ul>
-        <li>The video runs a <b>35B-class open model on a laptop</b>; in production the same setup runs on an <b>H200</b> at a fraction of the latency.</li>
-      </ul>
-    </div>
-    <div class="frame"><img src="img/llama-answer.jpg" alt="llama.cpp web UI answering the CERT C question"><div class="cap">llama.cpp web UI &mdash; CERT C answered with code examples</div></div>
-  </div>
-</section>
-
-<!-- 6 · The loop -->
-<section class="slide">
-  <div class="kicker">Usage &middot; overview</div>
-  <h2>The Felt Fixinator loop</h2>
+  <div class="kicker">The whole loop</div>
+  <h2>How the pieces complete each other</h2>
   <div class="loop">
-    <div class="step"><div class="i">1 &middot; SCAN</div><div class="t">Parasoft scan</div><div class="d">CERT C + Flow Analysis on the project</div></div>
+    <div class="step"><div class="ico">&#128187;</div><div class="t">Eclipse + Parasoft</div><div class="d">CERT C scan on the developer&rsquo;s PC &mdash; precise findings</div></div>
     <div class="arrow-mid">&rarr;</div>
-    <div class="step"><div class="i">2 &middot; LOAD</div><div class="t">Load report</div><div class="d">Into the Violations view</div></div>
+    <div class="step"><div class="ico">&#129302;</div><div class="t">Felt Fixinator</div><div class="d">hands each finding, with its explanation, to a coding agent</div></div>
     <div class="arrow-mid">&rarr;</div>
-    <div class="step"><div class="i">3 &middot; FIX</div><div class="t">Agent fix</div><div class="d">LLM proposes a fix per finding, in chat</div></div>
+    <div class="step"><div class="ico">&#129520;</div><div class="t">Local LLM</div><div class="d">writes the minimal fix &mdash; nothing leaves the machine</div></div>
     <div class="arrow-mid">&rarr;</div>
-    <div class="step"><div class="i">4 &middot; REVIEW</div><div class="t">Diff + apply</div><div class="d">Green/red diff, audit comment, one click</div></div>
+    <div class="step"><div class="ico">&#128295;</div><div class="t">Build</div><div class="d">the fix must compile before anyone sees it</div></div>
     <div class="arrow-mid">&rarr;</div>
-    <div class="step"><div class="i">5 &middot; PROVE</div><div class="t">Build + rescan</div><div class="d">Code compiles; the finding is gone</div></div>
+    <div class="step"><div class="ico">&#9989;</div><div class="t">Re-scan</div><div class="d">Parasoft proves the violation is gone</div></div>
   </div>
-  <p>The video walks this loop end to end on one hdf5 file. The next slides show each step as it appears in the IDE &mdash; screenshots straight from the recording.</p>
+  <p class="center" style="font-size:24px;"><b>Static analysis and LLMs are not competitors &mdash; each one does the thing it is actually good at.</b></p>
 </section>
 
-<!-- 7 · Eclipse surface -->
 <section class="slide">
-  <div class="kicker">Usage &middot; steps 1&ndash;2 (video 1:47)</div>
-  <h2>Eclipse: the working surface</h2>
+  <div class="kicker">Security and compliance</div>
+  <h2>Your code never crosses your perimeter</h2>
+  <ul>
+    <li><b>Fully local:</b> the LLM runs on your own hardware &mdash; no cloud, no telemetry, no third-party model.</li>
+    <li><b>Single-tenant on AWS or Azure:</b> when a programme needs a bigger brain, your own private capacity, still inside your security boundary.</li>
+    <li><b>Air-gapped installations</b> for classified and ITAR environments.</li>
+    <li><b>DO-178C / DO-330 qualification kit</b> included &mdash; and automotive programmes under ISO 26262.</li>
+  </ul>
+  <p class="center" style="font-size:25px; margin-top:16px;">Defence. Aerospace. Automotive. <b>Secure by architecture, not by promise.</b></p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Live demo &middot; step 1</div>
+  <h2>A vulnerable C program, scanned with CERT C</h2>
+  <div class="full-shot"><div class="frame">
+    <img src="img/shot_violations.png" alt="Violations view with 73 CERT C findings">
+    <div class="cap">Parasoft CERT C + flow analysis &mdash; 73 violations, each with line, rule and explanation</div>
+  </div></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Live demo &middot; step 2</div>
+  <h2>Choose the brain, set the rules</h2>
+  <div class="shot">
+    <div class="frame">
+      <img src="img/shot_settings.png" alt="Felt Fixinator settings">
+      <div class="cap">Settings &mdash; LLM server, temperature, token budget, context, coding standard, audit name</div>
+    </div>
+    <div>
+      <p><b>Local llama.cpp</b> or a <b>single-tenant model on AWS Bedrock</b> &mdash; same workflow, either way.</p>
+      <p>Temperature, token budget, context length, the coding standard.</p>
+      <p>And the <b>audit name</b> written into every fix comment &mdash; who changed the code, and when.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Live demo &middot; step 3</div>
+  <h2>Fix it with the agent &mdash; and watch it think</h2>
   <div class="shot">
     <div>
-      <ul>
-        <li><b>Violations view</b>: every finding with severity color coding, rule id, file, line; double-click jumps to the code.</li>
-        <li><b>Toolbar</b>: Fix Violations dropdown; <b>right-click</b> on a violation: <span class="mono">Fix Using Agent</span> and <span class="mono">Standard Fix</span>.</li>
-        <li>In the demo: the hdf5 project open, the Parasoft report loaded, <b>68 findings in H5MFaggr.c</b>.</li>
-      </ul>
+      <p>Right-click a finding, or press one button.</p>
+      <p>The chat shows <b>everything</b>: which model is running, how many tokens it burns,
+         and every step it takes &mdash; reading the file, deciding the fix, verifying the build.</p>
+      <p>You can <b>talk to it</b>: ask it to explain, refine, or redo the proposal.</p>
     </div>
-    <div class="frame"><img src="img/eclipse-violations.jpg" alt="Eclipse with H5MFaggr.c and the Felt Fixinator Violations view"><div class="cap">Eclipse &mdash; H5MFaggr.c open, 68 findings loaded in the Violations view</div></div>
+    <div class="frame">
+      <img src="img/shot_chat.png" alt="Agent Fix conversation with model and token usage">
+      <div class="cap">Agent Fix chat &mdash; model, token usage, LLM calls, every step</div>
+    </div>
   </div>
 </section>
 
-<!-- 8 · Settings -->
 <section class="slide">
-  <div class="kicker">Usage &middot; configure the model (video 2:02)</div>
-  <h2>Settings: adjusting the LLM</h2>
-  <div class="shot">
+  <div class="kicker">Live demo &middot; step 4</div>
+  <h2>The diff: green and red, before you apply</h2>
+  <div class="shot rev">
+    <div class="frame">
+      <img src="img/shot_diff.png" alt="Green and red diff of the proposed fix">
+      <div class="cap">Current code left, proposed fix right &mdash; with the audit comment</div>
+    </div>
     <div>
-      <ul>
-        <li><b>LLM server URL</b> &mdash; any OpenAI-compatible endpoint; the demo uses llama.cpp on <span class="mono">localhost:8080</span>.</li>
-        <li><b>Temperature</b> 0.00&ndash;1.00 &nbsp;&middot;&nbsp; <b>Max tokens</b> 256&ndash;32,768 &nbsp;&middot;&nbsp; <b>Context length</b> 2,048&ndash;131,072.</li>
-        <li><b>Audit-trail user name</b> &mdash; stamped into every applied change; falls back to the Windows user name.</li>
-        <li><b>Coding standard</b> &mdash; MISRA C 2012/2023, SEI CERT C/C++, AUTOSAR, DISA STIG&hellip; &mdash; injected into the fix prompt.</li>
-      </ul>
+      <p><b>Current code on the left, proposed fix on the right.</b>
+         Green for added lines, red for removed ones.</p>
+      <p>The audit comment is already there: <b>who changed it, and when</b>.</p>
+      <p>Apply with one click &mdash; the fix is written straight into the file.</p>
     </div>
-    <div class="frame"><img src="img/settings.jpg" alt="Felt Fixinator preferences page with model sliders and audit name"><div class="cap">Window &rarr; Preferences &rarr; Felt Fixinator</div></div>
   </div>
 </section>
 
-<!-- 9 · Launching a fix -->
 <section class="slide">
-  <div class="kicker">Usage &middot; step 3 (video 2:16)</div>
-  <h2>Launching an agent fix</h2>
+  <div class="kicker">Live demo &middot; step 5</div>
+  <h2>One more classic &mdash; one click away</h2>
+  <div class="full-shot"><div class="frame">
+    <img src="img/shot_popup2.png" alt="Second fix proposal ready to apply">
+    <div class="cap">sprintf into a fixed buffer &mdash; the agent proposes size-bounded snprintf; you apply</div>
+  </div></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Live demo &middot; the proof</div>
+  <h2>Re-scan: the findings are gone</h2>
   <div class="shot">
-    <div>
-      <ul>
-        <li>Select a finding &mdash; in the demo, <b>CERT_C-EXP45-d at line 99</b> of H5MFaggr.c &mdash; and run <span class="mono">Fix Using Agent</span>.</li>
-        <li>The Agent Fix dialog opens an <b>interactive chat session</b> scoped to that finding and file.</li>
-        <li>While it works you see <b>live feedback lines</b>: reading the file, thinking heartbeats, proposing the fix &mdash; never a silent hang.</li>
-        <li>The agent must make a <b>minimal, targeted change</b>, follow the selected standard, add the audit-trail comment with the real PC date, then <b>run the build</b> to verify it compiles.</li>
-      </ul>
+    <div class="frame">
+      <img src="img/shot_rescan.png" alt="Report loaded after rescan">
+      <div class="cap">Parasoft re-scan of the same file &mdash; 73 violations down to 71</div>
     </div>
-    <div class="frame"><img src="img/agent-dialog.jpg" alt="Agent Fix dialog with the agent working"><div class="cap">Agent Fix dialog &mdash; the agent reads the file and thinks in the open</div></div>
-  </div>
-</section>
-
-<!-- 10 · The chat -->
-<section class="slide">
-  <div class="kicker">Usage &middot; the conversation (video 2:30)</div>
-  <h2>The agent chat is a first-class tool</h2>
-  <div class="cols2">
-    <ul>
-      <li><b>Interactive</b>: answer, redirect, or refine mid-fix; ambiguous requests get one short clarifying question instead of a guess.</li>
-      <li><b>Transparent</b>: the header shows the <b>model</b> in use; each step shows <b>token usage</b> and timing.</li>
-      <li><b>Exportable</b>: save or copy the whole conversation as a formatted document &mdash; evidence for review and audit.</li>
-      <li><b>Attachments</b>: add files and pictures to the conversation, like a normal chat.</li>
-    </ul>
-    <ul>
-      <li><b>Turn conversation into fix</b>: when the discussion reaches a conclusion, one click turns it into a proposed code fix with the usual apply prompt.</li>
-      <li><b>Resilient</b>: a dropped LLM connection retries automatically with backoff; a context overflow restarts the conversation once and re-sends the message.</li>
-      <li><b>Guardrails</b>: the fix must return the complete file, change nothing unrelated, and follow the selected standard.</li>
-    </ul>
-  </div>
-  <div class="callout">Everything the agent does is visible, reviewable, and exportable &mdash; the conversation itself becomes part of the audit trail.</div>
-</section>
-
-<!-- 11 · The diff -->
-<section class="slide">
-  <div class="kicker">Usage &middot; step 4 (video 2:46)</div>
-  <h2>Reviewing the fix: the diff</h2>
-  <div class="shot">
     <div>
-      <p>Standard convention: <span style="color:var(--red);font-weight:700">red, removed &mdash; left</span> &nbsp;|&nbsp; <span style="color:var(--mint);font-weight:700">green, added &mdash; right</span>.</p>
-      <ul>
-        <li>Opens <b>jumped to the first diff point</b>; line numbers on both sides; connector arrows show where the change is.</li>
-        <li>The <b>audit-trail comment</b> appears above the change, with the user name from Settings and the real PC date.</li>
-        <li>Nothing is applied until you accept.</li>
-      </ul>
+      <p>Same file, same standard, same scanner: <b>73 violations down to 71</b>.</p>
+      <p>Both defects are gone &mdash; <b>exactly where Parasoft pointed</b>.</p>
+      <p class="small">With a fully local LLM each fix takes minutes; with a single-tenant AWS model, seconds. Your choice.</p>
     </div>
-    <div class="frame"><img src="img/diff.jpg" alt="Agent Fix diff: current code left in red, proposed fix right in green"><div class="cap">Green = proposed fix (right), red = current code (left)</div></div>
   </div>
 </section>
 
-<!-- 12 · Apply and verify -->
 <section class="slide">
-  <div class="kicker">Usage &middot; apply (video 3:00)</div>
-  <h2>Apply, build, repeat</h2>
-  <div class="shot">
-    <div>
-      <ul>
-        <li><b>Apply</b> writes the fix into the file in one click &mdash; with the audit comment in place.</li>
-        <li>The plugin then <b>runs the build</b> (gcc in the demo) and confirms the code still compiles.</li>
-        <li>Code validation guards against broken fixes: declarations preserved, no deleted or duplicated code.</li>
-        <li>The second finding &mdash; <b>CERT_C-EXP45-d at line 105</b> &mdash; is fixed the same way: select, agent, review, apply.</li>
-      </ul>
-    </div>
-    <div class="frame"><img src="img/apply.jpg" alt="Apply-fix confirmation dialog over the diff"><div class="cap">Apply prompt &mdash; one click writes the reviewed fix</div></div>
-  </div>
-</section>
-
-<!-- 13 · Rescan proof -->
-<section class="slide">
-  <div class="kicker">Proof (video 3:09&ndash;3:34)</div>
-  <h2>Rescan: the findings are gone</h2>
-  <div class="shot">
-    <div>
-      <div class="row-stat">
-        <div class="stat"><div class="n">68</div><div class="l">Findings in H5MFaggr.c before the fixes</div></div>
-        <div class="stat"><div class="n ok">66</div><div class="l">After: rescan of the same file, same configuration</div></div>
-        <div class="stat"><div class="n ok">2 gone</div><div class="l">CERT_C-EXP45-d at lines 99 and 105 &mdash; fixed by the local LLM</div></div>
-      </div>
-      <p class="small">Rescanning with the same Parasoft configuration is the honest test: the engine that found the bugs now confirms they are gone.</p>
-    </div>
-    <div class="frame"><img src="img/result.jpg" alt="Violations view after the rescan with two findings gone"><div class="cap">After the rescan &mdash; the two fixed findings are gone</div></div>
-  </div>
-  <div class="callout">This closed loop &mdash; scan, fix, review, build, rescan &mdash; is the essence of Felt Fixinator: <b>Parasoft directs you to the bugs; your local model fixes them.</b></div>
-</section>
-
-<!-- 14 · Closing -->
-<section class="slide">
-  <div class="center" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:90%;">
-    <img src="../ESL_Logo.png" alt="ESL - Engineering Software Lab" style="width:360px;margin-bottom:40px;">
-    <h2 style="font-size:44px;margin-bottom:26px;">Parasoft finds the bugs.<br><span style="color:var(--mint)">Felt Fixinator and your local model fix them.</span></h2>
-    <ul style="list-style:none;margin:0 0 30px;text-align:center;">
-      <li>Frontier LLMs alone: ~13% of real bugs &mdash; and 0/14 on hdf5 for $44.</li>
-      <li>Parasoft on the same code: 6,174 findings, named rules, exact lines, flow paths.</li>
-      <li>Felt Fixinator: agent fixes with green/red review, audit trail, build verification &mdash; and a rescan proving the findings are gone.</li>
-    </ul>
-    <div class="foot-note center" style="border-top:none;margin-top:0;">
-      Engineering Software Lab &middot; <a href="https://eswlab.com">eswlab.com</a> &middot;
-      <a href="index.html">Demo video &amp; table of contents</a> &middot;
-      <a href="Felt-Fixinator-Unified-Document.pdf">Full reference document (PDF)</a>
+  <div class="center" style="height:100%; display:flex; flex-direction:column; justify-content:center;">
+    <img src="img/esl_logo.png" alt="ESL — Engineering Software Lab" style="width:620px; max-width:60vw; margin:0 auto 40px;">
+    <h1 style="font-size:92px;">Felt <span class="mint">Fixinator</span></h1>
+    <p style="font-size:38px; margin-top:10px;">Parasoft directs you to the bugs. The agent fixes them.<br>The re-scan proves it.</p>
+    <div class="foot-note center" style="border-top:none;margin-top:40px; font-size:22px;">
+      Engineering Software Lab &middot; <a href="https://eswlab.com">eswlab.com</a>
     </div>
   </div>
 </section>
