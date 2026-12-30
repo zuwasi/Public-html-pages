@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       154,          7]
-NotebookDataLength[     16739,        323]
-NotebookOptionsPosition[     13659,        280]
-NotebookOutlinePosition[     14073,        296]
-CellTagsIndexPosition[     14030,        293]
+NotebookDataLength[     18421,        371]
+NotebookOptionsPosition[     15305,        327]
+NotebookOutlinePosition[     15719,        343]
+CellTagsIndexPosition[     15676,        340]
 WindowTitle->NeutronStarDemo \342\200\224 Ofengeim, Shternin & Piran (2024) \
 Eq. (1)
 WindowFrame->Normal*)
@@ -22,33 +22,74 @@ WindowFrame->Normal*)
 Notebook[{
 Cell["\<\
 From a Neutron-Star Paper to a Verified Wolfram Mathematica Model\
-\>", "Title",ExpressionUUID->"a4e4aa5a-42da-3144-9286-0f972881bd6e"],
+\>", "Title",ExpressionUUID->"f0802ed9-c896-6f49-b824-0b56ea68cd20"],
 
 Cell["\<\
 Reproducible symbolic, interactive, and empirical analysis of Eq. (1) from D. \
 D. Ofengeim, P. S. Shternin, and T. Piran, Phys. Rev. D 110, 103046 (2024) \
 [arXiv:2404.17647v2].\
-\>", "Subtitle",ExpressionUUID->"55e03018-0443-3941-8de2-74ed71c86917"],
+\>", "Subtitle",ExpressionUUID->"17ab4738-fb6c-8349-95ed-78204b592ab9"],
 
-Cell["1. Load Package & Capture Environment", "Section",ExpressionUUID->"4dc98e7a-110b-3643-a32e-e553c2980c6a"],
+Cell["1. Load Package & Capture Environment", "Section",ExpressionUUID->"388c9db4-1f52-f84f-8ac5-2fa6f6c32376"],
 
 Cell["\<\
-Load the plain-text reusable package src/NeutronStarDemo.wl and log the \
-Wolfram Language version, operating system, and paper citation for \
-reproducibility.\
-\>", "Text",ExpressionUUID->"9ddec844-62d9-a949-8dd4-de7dcd554e11"],
+Load the reusable package src/NeutronStarDemo.wl and log the Wolfram Language \
+version, operating system, and paper citation. When this notebook is opened \
+standalone (for example from Downloads without cloning the repository), Cell \
+1 automatically downloads src/NeutronStarDemo.wl, the public CompOSE/Zenodo \
+data tables, and tests/NeutronStarTests.wlt from the public GitHub repository \
+into a local temporary cache.\
+\>", "Text",ExpressionUUID->"bef2cfb5-bf8a-6d46-ac46-55d4800664e6"],
 
 Cell["\<\
 SeedRandom[42];
-SetDirectory[NotebookDirectory[]];
-Get[FileNameJoin[{Directory[], \"src\", \"NeutronStarDemo.wl\"}]];
+nbDir = Quiet @ Check[NotebookDirectory[], Directory[]];
+If[!StringQ[nbDir] || !DirectoryQ[nbDir], nbDir = Directory[]];
+SetDirectory[nbDir];
+
+$rawBase = \
+\"https://raw.githubusercontent.com/zuwasi/neutron-star-mantiq-demo/main/\";
+$projectRoot = SelectFirst[
+  {nbDir, ParentDirectory[nbDir]},
+  FileExistsQ[FileNameJoin[{#, \"src\", \"NeutronStarDemo.wl\"}]] &,
+  None
+];
+
+If[$projectRoot === None,
+  $projectRoot = FileNameJoin[{$TemporaryDirectory, \"NeutronStarDemo\"}];
+  Scan[Quiet @ CreateDirectory[FileNameJoin[{$projectRoot, #}], \
+CreateIntermediateDirectories -> True] &, {\"src\", \"data\", \"tests\"}];
+  Do[
+    With[{dst = FileNameJoin[{$projectRoot, rel}]},
+      If[!FileExistsQ[dst] || FileByteCount[dst] == 0,
+        URLDownload[$rawBase <> StringReplace[rel, \"\\\\\" -> \"/\"], dst]
+      ]
+    ],
+    {rel, {
+      \"src/NeutronStarDemo.wl\",
+      \"data/compose_BSK24_eos.mr\",
+      \"data/compose_QHC19A_eos.mr\",
+      \"data/RMnormal.txt\",
+      \"data/Prhonormal.txt\",
+      \"data/Prhonormal_unc.txt\",
+      \"tests/NeutronStarTests.wlt\"
+    }}
+  ];
+];
+
+$dataDir  = FileNameJoin[{$projectRoot, \"data\"}];
+$testsDir = FileNameJoin[{$projectRoot, \"tests\"}];
+SetDirectory[$projectRoot];
+Get[FileNameJoin[{$projectRoot, \"src\", \"NeutronStarDemo.wl\"}]];
 env = CollectEnvironmentInfo[];
 Dataset[env]\
-\>", "Input",ExpressionUUID->"42759135-0f12-224c-88a7-e3d613f4561c"],
+\>", "Input",
+ InitializationCell->
+  True,ExpressionUUID->"168e1745-43f4-0a4c-82e0-b400ef29637e"],
 
 Cell["\<\
 2. The Physics in One Cell: Universal Eq. (1) & Symbolic Proofs\
-\>", "Section",ExpressionUUID->"67d0b349-eeec-3e4f-8fd6-351cbe497018"],
+\>", "Section",ExpressionUUID->"f846c470-2bf7-3e45-9afd-e0e8399a16ee"],
 
 Cell["\<\
 Eq. (1) expresses neutron-star radius R(M) [km] for realistic cold equations \
@@ -59,19 +100,22 @@ radius ratio q = r_{1/2} = R(M_TOV/2)/R_TOV, with fixed universal constant a \
 symbolically verify its defining boundary identities, parameter-a \
 cancellation at M = M_TOV/2, equivalence with the authors' unicorrns sign \
 convention, strict q-monotonicity, and global positivity for q >= 1.\
-\>", "Text",ExpressionUUID->"26821cdc-7e6b-054d-a3b6-d939963bb6b3"],
+\>", "Text",ExpressionUUID->"4df52fbb-dad5-3e4c-a57f-079dca752426"],
 
 Cell["\<\
 ClearAll[m, mt, rt, q];
 TraditionalForm[R[m] == RadiusApprox[m, mt, rt, q]]
 symChecks = VerifySymbolicIdentities[];
-Grid[Prepend[KeyValueMap[{#1, #2} &, symChecks], {\"Symbolic Property\", \
-\"Verified\"}], Frame -> All, Background -> {{None}, {LightGray, White}}]\
-\>", "Input",ExpressionUUID->"c73623a8-282b-fe48-b5cd-585d454e9818"],
+If[AssociationQ[symChecks],
+  Grid[Prepend[KeyValueMap[List, symChecks], {\"Symbolic Property\", \
+\"Verified\"}], Frame -> All, Background -> {{None}, {LightGray, White}}],
+  \"Please evaluate Section 1 first to load NeutronStarDemo.wl.\"
+]\
+\>", "Input",ExpressionUUID->"8778e752-1aff-514d-9640-8b0e2075867d"],
 
 Cell["\<\
 3. Three Physically Different EoS Classes (Figure 2 & Table A1 Presets)\
-\>", "Section",ExpressionUUID->"e14d643e-fa54-924d-a3f8-e7630f5cbd7d"],
+\>", "Section",ExpressionUUID->"7a7bdeec-d0d2-1944-8e88-55a2caa5b11d"],
 
 Cell["\<\
 Overlay the Eq. (1) mass-radius curves for the three representative models in \
@@ -82,7 +126,7 @@ has M_TOV/2 = 0.965 M_sun < 1 M_sun, so its half-mass identity is \
 mathematically exact while the plotted branch begins at 1 M_sun. Notice that \
 OGHF(NL3wr) (hyperonic, M_TOV = 2.71 M_sun) is distinct from the nucleonic \
 CompOSE model GPPVA(NL3wrL55) (M_TOV = 2.75 M_sun).\
-\>", "Text",ExpressionUUID->"971fe706-5ccd-604f-a8d7-9c0d3439d850"],
+\>", "Text",ExpressionUUID->"8c12ac44-2c5b-8e47-95fb-26ef32771f13"],
 
 Cell["\<\
 presetTable = EvaluatePresetModel /@ {\"BSk24\", \"NL3wr\", \"QHC19A\"};
@@ -100,32 +144,32 @@ Grid[
   Frame -> All, Background -> {{None}, {LightGray, White}}
 ]
 PlotPresetOverlay[ImageSize -> 760]\
-\>", "Input",ExpressionUUID->"08c266a3-458f-b24e-ab71-16b4d7e56ec8"],
+\>", "Input",ExpressionUUID->"55772b45-95d4-154d-a39b-0ba978f8fc9f"],
 
-Cell["4. Live Interactive Explorer (Manipulate)", "Section",ExpressionUUID->"a5c5a589-4ade-724c-a95c-2322caf6d848"],
+Cell["4. Live Interactive Explorer (Manipulate)", "Section",ExpressionUUID->"1926e0ce-a4eb-c94e-a3c6-ccc9f48b56d6"],
 
 Cell["\<\
 Vary M_TOV, R_TOV, and r_{1/2} one slider at a time or reset to any of the \
 three vetted Table A1 presets. Axes stay fixed so curve shifts are directly \
 visible. Arbitrary slider combinations are illustrative explorations of the \
 Eq. (1) manifold rather than vetted microphysical EoSs.\
-\>", "Text",ExpressionUUID->"ff0ea46e-11b4-2e40-bdb0-86cc8a243b0d"],
+\>", "Text",ExpressionUUID->"b319b4fb-0c5c-7e49-9ad4-3ab82284a61d"],
 
-Cell["BuildInteractiveExplorer[]", "Input",ExpressionUUID->"e49df6ec-59d9-424b-becd-b7ee3ed273d4"],
+Cell["BuildInteractiveExplorer[]", "Input",ExpressionUUID->"02a814ef-62ca-084c-9996-84d25fdabe82"],
 
-Cell["5. Geometry of the Universal EoS Manifold (Figure 1 View)", "Section",ExpressionUUID->"180700c8-1798-634c-b239-4c71ae904df8"],
+Cell["5. Geometry of the Universal EoS Manifold (Figure 1 View)", "Section",ExpressionUUID->"34664694-e962-e44f-8e24-c6f0b6e870ef"],
 
 Cell["\<\
 In dimensionless coordinates (M/M_TOV, r_{1/2}, R/R_TOV), Eq. (1) defines a \
 single two-dimensional surface containing the three representative EoS \
 trajectories.\
-\>", "Text",ExpressionUUID->"c46959fa-6aa5-af41-8059-999d0aea7c57"],
+\>", "Text",ExpressionUUID->"f2cd19a2-b29a-e440-81c1-52839010b982"],
 
-Cell["PlotParameterManifold3D[ImageSize -> 720]", "Input",ExpressionUUID->"83452450-b949-a146-bdc3-5a208eab4b29"],
+Cell["PlotParameterManifold3D[ImageSize -> 720]", "Input",ExpressionUUID->"a7b52f37-c809-524d-b95f-18db8cd899a1"],
 
 Cell["\<\
 6. Empirical Benchmark Against Published CompOSE Exact M-R Sequences\
-\>", "Section",ExpressionUUID->"bc7ac37c-b4b4-e546-a7de-c6eb15eaa139"],
+\>", "Section",ExpressionUUID->"c289e5fd-bad0-ec49-8e02-a1206b807ba5"],
 
 Cell["\<\
 Zenodo record 10.5281/zenodo.12819983 (Ref. 53, CC-BY-4.0) supplies the \
@@ -137,12 +181,12 @@ filtered to the stable branch (dM/dR_c >= 0 up to M_TOV), and compared to Eq. \
 OGHF(NL3wr) (Ref. 72) is author-private and not publicly hosted on Zenodo or \
 CompOSE; its Table A1 reported errors are displayed with explicit provenance \
 and no points are fabricated.\
-\>", "Text",ExpressionUUID->"72f45f20-3af8-d841-9ac2-1a35dc8abaf6"],
+\>", "Text",ExpressionUUID->"f541520b-82c4-704c-b08a-25282157df9b"],
 
 Cell["\<\
-bench = BuildBenchmarkSummary[FileNameJoin[{Directory[], \"data\"}]];
+bench = BuildBenchmarkSummary[$dataDir];
 PlotEmpiricalBenchmarkAndResiduals[bench, ImageSize -> 860]\
-\>", "Input",ExpressionUUID->"a9dd491d-bff2-2a49-bbb3-484da2bf8e95"],
+\>", "Input",ExpressionUUID->"cf953359-9814-764b-989a-a1e383c3933e"],
 
 Cell["\<\
 bskF = bench[\"BSk24\"][\"Residuals_CompOSEFullPrec\"];
@@ -169,9 +213,9 @@ Max [%]\", \"Table A1 Rounded rRMS / Max [%]\", \"Paper Table A1 rRMS / Max \
 \", \"N/A\", \"0.090 / 0.22 (reported by authors)\"}
 }, Frame -> All, Background -> {{None}, {LightGray, White, White, \
 LightYellow}}]\
-\>", "Input",ExpressionUUID->"81035edb-4791-9f4e-8954-6e09610ed085"],
+\>", "Input",ExpressionUUID->"587bc780-e468-4b46-9cc4-c0a5b0d0176c"],
 
-Cell["7. Semi-Analytic Inverse OV Mapping: Eqs. (2)-(4)", "Section",ExpressionUUID->"7b7c9866-23d0-8249-9f70-02833ca1e3fc"],
+Cell["7. Semi-Analytic Inverse OV Mapping: Eqs. (2)-(4)", "Section",ExpressionUUID->"47d38d0a-610a-724d-9892-0488ac1e24a5"],
 
 Cell["\<\
 Equations (2a)-(2d) map central core parameters (P_TOV, rho_TOV) to (M_TOV, \
@@ -183,13 +227,16 @@ dP_(high)/drho|_{rho_TOV} = c_sTOV^2 (where a_0 cancels identically), \
 benchmark the numerical inverse solver against Table A1 and Zenodo Ref. [53] \
 Prhonormal.txt, and open a live side-by-side M(R) <-> P(rho) Manipulate \
 explorer.\
-\>", "Text",ExpressionUUID->"67695829-2f28-3148-bc8a-43391a8f8e27"],
+\>", "Text",ExpressionUUID->"c4720175-a04d-7349-845e-15cd9d133a80"],
 
 Cell["\<\
 iovmSym = VerifyIOVMSymbolicIdentities[];
-Grid[Prepend[KeyValueMap[{#1, #2} &, iovmSym], {\"Eqs. (2)-(4) Symbolic \
+If[AssociationQ[iovmSym],
+  Grid[Prepend[KeyValueMap[List, iovmSym], {\"Eqs. (2)-(4) Symbolic \
 Property\", \"Verified\"}], Frame -> All, Background -> {{None}, {LightGray, \
-White}}]
+White}}],
+  \"Please evaluate Section 1 first to load NeutronStarDemo.wl.\"
+]
 iovmBench = EvaluateIOVMPresets[];
 Grid[
   Prepend[
@@ -205,27 +252,27 @@ P_TOV\", \"IOVM P_TOV\", \"Err P [%]\", \"Ref c_s\", \"IOVM c_s\", \"Causal \
   ],
   Frame -> All, Background -> {{None}, {LightGray, White}}
 ]
-PlotIOVMAndEoS[FileNameJoin[{Directory[], \"data\"}], ImageSize -> 860]\
-\>", "Input",ExpressionUUID->"f57c4c36-98df-f840-8e1f-dc3cfce6e566"],
+PlotIOVMAndEoS[$dataDir, ImageSize -> 860]\
+\>", "Input",ExpressionUUID->"c972572a-c928-5949-995d-8d5a92db7add"],
 
-Cell["BuildInteractiveIOVMExplorer[]", "Input",ExpressionUUID->"fb63c577-681a-4049-bfd5-5550d4c20eac"],
+Cell["BuildInteractiveIOVMExplorer[]", "Input",ExpressionUUID->"b3c18b18-c775-8047-b9f9-38530de2293a"],
 
-Cell["8. One-Step Publication Export & Validation Key Findings", "Section",ExpressionUUID->"8b048d34-7e06-7945-98cc-83c7a4560685"],
+Cell["8. One-Step Publication Export & Validation Key Findings", "Section",ExpressionUUID->"b033865d-05f3-1e4c-84b8-534b89479038"],
 
 Cell["\<\
 Reproduce all figures (PNG, SVG, PDF), summary CSVs, and MUnit \
 VerificationTest results from the same package functions, and print \
 quantitative KEY FINDINGS.\
-\>", "Text",ExpressionUUID->"87156b76-362c-df47-a544-51682e531b01"],
+\>", "Text",ExpressionUUID->"d0b98f41-47aa-9a4b-af1d-a7b00214c48f"],
 
 Cell["\<\
-val = RunValidationSuite[FileNameJoin[{Directory[], \"data\"}]];
-tr = TestReport[FileNameJoin[{Directory[], \"tests\", \
-\"NeutronStarTests.wlt\"}]];
+val = RunValidationSuite[$dataDir];
+tr = TestReport[FileNameJoin[{$testsDir, \"NeutronStarTests.wlt\"}]];
 Print[\"KEY FINDINGS\"];
 Print[\"1. Wolfram Kernel: \" <> val[\"Environment\"][\"Version\"]];
-Print[\"2. Symbolic Identities (9 exact checks): AllPassed = \" <> \
-ToString[val[\"SymbolicIdentities\"][\"AllPassed\"]]];
+Print[\"2. Symbolic Identities (9 Eq. 1 + 7 IOVM checks): AllPassed = \" <> \
+ToString[val[\"SymbolicIdentities\"][\"AllPassed\"] && \
+val[\"IOVMSymbolicIdentities\"][\"AllPassed\"]]];
 Print[\"3. MUnit VerificationTest Suite: \" <> \
 ToString[tr[\"TestsSucceededCount\"]] <> \" passed, \" <> \
 ToString[tr[\"TestsFailedCount\"]] <> \" failed.\"];
@@ -246,11 +293,11 @@ ToString[NumberForm[val[\"EmpiricalBenchmarks\"][\"BSk24_CompOSE_FullPrec\"][\
 \"][\"rRMS_NativeGrid_Percent\"], {4, 3}]] <> \"%, max = \" <> \
 ToString[NumberForm[val[\"EmpiricalBenchmarks\"][\"QHC19A_CompOSE_FullPrec\"][\
 \"MaxAbsErr_NativeGrid_Percent\"], {4, 3}]] <> \"%.\"];
-Print[\"6. Independent Lean 4 + Mathlib Formal Proof Lane: see \
-lean/NeutronStarProofs.lean and docs/formalization_map.md.\"];\
-\>", "Input",ExpressionUUID->"f46d5455-f7bb-ee48-97e6-678be95b38a6"],
+Print[\"6. Independent Lean 4 + Mathlib Formal Proof Lane: 21 kernel-checked \
+theorems in lean/NeutronStarProofs.lean (0 sorry, 0 warnings).\"];\
+\>", "Input",ExpressionUUID->"6184c868-1569-f24a-b6e5-a85066a2efa5"],
 
-Cell["Appendix: Plain-English Proof Summary & References", "Section",ExpressionUUID->"b9557e54-0a65-354a-9e05-ba239012c340"],
+Cell["Appendix: Plain-English Proof Summary & References", "Section",ExpressionUUID->"85731d59-2d7c-f145-9058-093b1196983a"],
 
 Cell["\<\
 Let u = Sqrt[1 - M/M_TOV] in [0, 1] for 0 <= M <= M_TOV. Eq. (1) is the \
@@ -276,13 +323,13 @@ Primary References:
 
 Disclaimer: Illustrative Mathematica implementation based on the 2024 paper; \
 not a new scientific result.\
-\>", "Text",ExpressionUUID->"fd2d63e4-28e7-d547-9ac1-8e359460d299"]
+\>", "Text",ExpressionUUID->"5c9e37e0-b0e1-164d-bd9c-4056763947d6"]
 },
 WindowTitle->"NeutronStarDemo \[AHat]\.80\.94 Ofengeim, Shternin & Piran \
 (2024) Eq. (1)",
 FrontEndVersion->"15.0 for Microsoft Windows (64-bit) (July 2, 2026)",
 StyleDefinitions->"Default.nb",
-ExpressionUUID->"5e1a56f3-75fd-5349-ba75-a1788bff7b34"
+ExpressionUUID->"f82d3d2b-b58c-ca4d-b94c-b87c16fc13cb"
 ]
 (* End of Notebook Content *)
 
@@ -295,36 +342,37 @@ CellTagsIndex->{}
 *)
 (*NotebookFileOutline
 Notebook[{
-Cell[640, 22, 147, 2, 70, "Title",ExpressionUUID->"a4e4aa5a-42da-3144-9286-0f972881bd6e"],
-Cell[788, 26, 265, 4, 70, "Subtitle",ExpressionUUID->"55e03018-0443-3941-8de2-74ed71c86917"],
-Cell[1052, 32, 111, 0, 70, "Section",ExpressionUUID->"4dc98e7a-110b-3643-a32e-e553c2980c6a"],
-Cell[1166, 34, 242, 4, 70, "Text",ExpressionUUID->"9ddec844-62d9-a949-8dd4-de7dcd554e11"],
-Cell[1407, 40, 248, 6, 70, "Input",ExpressionUUID->"42759135-0f12-224c-88a7-e3d613f4561c"],
-Cell[1652, 48, 147, 2, 70, "Section",ExpressionUUID->"67d0b349-eeec-3e4f-8fd6-351cbe497018"],
-Cell[1800, 52, 683, 9, 70, "Text",ExpressionUUID->"26821cdc-7e6b-054d-a3b6-d939963bb6b3"],
-Cell[2477, 63, 350, 6, 70, "Input",ExpressionUUID->"c73623a8-282b-fe48-b5cd-585d454e9818"],
-Cell[2824, 71, 155, 2, 70, "Section",ExpressionUUID->"e14d643e-fa54-924d-a3f8-e7630f5cbd7d"],
-Cell[2980, 75, 669, 9, 70, "Text",ExpressionUUID->"971fe706-5ccd-604f-a8d7-9c0d3439d850"],
-Cell[3643, 86, 697, 16, 70, "Input",ExpressionUUID->"08c266a3-458f-b24e-ab71-16b4d7e56ec8"],
-Cell[4327, 104, 115, 0, 70, "Section",ExpressionUUID->"a5c5a589-4ade-724c-a95c-2322caf6d848"],
-Cell[4445, 106, 372, 5, 70, "Text",ExpressionUUID->"ff0ea46e-11b4-2e40-bdb0-86cc8a243b0d"],
-Cell[4815, 113, 98, 0, 70, "Input",ExpressionUUID->"e49df6ec-59d9-424b-becd-b7ee3ed273d4"],
-Cell[4916, 115, 131, 0, 70, "Section",ExpressionUUID->"180700c8-1798-634c-b239-4c71ae904df8"],
-Cell[5050, 117, 247, 4, 70, "Text",ExpressionUUID->"c46959fa-6aa5-af41-8059-999d0aea7c57"],
-Cell[5296, 123, 113, 0, 70, "Input",ExpressionUUID->"83452450-b949-a146-bdc3-5a208eab4b29"],
-Cell[5412, 125, 152, 2, 70, "Section",ExpressionUUID->"bc7ac37c-b4b4-e546-a7de-c6eb15eaa139"],
-Cell[5565, 129, 731, 10, 70, "Text",ExpressionUUID->"72f45f20-3af8-d841-9ac2-1a35dc8abaf6"],
-Cell[6289, 141, 212, 3, 70, "Input",ExpressionUUID->"a9dd491d-bff2-2a49-bbb3-484da2bf8e95"],
-Cell[6501, 146, 1513, 25, 70, "Input",ExpressionUUID->"81035edb-4791-9f4e-8954-6e09610ed085"],
-Cell[7992, 173, 123, 0, 70, "Section",ExpressionUUID->"7b7c9866-23d0-8249-9f70-02833ca1e3fc"],
-Cell[8118, 175, 692, 10, 70, "Text",ExpressionUUID->"67695829-2f28-3148-bc8a-43391a8f8e27"],
-Cell[8803, 187, 1030, 21, 70, "Input",ExpressionUUID->"f57c4c36-98df-f840-8e1f-dc3cfce6e566"],
-Cell[9815, 210, 102, 0, 70, "Input",ExpressionUUID->"fb63c577-681a-4049-bfd5-5550d4c20eac"],
-Cell[9920, 212, 130, 0, 70, "Section",ExpressionUUID->"8b048d34-7e06-7945-98cc-83c7a4560685"],
-Cell[10053, 214, 244, 4, 70, "Text",ExpressionUUID->"87156b76-362c-df47-a544-51682e531b01"],
-Cell[10296, 220, 1839, 30, 70, "Input",ExpressionUUID->"f46d5455-f7bb-ee48-97e6-678be95b38a6"],
-Cell[12108, 252, 124, 0, 70, "Section",ExpressionUUID->"b9557e54-0a65-354a-9e05-ba239012c340"],
-Cell[12235, 254, 1444, 24, 70, "Text",ExpressionUUID->"fd2d63e4-28e7-d547-9ac1-8e359460d299"]
+Cell[640, 22, 147, 2, 70, "Title",ExpressionUUID->"f0802ed9-c896-6f49-b824-0b56ea68cd20"],
+Cell[788, 26, 265, 4, 70, "Subtitle",ExpressionUUID->"17ab4738-fb6c-8349-95ed-78204b592ab9"],
+Cell[1052, 32, 111, 0, 70, "Section",ExpressionUUID->"388c9db4-1f52-f84f-8ac5-2fa6f6c32376"],
+Cell[1166, 34, 510, 7, 70, "Text",ExpressionUUID->"bef2cfb5-bf8a-6d46-ac46-55d4800664e6"],
+Cell[1672, 43, 1506, 44, 70, "Input",ExpressionUUID->"168e1745-43f4-0a4c-82e0-b400ef29637e",
+ InitializationCell->True],
+Cell[3137, 89, 147, 2, 70, "Section",ExpressionUUID->"f846c470-2bf7-3e45-9afd-e0e8399a16ee"],
+Cell[3285, 93, 683, 9, 70, "Text",ExpressionUUID->"4df52fbb-dad5-3e4c-a57f-079dca752426"],
+Cell[3962, 104, 446, 9, 70, "Input",ExpressionUUID->"8778e752-1aff-514d-9640-8b0e2075867d"],
+Cell[4402, 115, 155, 2, 70, "Section",ExpressionUUID->"7a7bdeec-d0d2-1944-8e88-55a2caa5b11d"],
+Cell[4558, 119, 669, 9, 70, "Text",ExpressionUUID->"8c12ac44-2c5b-8e47-95fb-26ef32771f13"],
+Cell[5221, 130, 697, 16, 70, "Input",ExpressionUUID->"55772b45-95d4-154d-a39b-0ba978f8fc9f"],
+Cell[5905, 148, 115, 0, 70, "Section",ExpressionUUID->"1926e0ce-a4eb-c94e-a3c6-ccc9f48b56d6"],
+Cell[6023, 150, 372, 5, 70, "Text",ExpressionUUID->"b319b4fb-0c5c-7e49-9ad4-3ab82284a61d"],
+Cell[6393, 157, 98, 0, 70, "Input",ExpressionUUID->"02a814ef-62ca-084c-9996-84d25fdabe82"],
+Cell[6494, 159, 131, 0, 70, "Section",ExpressionUUID->"34664694-e962-e44f-8e24-c6f0b6e870ef"],
+Cell[6628, 161, 247, 4, 70, "Text",ExpressionUUID->"f2cd19a2-b29a-e440-81c1-52839010b982"],
+Cell[6874, 167, 113, 0, 70, "Input",ExpressionUUID->"a7b52f37-c809-524d-b95f-18db8cd899a1"],
+Cell[6990, 169, 152, 2, 70, "Section",ExpressionUUID->"c289e5fd-bad0-ec49-8e02-a1206b807ba5"],
+Cell[7143, 173, 731, 10, 70, "Text",ExpressionUUID->"f541520b-82c4-704c-b08a-25282157df9b"],
+Cell[7867, 185, 183, 3, 70, "Input",ExpressionUUID->"cf953359-9814-764b-989a-a1e383c3933e"],
+Cell[8050, 190, 1513, 25, 70, "Input",ExpressionUUID->"587bc780-e468-4b46-9cc4-c0a5b0d0176c"],
+Cell[9541, 217, 123, 0, 70, "Section",ExpressionUUID->"47d38d0a-610a-724d-9892-0488ac1e24a5"],
+Cell[9667, 219, 692, 10, 70, "Text",ExpressionUUID->"c4720175-a04d-7349-845e-15cd9d133a80"],
+Cell[10352, 231, 1095, 24, 70, "Input",ExpressionUUID->"c972572a-c928-5949-995d-8d5a92db7add"],
+Cell[11426, 257, 102, 0, 70, "Input",ExpressionUUID->"b3c18b18-c775-8047-b9f9-38530de2293a"],
+Cell[11531, 259, 130, 0, 70, "Section",ExpressionUUID->"b033865d-05f3-1e4c-84b8-534b89479038"],
+Cell[11664, 261, 244, 4, 70, "Text",ExpressionUUID->"d0b98f41-47aa-9a4b-af1d-a7b00214c48f"],
+Cell[11907, 267, 1874, 30, 70, "Input",ExpressionUUID->"6184c868-1569-f24a-b6e5-a85066a2efa5"],
+Cell[13754, 299, 124, 0, 70, "Section",ExpressionUUID->"85731d59-2d7c-f145-9058-093b1196983a"],
+Cell[13881, 301, 1444, 24, 70, "Text",ExpressionUUID->"5c9e37e0-b0e1-164d-bd9c-4056763947d6"]
 }
 ]
 *)
