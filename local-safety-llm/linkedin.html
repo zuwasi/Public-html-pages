@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ready-to-post LinkedIn text for the ESL article: the drone was just the showcase — how ESL trains a local LLM for the safety rulebook.">
+<title>LinkedIn post | The Drone Was Just the Showcase | ESL</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e2e5ea;--sheet:#f7f8fa;--ink:#24282d;--muted:#5a626c;--line:#cfd4da;--blue:#4f9efb;--blue-text:#1d6bd0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,Arial,sans-serif;line-height:1.55;padding:24px 5vw}
+header{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.homebtn{font-size:22px;line-height:1;text-decoration:none}
+.homebtn:hover{transform:scale(1.15)}
+header img{height:34px}
+header a{color:var(--ink);font-size:14px;font-weight:600}
+h1{font-size:clamp(22px,3vw,34px);margin:10px 0 6px}
+p.sub{color:var(--blue-text);margin-bottom:24px}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:22px;margin:0 auto 22px;max-width:860px;box-shadow:0 1px 4px rgba(20,30,50,.06)}
+.card h2{font-size:15px;color:#7a5200;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.post{white-space:pre-wrap;font-size:15px;color:#333a42}
+.copybtn{display:inline-block;margin-top:14px;padding:10px 18px;background:var(--blue);color:#fff;border:0;border-radius:6px;font-weight:700;font-size:14px;cursor:pointer}
+.copybtn:hover{background:#3b8ce8}
+.note{color:var(--muted);font-size:13px;margin-top:10px}
+.links{max-width:860px;margin:0 auto;font-size:14px}
+.links a{color:var(--blue-text)}
+</style>
+</head>
+<body>
+<header>
+  <a class="homebtn" href="https://zuwasi.github.io/Public-html-pages/" title="Home">&#127968;</a>
+  <img src="../ESL_Logo.png" alt="ESL">
+  <a href="https://eswlab.com/">ESL - Engineering Software Lab</a>
+</header>
+<h1>LinkedIn post: The Drone Was Just the Showcase</h1>
+<p class="sub">Copy, paste, post. Attach the demo video (esl-drones-demo.mp4, 5:02) or a frame from the FixCreator scene as the media.</p>
+
+<div class="card">
+  <h2>Full post</h2>
+  <div class="post" id="post1">We trained a local LLM to pass the rulebook. The drone was just the showcase.
+
+Our new 5-minute demo: drone firmware that silently rejects every valid waypoint. One precedence bug — flags &amp; mask != 0 parses as flags &amp; (mask != 0) — one MISRA C 2023 scan pinpoints waypoint.c line 16 with four findings, and our Felt FixCreator Eclipse plugin turns that finding into a verified fix, live, while the brain runs on localhost. The corrected drone flies the exact requested path.
+
+The brain is the real story. It is a local, open-weights LLM ESL retrained specifically for functional-safety embedded C:
+
+· Standards baked in: ISO 26262, DO-178C, IEC 62304; MISRA C 2004→2025 and MISRA C++ 2008→2023; ISO C 99→2023.
+· Compiler dialects in the training set: IAR, Arm Compiler, Keil, Nios II, MicroBlaze, GCC, Clang.
+· Every training example is a real Parasoft finding paired with its minimal compliant fix — audit comment included.
+· Verification in the loop: a candidate fix only becomes training data if a fresh Parasoft scan, the build and the tests accept it.
+· Fully local and internal: no cloud, no telemetry, the source never leaves your security boundary. The trained model itself stays in-house; the demo project behind the video is public: https://github.com/zuwasi/ESL_Drones
+
+Why this matters: on the public SWE-sweep benchmark, the best autonomous model resolves 12.9% of real repository bugs — at $2,698 per run. On C/C++ it is worse: hdf5 1 of 14, DuckDB 3.7%, z3 0%.
+https://swesweep.com/model/astra-6-2-max/
+
+The same class of model, pointed at Parasoft MISRA C and flow-analysis findings instead of hunting blind, resolves roughly 85% of the defects on our demonstration projects (our measured rate, not a benchmark score). Static analysis finds what models miss. The model does what static analysis points at. And every result is re-verified with Parasoft before it counts.
+
+Demo project (requirements, firmware, harness, Parasoft evidence, runbook):
+https://github.com/zuwasi/ESL_Drones
+
+#FunctionalSafety #ISO26262 #DO178C #IEC62304 #MISRA #StaticAnalysis #Parasoft #Embedded #LocalLLM #SoftwareQuality</div>
+  <button class="copybtn" onclick="navigator.clipboard.writeText(document.getElementById('post1').textContent).then(()=>this.textContent='Copied')">Copy post</button>
+  <p class="note">Tip: attach the demo video itself (5:02) or a still from the FixCreator diff scene. First three lines are the hook visible before "see more".</p>
+</div>
+
+<div class="card">
+  <h2>Short variant</h2>
+  <div class="post" id="post2">A drone that refuses to fly. A local LLM that fixes it on camera.
+
+One precedence bug, four MISRA C 2023 findings at waypoint.c:16, and Felt FixCreator turns the Parasoft report into a verified fix — with the LLM running on localhost, no cloud, no telemetry.
+
+The model: a local, open-weights LLM ESL retrained for ISO 26262, DO-178C, IEC 62304, MISRA C 2004–2025, MISRA C++ 2008–2023 and ISO C 99–2023, across IAR, Arm, Keil, Nios II, MicroBlaze, GCC and Clang dialects. It stays in-house; every fix it proposes is re-verified with Parasoft before it counts.
+
+Context: the best autonomous model on SWE-sweep resolves 12.9% of real bugs at $2,698 per run. Directed at Parasoft findings instead of hunting blind, our loop reaches ~85% on our demo projects.
+
+The demo project — requirements, firmware, harness, evidence, runbook:
+https://github.com/zuwasi/ESL_Drones</div>
+  <button class="copybtn" onclick="navigator.clipboard.writeText(document.getElementById('post2').textContent).then(()=>this.textContent='Copied')">Copy post</button>
+</div>
+
+<div class="links">
+  <p><a href="index.html">Back to the article</a> &middot; <a href="https://swesweep.com/model/astra-6-2-max/" target="_blank" rel="noopener">SWE-sweep: Astra 6.2 (max)</a> &middot; <a href="../felt-fixinator-demo/index.html">Felt FixCreator demo</a></p>
+</div>
+</body>
+</html>

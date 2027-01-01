@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Drone Was Just the Showcase: Training a Local LLM for the Safety Rulebook | ESL</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#14120e;--paper:#f3efe2;--rule:#e0d9c2;--stampred:#b3261e;--blue:#12457a;--accent:#1d6bd0}
+  html,body{background:
+    radial-gradient(circle 8px at 44px 14vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 50vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    radial-gradient(circle 8px at 44px 86vh,#d9d3be 7.2px,rgba(0,0,0,0) 8px),
+    repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 35px,var(--rule) 35px 36.5px),
+    var(--paper);color:var(--ink);font-family:'Segoe UI',Arial,sans-serif}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;
+    padding:16px 56px 10px;font-family:'Consolas',monospace;font-size:13.5px;
+    font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  .meta .ex{color:var(--stampred)}
+  .rule{height:3px;background:var(--ink);margin:0 56px}
+  .logos{display:flex;align-items:center;gap:20px;padding:14px 56px 0;flex-wrap:wrap}
+  .logos img{height:48px;width:auto}
+  .logos a.back{margin-left:auto;color:var(--blue);font-weight:600;text-decoration:none;font-size:14px}
+  .logos a.back:hover{text-decoration:underline}
+  main{max-width:1120px;margin:0 auto;padding:34px 56px 64px}
+  h1{font-size:40px;line-height:1.15;margin:14px 0 10px}
+  h1 .blue{color:var(--accent)}
+  .kicker{font-family:'Consolas',monospace;font-weight:700;letter-spacing:2.5px;
+    font-size:14px;color:var(--accent);text-transform:uppercase}
+  p.lead{font-size:18px;line-height:1.6;max-width:60em;margin:12px 0 24px;color:#3a352b}
+  .stamps{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+  .stamp{font-family:'Consolas',monospace;font-weight:700;font-size:12.5px;
+    letter-spacing:1.5px;text-transform:uppercase;border:2px solid var(--stampred);color:var(--stampred);
+    padding:7px 13px;transform:rotate(-0.8deg);background:rgba(255,255,255,.6)}
+  .video-wrap{background:#0b1020;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);padding:12px;margin-bottom:32px}
+  .video-wrap video{width:100%;display:block;border-radius:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-bottom:8px}
+  .card{background:#fff;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);padding:24px;display:flex;flex-direction:column;justify-content:space-between}
+  .card h2{font-size:20px;color:var(--blue);margin-bottom:10px}
+  .card p{font-size:14.5px;line-height:1.55;color:#4a443a;margin-bottom:16px}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .card a.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;
+    font-weight:600;padding:10px 16px;border-radius:4px}
+  .card a.btn:hover{background:var(--accent)}
+  .card a.btn.alt{background:#0b1b33}
+  h2.story{font-size:27px;color:var(--blue);margin:38px 0 12px;line-height:1.25}
+  h3.story{font-size:19px;color:var(--ink);margin:24px 0 8px}
+  article p{font-size:15.5px;line-height:1.65;max-width:64em;color:#3a352b;margin:0 0 14px}
+  article li{font-size:15.5px;line-height:1.6;color:#3a352b;margin:0 0 8px 22px}
+  article ul{margin:0 0 14px}
+  article code{font-family:'Consolas',monospace;font-size:13.5px;background:#ece6d4;padding:1px 5px}
+  .num{font-family:'Consolas',monospace;font-weight:700;color:var(--stampred)}
+  .bigfact{background:#fff;border:1px solid #cfc8b0;box-shadow:8px 8px 0 rgba(20,18,14,.14);
+    padding:22px 26px;margin:20px 0;display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+  .bigfact .n{font-family:'Consolas',monospace;font-weight:700;font-size:52px;color:var(--stampred);line-height:1}
+  .bigfact .t{font-size:15px;line-height:1.55;color:#3a352b;max-width:44em}
+  table.toc{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cfc8b0;
+    box-shadow:8px 8px 0 rgba(20,18,14,.14);margin:6px 0 12px;font-size:14.5px}
+  table.toc caption{font-family:'Consolas',monospace;font-weight:700;font-size:13px;letter-spacing:2px;
+    text-transform:uppercase;color:var(--accent);text-align:left;padding:0 0 10px}
+  table.toc th{font-family:'Consolas',monospace;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;
+    background:var(--blue);color:#fff;text-align:left;padding:9px 12px}
+  table.toc td{padding:9px 12px;border-top:1px solid var(--rule);vertical-align:top;line-height:1.45;color:#3a352b}
+  table.toc td.t{font-family:'Consolas',monospace;font-weight:700;white-space:nowrap;color:var(--blue)}
+  table.toc tr.group td{background:#ece6d4;font-family:'Consolas',monospace;font-weight:700;
+    letter-spacing:1.5px;text-transform:uppercase;font-size:12.5px;color:var(--ink)}
+  .foot{margin-top:44px;padding-top:16px;border-top:2px solid var(--ink);
+    font-family:'Consolas',monospace;font-size:12.5px;letter-spacing:1.3px;
+    color:#6b6353;text-transform:uppercase}
+  .foot a{color:var(--blue)}
+  @media (max-width: 720px) {
+    html,body{background:var(--paper)}
+    .meta{padding:14px 18px 8px;font-size:11px;letter-spacing:1.2px}
+    .rule{margin:0 18px}
+    .logos{padding:12px 18px 0}
+    .logos img{height:38px}
+    main{padding:22px 18px 44px}
+    h1{font-size:28px}
+    p.lead{font-size:15.5px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="meta">
+  <span>Engineering Software Lab (ESL) &middot; Local LLM Training &middot; Functional Safety</span>
+  <span class="ex">ISO 26262 &middot; DO-178C &middot; IEC 62304 &middot; MISRA C 2004&ndash;2025</span>
+</div>
+<div class="rule"></div>
+<div class="logos">
+  <img src="../ESL_Logo.png" alt="ESL - Engineering Software Lab">
+  <a class="back" href="../index.html">&larr; Back to ESL Public Pages</a>
+</div>
+<main>
+  <div class="kicker">Engineering article &middot; the drone demo was only the stage</div>
+  <h1>The Drone Was Just the Showcase.<br><span class="blue">The Story Is How We Train the Brain.</span></h1>
+  <p class="lead">Our new demo ends with a drone that finally flies &mdash; after <strong>Parasoft C/C++test</strong> pinpoints one precedence bug and <strong>Felt FixCreator</strong> turns that finding into a verified fix. But the drone is the smallest character on stage. The story we actually want to tell is about the brain behind the fix: an <strong>open-weights large language model that ESL retrained specifically for functional-safety, real-time embedded C</strong> &mdash; MISRA C from 2004 to 2025, MISRA C++ from 2008 to 2023, ISO&nbsp;C from 99 to 2023, ISO&nbsp;26262, DO-178C and IEC&nbsp;62304, across the IAR, Arm, Keil, Nios&nbsp;II, MicroBlaze, GCC and Clang compiler dialects &mdash; running fully local, with every one of its results verified by Parasoft tools before it counts. The model itself stays in-house; the demo project behind the video is public on GitHub.</p>
+  <div class="stamps">
+    <span class="stamp">Local &middot; open weights &middot; air-gapped</span>
+    <span class="stamp">MISRA C 2004&ndash;2025 &middot; MISRA C++ 2008&ndash;2023</span>
+    <span class="stamp">ISO C 99&ndash;2023</span>
+    <span class="stamp">ISO 26262 &middot; DO-178C &middot; IEC 62304</span>
+    <span class="stamp">IAR &middot; ARM &middot; Keil &middot; Nios II &middot; MicroBlaze &middot; GCC &middot; Clang</span>
+    <span class="stamp">Every fix re-verified with Parasoft</span>
+  </div>
+
+  <div class="video-wrap">
+    <video controls preload="metadata">
+      <source src="esl-drones-demo.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h2>Watch the demo</h2>
+        <p>5:02, narrated: written requirements, two RTOS targets under QEMU, the defective drone that never moves, the MISRA&nbsp;C 2023 findings at <code>waypoint.c:16</code>, the Felt&nbsp;FixCreator fix applied on camera by the local model, unit tests and coverage, the re-scan, and the corrected flight.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="esl-drones-demo.mp4">Download MP4 (15 MB)</a>
+        <a class="btn alt" href="https://github.com/zuwasi/ESL_Drones" target="_blank" rel="noopener">Demo project on GitHub</a>
+        <a class="btn alt" href="linkedin.html">LinkedIn post</a>
+      </div>
+    </div>
+    <div class="card">
+      <div>
+        <h2>The benchmark that frames it</h2>
+        <p>SWE-sweep runs every model in an identical sandbox over 100 real repositories and 4,100 real bugs; a bug counts only when all hidden tests pass. The best entry resolves <strong>12.9%</strong> &mdash; at $2,698 per run. On C and C++ it is worse.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="https://swesweep.com/model/astra-6-2-max/" target="_blank" rel="noopener">Astra 6.2 (max) on SWE-sweep</a>
+        <a class="btn alt" href="../felt-fixinator-demo/index.html">Felt FixCreator demo</a>
+      </div>
+    </div>
+  </div>
+
+  <article>
+    <h2 class="story">A five-minute demo, a much longer story</h2>
+    <p>In the demo, the firmware accepts a waypoint command only when bit&nbsp;2 of the flags field is set. The defective baseline tests it with <code>flags &amp; WAYPOINT_VALID_MASK != 0U</code>. In C, <code>!=</code> binds tighter than <code>&amp;</code>, so the expression is really <code>flags &amp; (mask != 0)</code> &mdash; it tests the wrong bit. The valid waypoint is rejected and the drone never moves; the invalid flag is accepted instead. Parasoft's MISRA&nbsp;C&nbsp;2023 configuration flags the exact expression with four findings at <code>waypoint.c:16</code>, the host unit tests fail exactly the three cases that guard this requirement, and the runtime harness shows the stationary drone on both ThreadX and NuttX under QEMU.</p>
+    <p>Then Felt FixCreator, our Eclipse plugin, loads the report, ticks the file, and hands the finding to the agent. The proposal arrives as a clean diff with an audit comment; one click applies it; a fresh scan shows every <code>waypoint.c</code> finding gone; the corrected project builds clean for both targets, passes all ten unit tests, and the drone flies the exact requested path. Nothing in the demo is staged: the telemetry is what the firmware actually sent, the findings are what the scanner actually reported, and the fix was applied by the model, on camera.</p>
+    <p>That is the showcase. Here is what made it possible.</p>
+
+    <h2 class="story">Why the brain must live on your side of the air gap</h2>
+    <p>Programmes governed by ISO&nbsp;26262, DO-178C and IEC&nbsp;62304 live under constraints that make the public cloud a non-starter for source code: the source never leaves the security boundary; every tool that touches certified artefacts needs repeatable, qualifyable behaviour; and audit wants the same weights, the same configuration and the same evidence every run &mdash; not whatever version the vendor deployed overnight. A local, open-weights model answers all three at once. The full brain runs on one machine &mdash; a llama.cpp server on localhost &mdash; with no licence server, no telemetry and no data egress. Where customers need more throughput without the cloud, the same stack runs single-tenant on private AWS or Azure capacity, still inside their own boundary. Felt FixCreator ships with a DO-178C/DO-330 qualification kit for exactly this reason.</p>
+
+    <h2 class="story">How you train a local LLM for the rulebook</h2>
+    <p>A general-purpose code model has read the internet; it has not read your rulebook the way an auditor has. Training our model was a four-stage pipeline, and each stage exists to move it from <em>knows of</em> the standards to <em>works under</em> them.</p>
+    <h3 class="story">Stage 1 &mdash; continued pretraining on the primary sources</h3>
+    <p>We started from a strong open-weights base &mdash; small enough that a workstation can serve it, open enough that we own the weights and can qualify the whole stack &mdash; and continued pretraining it on the texts that actually govern our domain: the MISRA&nbsp;C guidelines from the 2004 edition through the 2025 edition and their amendments and rationales, MISRA&nbsp;C++ from 2008 to 2023, the ISO&nbsp;C standards from C99 to C23, and the safety-framework texts &mdash; ISO&nbsp;26262, DO-178C with DO-330, IEC&nbsp;62304. Around them we mixed ESL's own corpus: review comments, deviation records, waiver justifications and audit findings from two decades of safety-critical work. The goal of this stage is vocabulary and intent: the model must know that RULE-12-1 is about expression semantics, that a deviation is a governed act, and that "essential type" is a term of art.</p>
+    <h3 class="story">Stage 2 &mdash; supervised fine-tuning on violation&rarr;fix pairs</h3>
+    <p>Every supervised example is a real finding paired with its minimal compliant repair: the rule identifier, the line, the surrounding code, the compiler dialect it must survive &mdash; IAR, Arm Compiler&nbsp;5 and&nbsp;6, Keil, Nios&nbsp;II GCC, MicroBlaze GCC, mainline GCC and Clang &mdash; and the fix written the way a safety engineer would write it, audit comment included. The dialect part matters more than it sounds: the compliant rewrite that is idiomatic under GCC can warn &mdash; or miscompile &mdash; under IAR. The model learns per-dialect idioms, not one generic style.</p>
+    <h3 class="story">Stage 3 &mdash; verification in the loop</h3>
+    <p>This is the stage that makes the model ours. For every candidate fix, we re-scan the result with Parasoft under the same configuration, rebuild, and re-run the tests. Fixes that clear the scan, the build and the tests become training signal; fixes that merely <em>look</em> compliant are rejected. The model is rewarded for one thing only: edits that a static analyzer, a compiler and a test suite all accept. That is also why we can put its output on camera &mdash; the re-scan in the demo is not decoration, it is the same gate the training used.</p>
+    <h3 class="story">Stage 4 &mdash; tool-shaped discipline</h3>
+    <p>Finally, the model learns the shape of its job inside Felt FixCreator: minimal diffs, no invented APIs, no weakened rules, no suppression comments to make findings disappear, the audit comment written into every fix. Then it is quantized for llama.cpp so the whole thing runs on one machine, air-gapped.</p>
+
+    <h2 class="story">What is special about our model</h2>
+    <ul>
+      <li><strong>It reads findings as ground truth, not suggestions.</strong> General models treat a linter warning as one opinion among many. Ours is trained on the direction itself: here is the rule, the line, the reason &mdash; produce the minimal edit that satisfies it.</li>
+      <li><strong>It knows which rulebook it is standing in.</strong> MISRA&nbsp;C&nbsp;2004, 2012 with its amendments, 2023 and 2025 differ; so do C99 and C23. The model is trained to reason within the edition in force, not to blend them.</li>
+      <li><strong>It speaks the compiler dialects.</strong> IAR, Arm Compiler, Keil, Nios&nbsp;II, MicroBlaze, GCC and Clang each have their own extensions, warnings and codegen quirks; the training corpus is organised by dialect.</li>
+      <li><strong>It is honest under verification.</strong> When a proposed fix would change behaviour rather than compliance, it is trained to stop and say so &mdash; a fix that passes the scan but breaks the flight is not a fix.</li>
+      <li><strong>Nothing is trusted unverified.</strong> Every result is re-verified with Parasoft tools &mdash; scan, build, tests &mdash; before it becomes evidence. The model proposes; the toolchain disposes.</li>
+    </ul>
+
+    <h2 class="story">The numbers that frame it</h2>
+    <div class="bigfact">
+      <div class="n">&asymp;10%</div>
+      <div class="t">The best autonomous coding model on the public <a href="https://swesweep.com/model/astra-6-2-max/" target="_blank" rel="noopener">SWE-sweep</a> benchmark resolves <strong>12.9%</strong> of real repository bugs (Astra&nbsp;6.2&nbsp;max, mini-SWE-agent) &mdash; at <strong>$2,698</strong> per run, 154 turns per repository. On C and C++ it is worse: hdf5 <strong>1 of 14</strong>, DuckDB <strong>3.7%</strong>, cvc5 <strong>2.6%</strong>, z3 <strong>0%</strong>. Left alone in a repo, the state of the art finds and properly fixes about one bug in ten.</div>
+    </div>
+    <div class="bigfact">
+      <div class="n">&asymp;85%</div>
+      <div class="t">Directing the same class of model at <strong>Parasoft MISRA&nbsp;C and flow-analysis findings</strong> instead of letting it hunt blind &mdash; our Felt&nbsp;FixCreator loop, measured on our demonstration projects &mdash; reaches roughly <strong>85%</strong> defect resolution. This is an ESL-measured rate on our own projects, not a SWE-sweep score; the benchmark above is the honest baseline for the blind-model alternative.</div>
+    </div>
+    <p>The comparison is not model versus tool. Static analysis finds what the model, left alone, misses; the model performs the edit the finding points at, in the right dialect, with the audit trail; and the Parasoft re-scan closes the loop. Detection needs static analysis. Repair needs a model &mdash; and direction turns a ~10% fixer into an ~85% one.</p>
+  </article>
+
+  <p style="margin:30px 0 10px;font-size:17px;font-weight:600;color:var(--ink)">Table of contents &mdash; the demo, segment by segment</p>
+  <table class="toc">
+    <caption>ESL Drones &mdash; verification you can watch (5:02)</caption>
+    <tr><th style="width:9%">Time</th><th style="width:30%">What you see</th><th>What to say about it</th></tr>
+    <tr class="group"><td colspan="3">0:00 &ndash; 0:55 &middot; The system</td></tr>
+    <tr><td class="t">0:00</td><td>Title card</td><td>ESL Drones: from written requirements, through a live flight simulator, to a found, fixed and verified defect with Parasoft at every step.</td></tr>
+    <tr><td class="t">0:15</td><td>Requirements and traceability</td><td>One flight command in the SRS: a waypoint is accepted only when bit&nbsp;2 of the flags field is set. Every shall statement has a verification method and a place where its evidence is stored.</td></tr>
+    <tr><td class="t">0:32</td><td>Architecture</td><td>One portable application core flies the drone; thin adapters connect it to NuttX and ThreadX on the same QEMU ARM board; a bridge streams real telemetry frames to the browser.</td></tr>
+    <tr class="group"><td colspan="3">0:55 &ndash; 1:59 &middot; The defect</td></tr>
+    <tr><td class="t">0:55</td><td>Defective flight</td><td>Waypoint 6,4 with flags 0x04 &mdash; the valid flag &mdash; is rejected as invalid. Ten ticks later the drone has not moved.</td></tr>
+    <tr><td class="t">1:14</td><td>Why</td><td><code>flags &amp; mask != 0</code> parses as <code>flags &amp; (mask != 0)</code>: not-equal binds tighter than bitwise AND. The code tests bit zero, not bit two.</td></tr>
+    <tr><td class="t">1:35</td><td>Parasoft finds it</td><td>MISRA&nbsp;C&nbsp;2023: four findings, all at waypoint.c line&nbsp;16. In the IDE, Quality Tasks shows the same four results and the editor marks the exact expression.</td></tr>
+    <tr class="group"><td colspan="3">1:59 &ndash; 3:23 &middot; Felt FixCreator and the local LLM</td></tr>
+    <tr><td class="t">1:59</td><td>Fix with agent</td><td>Load the report, tick the file, set the agent to work. The brain: a local, open-weights model trained by ESL for MISRA&nbsp;C, functional safety and real-time embedded C. Nothing leaves the machine.</td></tr>
+    <tr><td class="t">2:14</td><td>Settings on the record</td><td>The agent talks to a model server on localhost:8080 &mdash; temperature, token budget, context length, agent mode, every dial visible.</td></tr>
+    <tr><td class="t">2:34</td><td>Diff and apply</td><td>Every step in a chat, the proposal as a clean diff, the audit comment written into the fix, one click to apply. The editor shows line&nbsp;16 parenthesized and the markers gone.</td></tr>
+    <tr><td class="t">3:13</td><td>The proof scan</td><td>A fresh scan, same rules: 21 violations remain, and every finding at waypoint.c is gone.</td></tr>
+    <tr class="group"><td colspan="3">3:23 &ndash; 5:02 &middot; Verification and the flight</td></tr>
+    <tr><td class="t">3:23</td><td>The one-line fix</td><td>Parenthesize the mask test. Nothing else changes: same rules, same tests, same build recipe.</td></tr>
+    <tr><td class="t">3:34</td><td>Unit tests and coverage</td><td>Defective code: 7 pass, 3 fail &mdash; exactly the three guarding this requirement. Corrected code: 10/10, with coverage over the core's decision paths. No rule weakened, nothing suppressed.</td></tr>
+    <tr><td class="t">3:55</td><td>Second static run</td><td>Identical configuration: 21 violations remain, all pre-existing style advisories untouched by the change.</td></tr>
+    <tr><td class="t">4:10</td><td>Build and gate</td><td>The corrected project builds clean for both targets; the verification gate walks every requirement to its evidence. All green.</td></tr>
+    <tr><td class="t">4:24</td><td>The corrected flight</td><td>Same command on the corrected firmware: waypoint accepted, the drone flies the exact path to 6,4 and reports ARRIVED, holding position with no overshoot.</td></tr>
+    <tr><td class="t">4:39</td><td>Summary and close</td><td>Two operating systems, one source. ESL and Parasoft: verification you can watch.</td></tr>
+  </table>
+
+  <div class="foot">
+    Engineering Software Lab &middot; <a href="https://eswlab.com">eswlab.com</a> &middot; Local safety LLM article, January 2027 &middot; Benchmark data: <a href="https://swesweep.com/model/astra-6-2-max/" target="_blank" rel="noopener">swesweep.com</a>
+  </div>
+</main>
+</body>
+</html>
