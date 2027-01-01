@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Drone Was Just the Showcase &mdash; Training a Local LLM for the Safety Rulebook | ESL</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-a: #122031; --bg-b: #0B121A;
+    --panel2: #16283c;
+    --mint: #5ECB82;
+    --mint-soft: #7ddfa0;
+    --red: #f87171;
+    --text: #E2E8F0;
+    --muted: #8CA3B8;
+    --faint: #4C6377;
+  }
+  html, body { height: 100%; overflow: hidden;
+    background: radial-gradient(1200px 800px at 50% 40%, var(--bg-a) 0%, var(--bg-b) 70%);
+    color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px;
+    background: rgba(11, 18, 26, 0.92); border-bottom: 1px solid rgba(94,203,130,0.18);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; z-index: 40; font-size: 13.5px;
+  }
+  .topbar .title { color: var(--muted); font-weight: 600; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .right { display: flex; align-items: center; gap: 8px; }
+  .home-btn {
+    color: #0d1422; text-decoration: none; font-weight: 800;
+    padding: 8px 20px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--mint); background: var(--mint);
+    font-family: inherit; font-size: 15px; line-height: 1.2;
+    box-shadow: 0 2px 10px rgba(94,203,130,0.35);
+  }
+  .home-btn:hover { background: #7fdd9d; border-color: #7fdd9d; }
+  .edge-btn {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    z-index: 50; width: 52px; height: 96px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--mint); font-size: 42px; font-weight: 800;
+    cursor: pointer; user-select: none;
+    border: 1px solid rgba(94,203,130,0.45);
+    background: rgba(94,203,130,0.10);
+    font-family: inherit; line-height: 1;
+  }
+  #prev { left: 8px;  border-radius: 14px 4px 4px 14px; }
+  #next { right: 8px; border-radius: 4px 14px 14px 4px; }
+  .edge-btn:hover { background: rgba(94,203,130,0.28); color: #fff; }
+  html, body, .slide { scrollbar-width: none; -ms-overflow-style: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar, .slide::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  #counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13.5px; min-width: 56px; text-align: center; }
+  #deck { position: fixed; top: 48px; left: 0; right: 0; bottom: 0; }
+  .slide {
+    position: absolute; inset: 14px 46px 58px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    opacity: 0; pointer-events: none; transform: translateX(36px);
+    transition: opacity .24s ease, transform .28s cubic-bezier(.4,0,.2,1);
+    padding: 30px 44px;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
+  .slide.prev { opacity: 0; transform: translateX(-36px); }
+  .slide { display: flex; flex-direction: column; justify-content: safe center; }
+  .kicker { font-size: 16px; font-weight: 800; letter-spacing: 2.4px; color: var(--mint);
+    text-transform: uppercase; margin-bottom: 12px; }
+  h1 { font-size: 72px; line-height: 1.06; margin-bottom: 18px; font-weight: 700; color: #fff; }
+  h1 .mint { color: var(--mint); }
+  h2 { font-size: 50px; color: #fff; margin-bottom: 22px; font-weight: 700; line-height: 1.12; }
+  h2 .mint { color: var(--mint); }
+  p { font-size: 29px; line-height: 1.5; color: var(--text); margin-bottom: 18px; }
+  p.small { font-size: 21px; color: var(--muted); }
+  ul { margin: 6px 0 12px 30px; }
+  li { font-size: 26px; line-height: 1.5; color: var(--text); margin-bottom: 15px; }
+  li b, p b { color: #fff; }
+  code { font-family: Consolas, monospace; background: #0B121A; border: 1px solid rgba(94,203,130,0.25);
+    border-radius: 6px; padding: 2px 10px; color: var(--mint-soft); font-size: .92em; }
+  .center { text-align: center; }
+  .big-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 10px 0 16px; }
+  .stat { background: var(--panel2); border: 1px solid rgba(94,203,130,0.16); border-radius: 12px; padding: 40px 22px; text-align: center; }
+  .stat .n { font-size: 104px; font-weight: 800; color: var(--red); line-height: 1.05; }
+  .stat .n.ok { color: var(--mint); }
+  .stat .l { font-size: 22px; color: var(--muted); margin-top: 16px; line-height: 1.4; }
+  .row-stat { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 14px; }
+  .row-stat .stat { display: flex; align-items: center; gap: 22px; text-align: left; padding: 16px 24px; }
+  .row-stat .stat .n { font-size: 58px; min-width: 230px; }
+  .row-stat .stat .l { margin: 0; font-size: 18px; }
+  .shot { display: grid; grid-template-columns: 6fr 6fr; gap: 30px; align-items: center; }
+  .shot.rev { grid-template-columns: 7fr 5fr; }
+  .shot .frame img { max-height: 76vh; object-fit: contain; margin: 0 auto; }
+  .frame { background: #0B121A; border: 1px solid rgba(94,203,130,0.25); border-radius: 12px;
+    padding: 10px; box-shadow: 0 14px 38px rgba(0,0,0,.55); }
+  .frame img { width: 100%; display: block; border-radius: 8px; }
+  .frame .cap { font-size: 14.5px; color: var(--muted); padding: 9px 4px 3px;
+    font-family: Consolas, monospace; letter-spacing: .4px; }
+  .megastat { font-size: 230px; font-weight: 800; color: var(--red); line-height: 1; text-align: center;
+    text-shadow: 0 0 80px rgba(248,113,113,.25); margin: 30px 0 10px; }
+  .megastat.ok { color: var(--mint); text-shadow: 0 0 80px rgba(94,203,130,.25); }
+  .megacap { font-size: 29px; color: var(--text); text-align: center; margin-bottom: 8px; }
+  .loop { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; margin: 18px 0 18px; justify-content: center; }
+  .step { background: var(--panel2); border: 1px solid rgba(94,203,130,0.2); border-radius: 14px;
+    padding: 38px 22px; flex: 1 1 230px; min-width: 220px; min-height: 360px; text-align: center; }
+  .step .ico { font-size: 92px; line-height: 1; margin-top: 22px; }
+  .step .t { font-size: 28px; font-weight: 700; color: #fff; margin: 18px 0 10px; }
+  .step .d { font-size: 20px; color: var(--muted); line-height: 1.45; }
+  .arrow-mid { align-self: center; color: var(--mint); font-size: 56px; font-weight: 800; }
+  .title-slide { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; text-align: center; }
+  .title-slide img { width: 420px; max-width: 60vw; margin-bottom: 30px; }
+  .foot-note { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 16px; color: var(--muted); }
+  .foot-note a { color: var(--mint-soft); text-decoration: none; }
+  .hint { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center;
+    color: var(--faint); font-size: 12.5px; z-index: 30; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel2);
+    border-radius: 12px; overflow: hidden; margin: 8px 0 16px; }
+  th { background: #0B121A; color: var(--mint-soft); text-align: left; padding: 12px 14px;
+    font-size: 15px; letter-spacing: .8px; text-transform: uppercase; }
+  td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.07); color: var(--text);
+    font-size: 19px; line-height: 1.5; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="title">The Drone Was Just the Showcase &mdash; training a local LLM for the safety rulebook</div>
+<button class="nav-btn edge-btn" id="prev">&larr;</button>
+  <div class="right">
+    <span id="counter">1 / 16</span>
+    <a class="home-btn" href="index.html">&#8962; Article</a>
+  </div>
+<button class="nav-btn edge-btn" id="next">&rarr;</button>
+</div>
+
+<div id="deck">
+
+<section class="slide">
+  <div class="title-slide">
+    <img src="../ESL_Logo.png" alt="ESL &mdash; Engineering Software Lab">
+    <h1>The Drone Was Just <span class="mint">the Showcase.</span></h1>
+    <p style="font-size:32px; max-width:1150px;">The story is how we train the brain: a <b>local, open-weights LLM</b> retrained by ESL for the safety rulebook &mdash; and every one of its results verified with Parasoft.</p>
+    <p class="small" style="font-size:21px; margin-top:24px;">A 5:02 demo &middot; the trained model stays in-house &middot; the demo project is public: github.com/zuwasi/ESL_Drones</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The showcase &middot; 1 of 3</div>
+  <h2>A drone that refuses to fly</h2>
+  <div class="shot rev">
+    <div class="frame">
+      <img src="img/ide_defective.png" alt="Parasoft IDE: waypoint.c line 16 and the Quality Tasks view">
+      <div class="cap">Parasoft C/C++test 2026.2 in the Eclipse IDE &mdash; 25 findings, four of them at waypoint.c line 16</div>
+    </div>
+    <div>
+      <p>The firmware accepts a waypoint only when <b>bit 2</b> of the flags field is set. The defective build rejects the valid waypoint &mdash; and the drone never moves.</p>
+      <p>One portable flight core, two RTOS targets (ThreadX and NuttX) on the same QEMU ARM board. The failure reproduces identically on both.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The showcase &middot; 2 of 3</div>
+  <h2>One character of precedence</h2>
+  <div class="center">
+    <p style="font-size:38px;"><code>flags &amp; WAYPOINT_VALID_MASK != 0U</code></p>
+    <p style="font-size:34px;">parses as</p>
+    <p style="font-size:38px;"><code>flags &amp; (WAYPOINT_VALID_MASK != 0U)</code></p>
+    <p><code>!=</code> binds tighter than <code>&amp;</code>. The code tests <b>bit zero</b>, not bit two: the valid flag is ignored, an unrelated flag is accepted.</p>
+    <p class="small">MISRA C 2023: RULE-12-1-a, 10-1-b, 10-4-a, 14-4-a &mdash; all four at <b>waypoint.c:16</b>. Unit tests UT-002/003/008 fail; nothing else does.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The showcase &middot; 3 of 3</div>
+  <h2>Fixed on camera, <span class="mint">verified by re-scan</span></h2>
+  <div class="shot rev">
+    <div class="frame">
+      <img src="img/ide_corrected.png" alt="Felt FixCreator result: 21 violations, waypoint.c clean">
+      <div class="cap">After the fix: 21 violations remain &mdash; every waypoint.c finding is gone; the audit comment marks the change</div>
+    </div>
+    <div>
+      <p><b>Felt FixCreator</b> loads the Parasoft report, hands the finding to the agent, and applies the minimal fix with an audit comment.</p>
+      <p>The proof is a fresh scan, same rules: <b>21 violations</b>, waypoint.c clean. All ten unit tests pass with coverage. Both targets build clean &mdash; and the drone flies the exact requested path.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="title-slide">
+    <div class="kicker">The real story</div>
+    <h1>The brain behind <span class="mint">the fix.</span></h1>
+    <p style="font-size:32px; max-width:1150px;">Not a general model prompted cleverly. A <b>local, open-weights LLM retrained by ESL</b> for functional-safety, real-time embedded C &mdash; MISRA C 2004&ndash;2025, MISRA C++ 2008&ndash;2023, ISO C 99&ndash;2023, ISO 26262, DO-178C, IEC 62304.</p>
+    <p class="small" style="font-size:21px; margin-top:22px;">The trained model stays internal. What follows is the training pipeline.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Why local</div>
+  <h2>The brain must live on <span class="mint">your side of the air gap</span></h2>
+  <div class="big-stat">
+    <div class="stat"><div class="n">&#128274;</div><div class="l"><b style="color:#fff">Source stays inside.</b> No cloud, no telemetry, no data egress &mdash; a llama.cpp server on localhost.</div></div>
+    <div class="stat"><div class="n">&#128260;</div><div class="l"><b style="color:#fff">Same weights every run.</b> Audit gets repeatable behaviour, not whatever the vendor deployed overnight.</div></div>
+    <div class="stat"><div class="n">&#128220;</div><div class="l"><b style="color:#fff">Qualifiable.</b> Felt FixCreator ships with a DO-178C/DO-330 qualification kit; single-tenant AWS/Azure for scale.</div></div>
+  </div>
+  <p class="small">Programmes under ISO 26262, DO-178C and IEC 62304 cannot send source code to a public model.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">The pipeline</div>
+  <h2>Four stages, one goal: <span class="mint">works under the rulebook</span></h2>
+  <div class="loop">
+    <div class="step"><div class="t">1 &middot; Pretrain</div><div class="d">Continued pretraining on the primary sources: the standards and the ESL corpus.</div><div class="ico">&#128218;</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="t">2 &middot; Fine-tune</div><div class="d">Supervised on real Parasoft violation&rarr;fix pairs, per compiler dialect.</div><div class="ico">&#128295;</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="t">3 &middot; Verify</div><div class="d">Re-scan, rebuild, re-test: only clean fixes become training signal.</div><div class="ico">&#9989;</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="t">4 &middot; Discipline</div><div class="d">Tool-shaped output: minimal diffs, audit comments, no suppressions.</div><div class="ico">&#128231;</div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Stage 1 of 4</div>
+  <h2>Continued pretraining on the <span class="mint">primary sources</span></h2>
+  <ul>
+    <li>A strong <b>open-weights base</b>: small enough that a workstation serves it, open enough that we own and qualify the whole stack.</li>
+    <li>The rulebooks: <b>MISRA C 2004 &rarr; 2025</b> with amendments and rationales, <b>MISRA C++ 2008 &rarr; 2023</b>, <b>ISO C 99 &rarr; C23</b>.</li>
+    <li>The frameworks: <b>ISO 26262, DO-178C with DO-330, IEC 62304</b>.</li>
+    <li>ESL's own corpus: review comments, deviation records, waiver justifications, audit findings &mdash; two decades of safety-critical work.</li>
+  </ul>
+  <p class="small">Goal of the stage: vocabulary and intent. The model must know RULE-12-1 is about expression semantics, a deviation is a governed act, and "essential type" is a term of art.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Stage 2 of 4</div>
+  <h2>Supervised fine-tuning on <span class="mint">violation &rarr; fix pairs</span></h2>
+  <ul>
+    <li>Every example: a <b>real Parasoft finding</b> &mdash; rule id, line, code context &mdash; paired with its <b>minimal compliant repair</b>, audit comment included.</li>
+    <li>Organised by <b>compiler dialect</b>: IAR, Arm Compiler 5 &amp; 6, Keil, Nios II GCC, MicroBlaze GCC, mainline GCC, Clang.</li>
+    <li>The dialect part matters: a rewrite that is idiomatic under GCC can warn &mdash; or miscompile &mdash; under IAR. The model learns per-dialect idioms, not one generic style.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kicker">Stage 3 of 4</div>
+  <h2>Verification <span class="mint">in the loop</span></h2>
+  <div class="center">
+    <div class="megastat ok" style="font-size:170px;">scan &middot; build &middot; test</div>
+    <p class="megacap" style="max-width:1200px; margin:0 auto;">For every candidate fix: re-scan with Parasoft under the same configuration, rebuild, re-run the tests. <b>Fixes that clear all three become training signal. Fixes that merely look compliant are rejected.</b></p>
+    <p class="small" style="margin-top:16px;">This is why the demo's re-scan is not decoration &mdash; it is the same gate the training used.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Stage 4 of 4</div>
+  <h2>Tool-shaped <span class="mint">discipline</span></h2>
+  <ul>
+    <li><b>Minimal diffs</b> &mdash; the smallest edit that satisfies the finding.</li>
+    <li><b>No invented APIs</b>, no weakened rules, no suppression comments to make findings disappear.</li>
+    <li>The <b>audit comment</b> written into every fix: who changed it, when, under which rule.</li>
+    <li>Quantized for llama.cpp: the whole brain runs on one machine, air-gapped.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kicker">What makes it ours</div>
+  <h2>What is special about <span class="mint">our model</span></h2>
+  <ul>
+    <li><b>It reads findings as ground truth, not suggestions.</b> Here is the rule, the line, the reason &mdash; produce the minimal edit that satisfies it.</li>
+    <li><b>It knows which rulebook it is standing in.</b> MISRA C 2004, 2012, 2023 and 2025 differ; so do C99 and C23. It reasons within the edition in force.</li>
+    <li><b>It speaks the compiler dialects</b> &mdash; IAR, Arm, Keil, Nios II, MicroBlaze, GCC, Clang &mdash; each with its own extensions and quirks.</li>
+    <li><b>It is honest under verification.</strong> When a fix would change behaviour rather than compliance, it stops and says so.</li>
+    <li><b>Nothing is trusted unverified:</b> every result is re-verified with Parasoft before it counts. The model proposes; the toolchain disposes.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kicker">The numbers that frame it</div>
+  <h2>Blind versus <span class="mint">directed</span></h2>
+  <div class="row-stat">
+    <div class="stat"><div class="n">&asymp;10%</div><div class="l">The best autonomous model on the public <a href="https://swesweep.com/model/astra-6-2-max/" target="_blank" rel="noopener" style="color:var(--mint-soft)">SWE-sweep</a> benchmark resolves <b>12.9%</b> of real repository bugs &mdash; at <b>$2,698</b> per run. On C/C++ it is worse: hdf5 <b>1 of 14</b>, DuckDB <b>3.7%</b>, cvc5 <b>2.6%</b>, z3 <b>0%</b>.</div></div>
+    <div class="stat"><div class="n ok">&asymp;85%</div><div class="l">The same class of model, <b>directed at Parasoft MISRA C and flow-analysis findings</b> by Felt FixCreator &mdash; measured on our demonstration projects, not a benchmark score.</div></div>
+  </div>
+  <p class="small">Detection needs static analysis. Repair needs a model. Direction turns a ~10% fixer into an ~85% one &mdash; and the Parasoft re-scan closes the loop.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">The loop</div>
+  <h2>One production loop, <span class="mint">fully inside your boundary</span></h2>
+  <div class="loop">
+    <div class="step"><div class="ico">&#128269;</div><div class="t">Parasoft</div><div class="d">MISRA C + flow analysis pinpoints the defect: rule, line, reason.</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="ico">&#127912;</div><div class="t">Felt FixCreator</div><div class="d">Eclipse plugin hands the finding to the agent.</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="ico">&#129302;</div><div class="t">Local LLM</div><div class="d">The safety-trained model writes the minimal fix, audit comment included.</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="ico">&#128187;</div><div class="t">Build</div><div class="d">The project rebuilds in the target compiler dialect.</div></div>
+    <div class="arrow-mid">&rarr;</div>
+    <div class="step"><div class="ico">&#9989;</div><div class="t">Re-scan</div><div class="d">Parasoft verifies the fix &mdash; or the loop repeats.</div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="title-slide">
+    <div class="kicker">ESL Drones &middot; verification you can watch</div>
+    <h1>The direction is <span class="mint">the product.</span></h1>
+    <p style="font-size:30px; max-width:1100px;">Static analysis finds what models miss. The model does what static analysis points at. Every result re-verified with Parasoft.</p>
+    <p class="small" style="font-size:21px; margin-top:24px;">
+      Demo project: <a href="https://github.com/zuwasi/ESL_Drones" target="_blank" rel="noopener" style="color:var(--mint-soft)">github.com/zuwasi/ESL_Drones</a> &middot;
+      Benchmark: <a href="https://swesweep.com/model/astra-6-2-max/" target="_blank" rel="noopener" style="color:var(--mint-soft)">swesweep.com</a> &middot;
+      <a href="index.html" style="color:var(--mint-soft)">Read the full article</a>
+    </p>
+    <p class="small" style="margin-top:18px;">Engineering Software Lab &middot; eswlab.com &middot; January 2027</p>
+  </div>
+</section>
+
+</div>
+
+<div class="hint">&larr; &rarr; arrows, Home, End &middot; swipe on touch</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var counter = document.getElementById('counter');
+  var cur = 0;
+
+  function show(n) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, i) {
+      s.classList.toggle('active', i === n);
+      s.classList.toggle('prev', i < n);
+      if (i === n) s.scrollTop = 0;
+    });
+    counter.textContent = (n + 1) + ' / ' + slides.length;
+    cur = n;
+    if (history.replaceState) history.replaceState(null, '', '#' + (n + 1));
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { show(cur - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(cur + 1); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(cur - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+  });
+
+  var x0 = null;
+  document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 60) show(cur + (dx < 0 ? 1 : -1));
+    x0 = null;
+  }, { passive: true });
+
+  var hash = parseInt((location.hash || '').replace('#', '').split('?')[0], 10);
+  show(isNaN(hash) ? 0 : hash - 1);
+})();
+</script>
+</body>
+</html>
