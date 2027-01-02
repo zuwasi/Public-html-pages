@@ -50,6 +50,8 @@ The brain is the real story. It is a local, open-weights LLM ESL retrained speci
 · Verification in the loop: a candidate fix only becomes training data if a fresh Parasoft scan, the build and the tests accept it.
 · Fully local and internal: no cloud, no telemetry, the source never leaves your security boundary. The trained model itself stays in-house; the demo project behind the video is public: https://github.com/zuwasi/ESL_Drones
 
+The people behind it: ESL's ThreadX and PX5 consultants. The review comments, deviation records and audit findings that trained the model come from two decades of their RTOS integrations — the fixer and the consultants make each other credible.
+
 Why this matters: on the public SWE-sweep benchmark, the best autonomous model resolves 12.9% of real repository bugs — at $2,698 per run. On C/C++ it is worse: hdf5 1 of 14, DuckDB 3.7%, z3 0%.
 https://swesweep.com/model/astra-6-2-max/
 
@@ -69,7 +71,7 @@ https://github.com/zuwasi/ESL_Drones
 
 One precedence bug, four MISRA C 2023 findings at waypoint.c:16, and Felt FixCreator turns the Parasoft report into a verified fix — with the LLM running on localhost, no cloud, no telemetry.
 
-The model: a local, open-weights LLM ESL retrained for ISO 26262, DO-178C, IEC 62304, MISRA C 2004–2025, MISRA C++ 2008–2023 and ISO C 99–2023, across IAR, Arm, Keil, Nios II, MicroBlaze, GCC and Clang dialects. It stays in-house; every fix it proposes is re-verified with Parasoft before it counts.
+The model: a local, open-weights LLM ESL retrained for ISO 26262, DO-178C, IEC 62304, MISRA C 2004–2025, MISRA C++ 2008–2023 and ISO C 99–2023, across IAR, Arm, Keil, Nios II, MicroBlaze, GCC and Clang dialects. It stays in-house; every fix it proposes is re-verified with Parasoft before it counts. And the people who trained it are ESL's ThreadX and PX5 consultants — the corpus that taught it is their RTOS work.
 
 Context: the best autonomous model on SWE-sweep resolves 12.9% of real bugs at $2,698 per run. Directed at Parasoft findings instead of hunting blind, our loop reaches ~85% on our demo projects.
 
